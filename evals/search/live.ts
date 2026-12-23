@@ -130,29 +130,31 @@ try {
     ),
   )
 
+  // Limits for close matches only. Weak ones are reported, because they are shown as a guess.
   for (const [name, queries, leastFound, mostWrong] of [
     ['queries the floors were chosen on', chosenOn, 17, 1],
     ['unseen queries', unseen, 16, 4],
   ] as const) {
-    let found = 0
-    let wrong = 0
+    const found = { close: 0, weak: 0 }
+    const wrong = { close: 0, weak: 0 }
     for (const { query, answer } of queries) {
       const results = search(query, pins, await embed(online.page, [query], 'query'))
       const place = results.findIndex((r) => r.pin.title === answer)
       const isFound = place >= 0 && place < 3
       const isWrong = answer === null && results.length > 0
-      if (isFound) found++
-      if (isWrong) wrong++
+      const kind = results[0]?.isWeak ? 'weak' : 'close'
+      if (isFound) found[kind]++
+      if (isWrong) wrong[kind]++
       if (isWrong || (answer !== null && !isFound)) {
         const shown = results.map((r) => `${r.pin.title} ${r.score.toFixed(2)}`).join(' | ')
-        console.log(`     "${query}" gives ${shown || 'nothing'}`)
+        console.log(`     "${query}" gives ${shown ? `${kind}: ${shown}` : 'nothing'}`)
       }
     }
     const answerable = queries.filter((q) => q.answer !== null).length
     check(
-      found >= leastFound && wrong <= mostWrong,
-      `${name}: right page in the first three for ${found} of ${answerable}, ` +
-        `something shown for ${wrong} of ${queries.length - answerable} without an answer`,
+      found.close >= leastFound && wrong.close <= mostWrong,
+      `${name}: right page in the first three for ${found.close} of ${answerable} and weakly for ${found.weak} more, ` +
+        `for ${queries.length - answerable} without an answer, ${wrong.close} close and ${wrong.weak} weak`,
     )
   }
 

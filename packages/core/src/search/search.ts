@@ -14,10 +14,14 @@ export interface SearchResult {
   score: number
   /** Worked out when read, because only the first few results are shown. */
   readonly passage: string
+  /** Nothing matched closely, and this is among the nearest. All results are weak or none is. */
+  isWeak: boolean
 }
 
 // Cosine similarities. docs/adr/0007 has the measurements behind them.
 const SEARCH_FLOOR = 0.6
+const WEAK_FLOOR = 0.55
+const MAX_WEAK = 3
 const RELATED_FLOOR = 0.4
 const MAX_RELATED = 5
 /** Added when every word of the query is in the title. */
@@ -30,7 +34,17 @@ const COMMON_WORDS = new Set(
   ).split(' '),
 )
 
-/** With no query, every pin that passes the filters, newest first. */
+interface Found {
+  pin: Pin
+  score: number
+  /** The passage nearest in meaning, or null when only words matched. */
+  best: number | null
+}
+
+/**
+ * With no query, every pin that passes the filters, newest first. When nothing matches closely, the
+ * few nearest pins, marked as weak.
+ */
 export function search(
   query: string,
   pins: Pin[],
@@ -48,21 +62,30 @@ export function search(
         get passage() {
           return chunks(pin, 1)[0] ?? ''
         },
+        isWeak: false,
       }))
   }
 
-  const found: { pin: Pin; score: number; best: number | null }[] = []
+  const close: Found[] = []
+  const weak: Found[] = []
   for (const pin of candidates) {
     const match = matchKeywords(pin, words)
     const nearby = queryVector && pin.vectors ? nearest(queryVector, pin.vectors) : null
     const near = nearby && nearby.similarity >= SEARCH_FLOOR ? nearby : null
-    if (match.share <= 0.5 && !near) continue
+    if (match.share <= 0.5 && !near) {
+      if (nearby && nearby.similarity >= WEAK_FLOOR) {
+        weak.push({ pin, score: nearby.similarity, best: nearby.index })
+      }
+      continue
+    }
     // A pin found by its words alone counts as just similar enough, whether or not it has vectors.
     const score = (near?.similarity ?? SEARCH_FLOOR) + KEYWORD_BONUS * match.strength
-    found.push({ pin, score, best: near?.index ?? null })
+    close.push({ pin, score, best: near?.index ?? null })
   }
-  return found
+  const isWeak = close.length === 0
+  return (isWeak ? weak : close)
     .sort((a, b) => b.score - a.score || b.pin.pinnedAt - a.pin.pinnedAt)
+    .slice(0, isWeak ? MAX_WEAK : undefined)
     .map(({ pin, score, best }) => ({
       pin,
       score,
@@ -70,6 +93,7 @@ export function search(
         const texts = chunks(pin)
         return texts[best ?? mostMatches(texts, words)] ?? ''
       },
+      isWeak,
     }))
 }
 

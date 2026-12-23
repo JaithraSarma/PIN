@@ -154,6 +154,33 @@ describe('search with vectors', () => {
     expect(results[0]?.score).toBeCloseTo(Math.cos((5 * Math.PI) / 180), 1)
   })
 
+  it('offers the three nearest pins, marked as weak, when nothing matches closely', () => {
+    const pins = [56, 54, 55, 53].map((angle) =>
+      pin({ title: `${angle}`, vectors: vectors(angle) }),
+    )
+    const distant = pin({ title: 'distant', vectors: vectors(60) })
+    const results = search('unrelated', [...pins, distant], vectors(0))
+    expect(titles(results)).toEqual(['53', '54', '55'])
+    expect(results.every((r) => r.isWeak)).toBe(true)
+  })
+
+  it('leaves weak matches out when a pin matches by meaning or by word', () => {
+    const weak = pin({ title: 'weak', vectors: vectors(55) })
+    const near = pin({ title: 'near', vectors: vectors(40) })
+    const named = pin({ title: 'zirconium', vectors: vectors(90) })
+    const byMeaning = search('unrelated', [weak, near], vectors(0))
+    expect(byMeaning).toMatchObject([{ pin: { title: 'near' }, isWeak: false }])
+    const byWord = search('zirconium', [weak, named], vectors(0))
+    expect(byWord).toMatchObject([{ pin: { title: 'zirconium' }, isWeak: false }])
+  })
+
+  it('looks for weak matches only among the pins that pass the filters', () => {
+    const other = pin({ hostname: 'other.test', vectors: vectors(40) })
+    const weak = pin({ title: 'weak', vectors: vectors(55) })
+    const results = search('unrelated', [other, weak], vectors(0), { hostname: 'example.com' })
+    expect(results).toMatchObject([{ pin: { title: 'weak' }, isWeak: true }])
+  })
+
   it('lets a keyword decide between two similar pins', () => {
     const plain = pin({ title: 'plain', vectors: vectors(10) })
     const named = pin({ title: 'zirconium', vectors: vectors(15) })

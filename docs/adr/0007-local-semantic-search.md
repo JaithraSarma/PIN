@@ -20,7 +20,7 @@ The revision is set in `remotePathTemplate`, not through the `revision` option. 
 
 Chrome stops an idle worker after 30 seconds and a download does not count as activity, so the worker calls a cheap extension API every 20 seconds while it embeds.
 
-**Ranking.** A plain loop over every pin: the best passage's cosine similarity, plus up to 0.2 for keywords. A pin is shown at similarity 0.6 or more, or when more than half of the query's words occur in it.
+**Ranking.** A plain loop over every pin: the best passage's cosine similarity, plus up to 0.2 for keywords. A pin matches closely at similarity 0.6 or more, or when more than half of the query's words occur in it.
 
 The first floor, 0.55, came from 12 pages and let nonsense match short and non-English pins. It was reset on 25 pages and then tried on queries it had not been chosen on, over 57 pages that include short, German and Japanese ones:
 
@@ -31,7 +31,21 @@ The first floor, 0.55, came from 12 pages and let nonsense match short and non-E
 | Unseen: right page in the first three | 25 of 28 | 17 of 28 |
 | Unseen: something shown when no page fits | 17 of 32 | 2 of 32 |
 
-The two kinds of query overlap between 0.55 and 0.6, so this floor trades missed pages for unrelated ones, and showing nothing was judged the better mistake. Floors relative to the median pin, or with the average pin subtracted, did a little better on unseen queries but change with the collection and break down with few pins.
+The two kinds of query overlap between 0.55 and 0.6. Losing a third of the unseen answers is too much for a tool meant for half-remembered pages. So when no pin matches closely, the nearest ones at 0.55 or more are returned, three at most, with `isWeak` set, and the interface says that nothing matches closely. In the browser, with that fallback:
+
+| | Close | Weak | Not in the first three |
+|---|---|---|---|
+| Chosen on: right page | 17 | 1 | 0 of 18 |
+| Unseen: right page | 17 | 7 | 4 of 28 |
+
+| | Close | Weak | Nothing shown |
+|---|---|---|---|
+| Chosen on: no page fits | 1 | 14 | 6 of 21 |
+| Unseen: no page fits | 2 | 15 | 15 of 32 |
+
+Of the four lost answers, two are below 0.55, one is pushed out by three nearer pages, and one ("boil water for tea") is hidden because its words occur in two other pages. That is one query in 28, so close matches still hide weak ones.
+
+Floors relative to the median pin, or with the average pin subtracted, did a little better on unseen queries but change with the collection and break down with few pins.
 
 **Related pins** do subtract the average pin before comparing, and need 0.4 after that. Without it no floor works: two unrelated Japanese pages reach 0.80, while two pages on one topic reach at most 0.75. On the 57 pages this cut links between different topics from 90 to between 6 and 8, all of them between two pages in the same foreign language, and links within a topic from 12 to 8. With only two pins, nothing is ever related.
 

@@ -30,6 +30,7 @@ const EXAMPLE: Pin = {
 const EXAMPLE_RESULT: SearchResult = {
   pin: EXAMPLE,
   score: 1,
+  isWeak: false,
   passage:
     'People often say that old window glass is thicker at the bottom because it has flowed. It has not. The panes were uneven when they were made.',
 }
@@ -48,8 +49,10 @@ export function Onboarding({
   const { busy, message, run } = useAction()
   const [chosen, setChosen] = useState<'automatic' | 'by-hand' | null>(null)
   const choose = async (choice: 'automatic' | 'by-hand') => {
-    const result = await run(choice === 'automatic' ? startCapture : stopCapture)
-    setChosen(result.ok ? choice : null)
+    if (busy) return
+    const answer = run(choice === 'automatic' ? startCapture : stopCapture)
+    setChosen(null)
+    if ((await answer).ok) setChosen(choice)
   }
 
   return (
