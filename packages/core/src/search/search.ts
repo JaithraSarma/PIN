@@ -12,12 +12,13 @@ export interface Filters {
 export interface SearchResult {
   pin: Pin
   score: number
-  passage: string
+  /** Worked out when read, because only the first few results are shown. */
+  readonly passage: string
 }
 
-// Cosine similarity. The model gives unrelated texts well above zero; docs/adr/0007 has the numbers.
-const SEARCH_FLOOR = 0.55
-const RELATED_FLOOR = 0.62
+// Cosine similarities. docs/adr/0007 has the measurements behind them.
+const SEARCH_FLOOR = 0.6
+const RELATED_FLOOR = 0.4
 const MAX_RELATED = 5
 /** Added when every word of the query is in the title. */
 const KEYWORD_BONUS = 0.2
@@ -41,7 +42,13 @@ export function search(
   if (words.length === 0) {
     return candidates
       .sort((a, b) => b.pinnedAt - a.pinnedAt)
-      .map((pin) => ({ pin, score: 0, passage: chunks(pin)[0] ?? '' }))
+      .map((pin) => ({
+        pin,
+        score: 0,
+        get passage() {
+          return chunks(pin, 1)[0] ?? ''
+        },
+      }))
   }
 
   const found: { pin: Pin; score: number; best: number | null }[] = []
@@ -56,20 +63,40 @@ export function search(
   }
   return found
     .sort((a, b) => b.score - a.score || b.pin.pinnedAt - a.pin.pinnedAt)
-    .map(({ pin, score, best }) => {
-      const texts = chunks(pin)
-      return { pin, score, passage: texts[best ?? mostMatches(texts, words)] ?? '' }
-    })
+    .map(({ pin, score, best }) => ({
+      pin,
+      score,
+      get passage() {
+        const texts = chunks(pin)
+        return texts[best ?? mostMatches(texts, words)] ?? ''
+      },
+    }))
 }
 
-/** The pins closest in meaning to this one, nearest first. */
+/**
+ * The pins closest in meaning to this one, nearest first. What all pins have in common is taken
+ * away first: otherwise any two short pins, or two in the same foreign language, look related.
+ */
 export function related(pin: Pin, pins: Pin[]): Pin[] {
   if (!pin.vectors) return []
-  const target = direction(pin.vectors)
+  const directions = new Map<Pin, Float32Array>()
+  const common = new Float32Array(EMBEDDING_DIM)
+  for (const each of pins) {
+    if (!each.vectors) continue
+    const unit = direction(each.vectors)
+    directions.set(each, unit)
+    add(common, unit, 0)
+  }
+  for (let i = 0; i < EMBEDDING_DIM; i++) common[i] = (common[i] as number) / directions.size
+  const target = toUnit(direction(pin.vectors).map((x, i) => x - (common[i] as number)))
+  const targetCommon = dot(target, common, 0)
+  const commonSquared = dot(common, common, 0)
   const found: { pin: Pin; similarity: number }[] = []
-  for (const other of pins) {
-    if (other.id === pin.id || !other.vectors) continue
-    const similarity = dot(target, direction(other.vectors), 0)
+  for (const [other, unit] of directions) {
+    if (other.id === pin.id) continue
+    // The cosine between target and unit minus common, multiplied out to save an array per pin.
+    const length = Math.sqrt(1 - 2 * dot(unit, common, 0) + commonSquared) || 1
+    const similarity = (dot(target, unit, 0) - targetCommon) / length
     if (similarity >= RELATED_FLOOR) found.push({ pin: other, similarity })
   }
   return found
@@ -149,13 +176,19 @@ function nearest(query: Int8Array, vectors: Int8Array): { index: number; similar
 /** The mean of the vectors, scaled to length one. */
 function direction(vectors: Int8Array): Float32Array {
   const sum = new Float32Array(EMBEDDING_DIM)
-  for (let offset = 0; offset < vectors.length; offset += EMBEDDING_DIM) {
-    for (let i = 0; i < EMBEDDING_DIM; i++) {
-      sum[i] = (sum[i] as number) + (vectors[offset + i] as number)
-    }
+  for (let offset = 0; offset < vectors.length; offset += EMBEDDING_DIM) add(sum, vectors, offset)
+  return toUnit(sum)
+}
+
+function toUnit(vector: Float32Array): Float32Array {
+  const length = Math.sqrt(dot(vector, vector, 0)) || 1
+  return vector.map((x) => x / length)
+}
+
+function add(sum: Float32Array, vectors: Int8Array | Float32Array, offset: number): void {
+  for (let i = 0; i < EMBEDDING_DIM; i++) {
+    sum[i] = (sum[i] as number) + (vectors[offset + i] as number)
   }
-  const length = Math.sqrt(dot(sum, sum, 0)) || 1
-  return sum.map((x) => x / length)
 }
 
 function dot(a: Int8Array | Float32Array, b: Int8Array | Float32Array, offset: number): number {

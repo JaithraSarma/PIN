@@ -20,17 +20,30 @@ The revision is set in `remotePathTemplate`, not through the `revision` option. 
 
 Chrome stops an idle worker after 30 seconds and a download does not count as activity, so the worker calls a cheap extension API every 20 seconds while it embeds.
 
-**Ranking.** A plain loop over every pin: the best passage's cosine similarity, plus up to 0.2 for keywords. A pin is shown at similarity 0.55 or more, or when more than half of the query's words occur in it. Related pins need 0.62 between mean vectors. On 12 short texts, the right page scored 0.60 to 0.76 and pages on other topics at most 0.58; for page to page, the same topic gave 0.56 to 0.75 and other topics at most 0.59. That is a small, self-written sample.
+**Ranking.** A plain loop over every pin: the best passage's cosine similarity, plus up to 0.2 for keywords. A pin is shown at similarity 0.6 or more, or when more than half of the query's words occur in it.
+
+The first floor, 0.55, came from 12 pages and let nonsense match short and non-English pins. It was reset on 25 pages and then tried on queries it had not been chosen on, over 57 pages that include short, German and Japanese ones:
+
+| | Floor 0.55 | Floor 0.6 |
+|---|---|---|
+| Chosen on: right page in the first three | 18 of 18 | 17 of 18 |
+| Chosen on: something shown when no page fits | 16 of 21 | 0 or 1 of 21 |
+| Unseen: right page in the first three | 25 of 28 | 17 of 28 |
+| Unseen: something shown when no page fits | 17 of 32 | 2 of 32 |
+
+The two kinds of query overlap between 0.55 and 0.6, so this floor trades missed pages for unrelated ones, and showing nothing was judged the better mistake. Floors relative to the median pin, or with the average pin subtracted, did a little better on unseen queries but change with the collection and break down with few pins.
+
+**Related pins** do subtract the average pin before comparing, and need 0.4 after that. Without it no floor works: two unrelated Japanese pages reach 0.80, while two pages on one topic reach at most 0.75. On the 57 pages this cut links between different topics from 90 to between 6 and 8, all of them between two pages in the same foreign language, and links within a topic from 12 to 8. With only two pins, nothing is ever related.
 
 ## Measurements
 
-Windows laptop, 2026-12-23. The scan ran in Node 24 (`pnpm bench:search`) on synthetic pins with 5 passages and about 6,000 characters each. It excludes reading pins from IndexedDB. Medians:
+Windows laptop, 2026-12-23. The scan ran in Node 24 (`pnpm bench:search`) on synthetic pins with 5 passages and about 6,000 characters each. It excludes reading pins from IndexedDB. A result's passage is cut from the text only when it is read, so results that are not on screen cost nothing. Medians:
 
 | | 1,000 pins | 10,000 pins |
 |---|---|---|
-| Meaning and keywords | 34 ms | 314 ms |
-| Keywords alone | 24 ms | 220 ms |
-| Related pins | 28 ms | 270 ms |
+| Meaning and keywords | 22 ms | 250 ms |
+| Keywords alone | 12 ms | 140 ms |
+| Related pins | 34 ms | 370 ms |
 
 The rest ran in the built extension in Chromium (`pnpm eval:search`):
 
@@ -40,14 +53,14 @@ The rest ran in the built extension in Chromium (`pnpm eval:search`):
 | First query after a browser restart, offline | 0.8 s |
 | Next query | about 50 ms |
 | Longest possible pin, 15 passages | 10 to 13 s |
-| Right page first | 17 of 18 queries |
 | Store zip, before and after | 0.15 MB, 3.99 MB |
 
 ## Consequences
 
-- At 10,000 pins a search takes a third of a second, so the interface should wait for a pause in typing. An index is worth adding only if people get that far.
+- At 10,000 pins a search takes a quarter of a second, so the interface should wait for a pause in typing. An index is worth adding only if people get that far.
 - Hugging Face sees the IP address of whoever downloads the model. The privacy page must say so.
-- The model reads English. Other languages mostly fall back to keywords, and languages written without spaces match poorly.
+- The model reads English. Pages in other languages, and very short ones, get vectors that say little about them, so they are mostly found by keywords. Languages written without spaces match poorly.
 - **Firefox** runs the same `background.js` in an event page, which is an ordinary page rather than a worker. The script was run in an extension page in Chromium and embeds there. It has not been run in Firefox itself, including whether the 20-second call keeps the event page alive.
 - The PWA uses the same `createEmbed`. It needs the same alias and its own copy of the `.wasm` file; with the default WebGPU build the glue code and the file would not match.
+- The pages and queries behind the floors are self-written. A large real collection offers more chances for an unrelated match, so expect more of them than shown here.
 - `pnpm eval:search` needs the network, so CI does not run it. Run it after every upgrade of transformers.js.

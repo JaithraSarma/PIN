@@ -11,7 +11,7 @@ import { passages, related, search } from '@pin/core/search'
 import { EMBEDDING_DIM, type Pin } from '@pin/core/types'
 import { type BrowserContext, chromium, type Worker } from '@playwright/test'
 import buildExtension from '../../e2e/build-extension.ts'
-import { pages, queries } from './corpus.ts'
+import { chosenOn, pages, unseen } from './corpus.ts'
 
 type Kind = 'query' | 'passage'
 type Send = (message: object) => Promise<number[] | null>
@@ -62,9 +62,6 @@ function cosine(a: Int8Array, b: Int8Array): number {
   return a.reduce((sum, x, i) => sum + x * (b[i] ?? 0), 0) / (127 * 127)
 }
 
-const range = (values: number[]) =>
-  `${Math.min(...values).toFixed(2)} to ${Math.max(...values).toFixed(2)}`
-
 buildExtension()
 const profile = await mkdtemp(join(tmpdir(), 'pin-live-'))
 let context: BrowserContext | undefined
@@ -75,7 +72,7 @@ try {
   context.on('request', (request) => requests.push(request.url()))
 
   const first = await timed('first query, with the 34 MB download', () =>
-    embed(online.page, [queries[0]?.query ?? ''], 'query'),
+    embed(online.page, [chosenOn[0]?.query ?? ''], 'query'),
   )
   const remote = requests.map((url) => new URL(url)).filter((url) => url.protocol === 'https:')
   check(
@@ -133,55 +130,53 @@ try {
     ),
   )
 
-  let firstPlaces = 0
-  const right: number[] = []
-  const offTopic: number[] = []
-  for (const { query, answer } of queries) {
-    const vector = await embed(online.page, [query], 'query')
-    const topic = pages.find((page) => page.title === answer)?.topic
-    for (const [i, pin] of pins.entries()) {
-      const similarity = cosine(vector, pin.vectors ?? vector)
-      if (pin.title === answer) right.push(similarity)
-      else if (pages[i]?.topic !== topic) offTopic.push(similarity)
+  for (const [name, queries, leastFound, mostWrong] of [
+    ['queries the floors were chosen on', chosenOn, 17, 1],
+    ['unseen queries', unseen, 16, 4],
+  ] as const) {
+    let found = 0
+    let wrong = 0
+    for (const { query, answer } of queries) {
+      const results = search(query, pins, await embed(online.page, [query], 'query'))
+      const place = results.findIndex((r) => r.pin.title === answer)
+      const isFound = place >= 0 && place < 3
+      const isWrong = answer === null && results.length > 0
+      if (isFound) found++
+      if (isWrong) wrong++
+      if (isWrong || (answer !== null && !isFound)) {
+        const shown = results.map((r) => `${r.pin.title} ${r.score.toFixed(2)}`).join(' | ')
+        console.log(`     "${query}" gives ${shown || 'nothing'}`)
+      }
     }
-    const results = search(query, pins, vector)
-    const shown = results.map((r) => `${r.pin.title} ${r.score.toFixed(2)}`).join(' | ')
-    const place = results.findIndex((r) => r.pin.title === answer)
-    if (place === 0) firstPlaces++
-    const ok = answer === null ? results.length === 0 : place >= 0 && place < 3
-    check(ok, `"${query}" gives ${shown || 'nothing'}`)
-  }
-  const answerable = queries.filter((q) => q.answer !== null).length
-  console.log(`     right page first for ${firstPlaces} of ${answerable} queries`)
-  console.log(`     query similarity: right page ${range(right)}, other topics ${range(offTopic)}`)
-
-  const same: number[] = []
-  const different: number[] = []
-  for (const [i, a] of pins.entries()) {
-    for (const [j, b] of pins.entries()) {
-      if (j <= i || !a.vectors || !b.vectors) continue
-      const group = pages[i]?.topic === pages[j]?.topic ? same : different
-      group.push(cosine(a.vectors, b.vectors))
-    }
-    console.log(
-      `     related to ${a.title}: ${related(a, pins)
-        .map((p) => p.title)
-        .join(' | ')}`,
+    const answerable = queries.filter((q) => q.answer !== null).length
+    check(
+      found >= leastFound && wrong <= mostWrong,
+      `${name}: right page in the first three for ${found} of ${answerable}, ` +
+        `something shown for ${wrong} of ${queries.length - answerable} without an answer`,
     )
   }
-  console.log(`     page similarity: same topic ${range(same)}, other topics ${range(different)}`)
+
+  const topics = new Map(pages.map((page) => [page.title, page.topic]))
+  for (const pin of pins) {
+    for (const other of related(pin, pins)) {
+      const isSame = topics.get(pin.title) === topics.get(other.title)
+      console.log(
+        `     related, ${isSame ? 'same topic' : 'other topic'}: ${pin.title} | ${other.title}`,
+      )
+    }
+  }
   await context.close()
 
   const offline = await launch(profile, ['--host-resolver-rules=MAP * ~NOTFOUND'])
   context = offline.context
   const again = await timed('first query after a restart, offline', () =>
-    embed(offline.page, [queries[0]?.query ?? ''], 'query'),
+    embed(offline.page, [chosenOn[0]?.query ?? ''], 'query'),
   )
   check(cosine(first, again) > 0.99, 'the model works offline after a restart')
   await timed('next query', () => embed(offline.page, ['another query'], 'query'))
 
   await offline.page.addScriptTag({ url: '/background.js' })
-  const inPage = await embed(offline.worker, [queries[0]?.query ?? ''], 'query')
+  const inPage = await embed(offline.worker, [chosenOn[0]?.query ?? ''], 'query')
   check(cosine(first, inPage) > 0.99, 'background.js also embeds when it runs in a page')
 } finally {
   await context?.close()

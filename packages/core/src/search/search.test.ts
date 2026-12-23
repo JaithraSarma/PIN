@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { EMBEDDING_DIM, type Pin, type Watch } from '../types.ts'
 import { passages, related, search, toInt8 } from './index.ts'
 
@@ -130,6 +130,14 @@ describe('search without vectors', () => {
     expect(search('needle', [long], null)[0]?.passage).toBe('the needle is here')
   })
 
+  it('does not split the text of a pin until its passage is read', () => {
+    const split = vi.fn(() => 'the text')
+    const lazy = Object.defineProperty(pin({}), 'text', { get: split })
+    const [result] = search('', [lazy], null)
+    expect(split).not.toHaveBeenCalled()
+    expect(result?.passage).toBe('the text')
+  })
+
   it('lists everything, newest first, when nothing was typed', () => {
     expect(titles(search('  ', pins, null))).toEqual(['Tides', 'How glass works', 'Bread'])
   })
@@ -216,12 +224,17 @@ describe('related', () => {
     ])
   })
 
+  it('ignores what all pins have in common', () => {
+    const pins = [0, 20, 40].map((angle) => pin({ vectors: vectors(angle) }))
+    expect(related(pins[0] as Pin, pins)).toEqual([])
+  })
+
   it('is empty until the pin has vectors', () => {
     expect(related(pin({}), [target])).toEqual([])
   })
 
   it('returns at most five', () => {
-    const many = Array.from({ length: 8 }, () => pin({ vectors: vectors(0) }))
+    const many = Array.from({ length: 8 }, (_, i) => pin({ vectors: vectors(i < 7 ? 0 : 90) }))
     expect(related(target, many)).toHaveLength(5)
   })
 })
