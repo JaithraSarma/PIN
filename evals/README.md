@@ -18,7 +18,7 @@ well it works on real browsing.
 | Version | Holdout | Precision | Recall | Target met |
 |---|---|---|---|---|
 | v1 | first set, 50 sessions | 0.800 | 0.632 | No, recall is under 0.65 |
-| v2 | `holdout-2.json` | **TO BE FILLED IN** | **TO BE FILLED IN** | **TO BE FILLED IN** |
+| v2 | `holdout-2.json`, 100 sessions | 0.848 (28/33) | 0.737 (28/38) | Yes, run once on 2026-12-23 |
 
 There is a second holdout because v1 missed the target and its mistakes were then studied to make
 v2. A set that has been studied can no longer test anything, so its 50 sessions moved into
