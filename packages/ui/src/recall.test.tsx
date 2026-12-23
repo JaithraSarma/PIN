@@ -171,6 +171,13 @@ it('throws away an automatic pin with one click', async () => {
   expect(props.deletePin).toHaveBeenCalledExactlyOnceWith('tides')
 })
 
+it('says before that click that the public page of a pin goes too', () => {
+  show({ pins: [glass, { ...tides, pinnedAt: Date.now(), shareId: 's1' }] })
+  const button = screen.getByRole('button', { name: 'Not worth keeping: Tides' })
+  const effect = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+  expect(effect?.textContent?.trim()).toBe('Deletes the pin and its public page.')
+})
+
 it('opens on one pin, and says so when that pin is gone', async () => {
   const user = userEvent.setup()
   const { rerender } = show({ firstPinId: 'glass' })

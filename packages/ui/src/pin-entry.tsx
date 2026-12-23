@@ -81,10 +81,14 @@ export const Entry = memo(function Entry(props: EntryProps) {
                 type="button"
                 className="text-button"
                 aria-label={`Not worth keeping: ${pin.title}`}
+                aria-describedby={pin.shareId ? `goes-${pin.id}` : undefined}
                 onClick={() => onReject(pin)}
               >
                 Not worth keeping
               </button>
+            )}
+            {onReject && pin.shareId && (
+              <span id={`goes-${pin.id}`}> Deletes the pin and its public page.</span>
             )}
           </p>
         )}
