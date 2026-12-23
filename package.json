@@ -22,6 +22,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
+    "e2e:web": "pnpm --filter @pin/web build && pnpm --filter @pin/web e2e",
     "eval:capture": "node evals/capture/run.ts",
     "eval:search": "node evals/search/live.ts",
     "bench:search": "node evals/search/bench.ts",

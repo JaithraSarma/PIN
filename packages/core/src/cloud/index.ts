@@ -11,6 +11,7 @@ import {
   listShares as listOwnShares,
   MIN_PASSPHRASE_LENGTH,
   type OwnShare,
+  type Share,
   ShareLimitError,
   syncOnce,
   unlockVault,
@@ -60,6 +61,7 @@ export interface CloudOptions {
 export type Cloud = ReturnType<typeof createCloud>
 
 const TIMEOUT_MS = 30_000
+const READ_TIMEOUT_MS = 10_000
 
 const SIGNED_OUT = { ok: false, reason: 'Sign in first.' } as const
 const NO_CONSENT = {
@@ -91,6 +93,21 @@ async function attempt(action: () => Promise<unknown>): Promise<Result> {
     console.error('Cloud request failed', error)
     return { ok: false, reason: OFFLINE }
   }
+}
+
+/** For the server of the web app. Holds no session, and can read only what is public. */
+export function readPublicPage(
+  { supabaseUrl, anonKey }: Pick<CloudOptions, 'supabaseUrl' | 'anonKey'>,
+  id: string,
+): Promise<Share | null> {
+  const supabase = createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      fetch: (input, init) =>
+        fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(READ_TIMEOUT_MS) }),
+    },
+  })
+  return getShare(supabase, id)
 }
 
 /**

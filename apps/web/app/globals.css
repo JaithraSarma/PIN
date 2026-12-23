@@ -1,0 +1,18 @@
+@import "@pin/ui/styles.css";
+@source "..";
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .button,
+  .field {
+    min-height: 44px;
+  }
+  .filter,
+  .text-button {
+    min-height: 32px;
+  }
+  /* iOS zooms in on a field with smaller text. */
+  .field {
+    font-size: 16px;
+  }
+}

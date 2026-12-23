@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deletePin, PinDb, savePin } from '../db.ts'
 import { ShareLimitError } from '../sync/index.ts'
 import { testPin, uuid } from '../sync/testing.ts'
-import { type Cloud, type CloudOptions, createCloud } from './index.ts'
+import { type Cloud, type CloudOptions, createCloud, readPublicPage } from './index.ts'
 
 const core = vi.hoisted(() => ({
   syncOnce: vi.fn(),
@@ -251,4 +251,18 @@ describe('signing out and removing the pins', () => {
       reason: expect.stringContaining('deleted here'),
     })
   })
+})
+
+it('reads a public page for a visitor, and does not hide a failure', async () => {
+  const share = {
+    title: 'Lamp',
+    summary: '',
+    url: 'https://shop.example/',
+    createdAt: '2026-12-23',
+  }
+  core.getShare.mockResolvedValueOnce(share)
+  expect(await readPublicPage(OPTIONS, uuid(1))).toEqual(share)
+  expect(core.getShare).toHaveBeenCalledWith(expect.anything(), uuid(1))
+  core.getShare.mockRejectedValueOnce(new Error('offline'))
+  await expect(readPublicPage(OPTIONS, uuid(1))).rejects.toThrow('offline')
 })

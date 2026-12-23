@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc",
+    "e2e": "playwright test"
+  },
   "dependencies": {
     "@pin/core": "workspace:*",
     "@pin/ui": "workspace:*",

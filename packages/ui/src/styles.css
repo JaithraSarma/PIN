@@ -249,6 +249,8 @@ html body {
     border: 1px solid var(--quiet);
     border-radius: 4px;
     font-weight: 600;
+    /* Unlike "anywhere", this lets a narrow row squeeze its text before it breaks a button's word. */
+    overflow-wrap: break-word;
     text-align: left;
     text-decoration: none;
     color: var(--ink);
