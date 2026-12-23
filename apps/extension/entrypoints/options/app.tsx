@@ -7,6 +7,7 @@ import * as client from '../../utils/client'
 import { getSetting, readStatus } from '../../utils/settings'
 
 const supabaseUrl: string | undefined = import.meta.env.WXT_SUPABASE_URL
+const webUrl: string | undefined = import.meta.env.WXT_WEB_URL
 
 /** The sites that this device asks for a page, for the list of what leaves it. */
 async function readWatchedSites(db: PinDb): Promise<string[]> {
@@ -27,16 +28,17 @@ export function App({ db }: { db: PinDb }) {
   const actions = useMemo<SettingsActions>(
     () => ({
       ...client,
-      importPins: (file) => client.importPins(db, file),
-      exportPins: async () => {
-        try {
-          await client.exportPins(db)
-          return { ok: true }
-        } catch (error) {
-          console.error('Export failed', error)
-          return { ok: false, reason: 'The export did not work. Try again.' }
-        }
+      listShares: async () => {
+        const result = await client.listShares()
+        if (!result.ok) return result
+        const shares = result.shares.map((share) => ({
+          ...share,
+          url: webUrl ? new URL(`/s/${share.id}`, webUrl).href : null,
+        }))
+        return { ok: true, shares }
       },
+      importPins: (file) => client.importPins(db, file),
+      exportPins: () => client.exportPins(db),
     }),
     [db],
   )

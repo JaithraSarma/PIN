@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { deletePin as deleteLocalPin, type PinDb } from '../db.ts'
+import { deletePin as deleteLocalPin, emptyDatabase, type PinDb } from '../db.ts'
 import {
   authStorage,
   createShare,
@@ -175,6 +175,40 @@ export function createCloud(db: PinDb, options: CloudOptions) {
     return { ok: true }
   }
 
+  /** Signs out and empties this browser, unless that would lose something that is only here. */
+  async function signOutAndRemove(): Promise<Result> {
+    await sync()
+    const state = (await get('syncStatus'))?.state
+    // Until this browser has opened the vault, nothing here is known to be in it.
+    const isConnected =
+      state !== 'locked' && state !== 'no-vault' && (await db.settings.get('sync')) !== undefined
+    const reason = await findUnsynced(isConnected)
+    if (reason) return { ok: false, reason: `Still signed in, and nothing was removed. ${reason}` }
+    await signOut()
+    return db.transaction('rw', db.tables, async (): Promise<Result> => {
+      // Another tab may have changed something meanwhile.
+      const late = await findUnsynced(isConnected)
+      if (late) return { ok: false, reason: `Signed out, but the pins were not removed. ${late}` }
+      await emptyDatabase(db)
+      return { ok: true }
+    })
+  }
+
+  /** What emptying this browser would lose. */
+  async function findUnsynced(isConnected: boolean): Promise<string | null> {
+    const waiting = await db.outbox.toArray()
+    const pins = isConnected
+      ? waiting.filter(({ deleted }) => !deleted).length
+      : await db.pins.count()
+    if (pins > 0) {
+      return `${pins === 1 ? '1 pin is' : `${pins} pins are`} only in this browser. Sync first, export them, or sign out and keep them.`
+    }
+    if (isConnected && waiting.length > 0) {
+      return 'Pins you deleted here are still in the cloud. Sync first.'
+    }
+    return null
+  }
+
   async function openVaultWith(passphrase: string, how: 'create' | 'unlock'): Promise<Result> {
     const open = how === 'create' ? createVault : unlockVault
     const result = await attempt(() => open(supabase, db, passphrase))
@@ -288,6 +322,7 @@ export function createCloud(db: PinDb, options: CloudOptions) {
     sendCode,
     signIn,
     signOut,
+    signOutAndRemove,
     createVault: (passphrase: string) => openVaultWith(passphrase, 'create'),
     unlockVault: (passphrase: string) => openVaultWith(passphrase, 'unlock'),
     share,

@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PinDb, savePin } from '../db.ts'
+import { deletePin, PinDb, savePin } from '../db.ts'
 import { ShareLimitError } from '../sync/index.ts'
-import { testPin } from '../sync/testing.ts'
+import { testPin, uuid } from '../sync/testing.ts'
 import { type Cloud, type CloudOptions, createCloud } from './index.ts'
 
 const core = vi.hoisted(() => ({
@@ -19,7 +19,10 @@ const deleteRow = vi.hoisted(() => vi.fn())
 vi.mock('@supabase/supabase-js', async (load) => ({
   ...(await load<object>()),
   createClient: () => ({
-    auth: { getSession: async () => ({ data: signedIn }) },
+    auth: {
+      getSession: async () => ({ data: signedIn }),
+      signOut: async () => ({ error: null }),
+    },
     from: () => ({ delete: () => ({ eq: () => ({ throwOnError: deleteRow }) }) }),
   }),
 }))
@@ -169,5 +172,60 @@ it('deletes the cloud copy, and asks to sign in when there may be one', async ()
   expect(await cloud.deleteCloudCopy()).toMatchObject({
     ok: false,
     reason: expect.stringContaining('Sign in'),
+  })
+})
+
+describe('signing out and removing the pins', () => {
+  const rows = async () => (await Promise.all(db.tables.map((table) => table.count()))).join('')
+  const connect = () => db.settings.put({ key: 'sync', value: {} })
+
+  it('empties the browser once the cloud has everything', async () => {
+    await connect()
+    await savePin(db, testPin())
+    core.syncOnce.mockImplementation(async () => {
+      await db.outbox.clear()
+      return { state: 'synced', unreadable: 0, rejected: 0, full: false }
+    })
+    expect(await cloud.signOutAndRemove()).toEqual({ ok: true })
+    expect(await rows()).toMatch(/^0+$/)
+  })
+
+  it.each([
+    ['too large or no room', () => connect()],
+    [
+      'offline',
+      async () => {
+        await connect()
+        core.syncOnce.mockRejectedValue(new Error('offline'))
+      },
+    ],
+    [
+      'locked',
+      async () => {
+        // Synced to another vault once, so the outbox is empty.
+        await db.outbox.clear()
+        core.syncOnce.mockResolvedValue({ state: 'locked' })
+      },
+    ],
+  ])('keeps pins that are nowhere else: %s', async (_, prevent) => {
+    await savePin(db, testPin())
+    await savePin(db, testPin({ id: uuid(2), url: 'https://example.com/2' }))
+    await prevent()
+    expect(await cloud.signOutAndRemove()).toEqual({
+      ok: false,
+      reason: expect.stringContaining('2 pins are only in this browser'),
+    })
+    expect(await db.pins.count()).toBe(2)
+    expect(await setting('syncStatus')).not.toMatchObject({ state: 'signed-out' })
+  })
+
+  it('does not forget a deletion that the cloud has not heard of', async () => {
+    await connect()
+    await savePin(db, testPin())
+    await deletePin(db, testPin().id)
+    expect(await cloud.signOutAndRemove()).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('deleted here'),
+    })
   })
 })

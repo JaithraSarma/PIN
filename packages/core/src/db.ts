@@ -54,6 +54,11 @@ export class PinDb extends Dexie {
   }
 }
 
+/** Emptied rather than deleted, because open pages are connected to the database. */
+export async function emptyDatabase(db: PinDb): Promise<void> {
+  await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((table) => table.clear())))
+}
+
 export class TombstonedPinError extends Error {
   override name = 'TombstonedPinError'
   constructor(id: string) {

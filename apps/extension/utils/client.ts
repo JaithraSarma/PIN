@@ -1,4 +1,3 @@
-import type { ImportCount } from '@pin/core/backup'
 import type { PinDb } from '@pin/core/db'
 import type { Pin, WatchKind } from '@pin/core/types'
 import { browser } from 'wxt/browser'
@@ -175,33 +174,15 @@ export function removeShare(id: string): Promise<Result> {
 }
 
 /** Downloads every pin as JSON. */
-export async function exportPins(db: PinDb): Promise<void> {
-  const { exportBackup } = await loadBackup()
-  const url = URL.createObjectURL(new Blob([await exportBackup(db)], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `pin-${new Date().toISOString().slice(0, 10)}.json`
-  link.click()
-  // The browser has to start reading it first.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+export async function exportPins(db: PinDb): Promise<Result> {
+  return (await loadBackup()).downloadBackup(db)
 }
 
 /** Adds the pins of an export. Pages that are pinned already stay as they are. */
 export async function importPins(db: PinDb, file: File): Promise<Result> {
-  let count: ImportCount | null
-  try {
-    const { importBackup } = await loadBackup()
-    count = await importBackup(db, await file.text())
-  } catch (error) {
-    console.error('Import failed', error)
-    return { ok: false, reason: 'The pins could not be saved. Your disk may be full.' }
-  }
-  if (!count) return { ok: false, reason: 'This file is not an export from Pin.' }
-  await act('pins-imported', {})
-  const parts = [`${count.added} added`]
-  if (count.known) parts.push(`${count.known} already here`)
-  if (count.invalid) parts.push(`${count.invalid} could not be read`)
-  return { ok: true, notice: `${parts.join(', ')}.` }
+  const result = await (await loadBackup()).importFile(db, file)
+  if (result.ok) await act('pins-imported', {})
+  return result
 }
 
 /** `everywhere` includes the cloud copy and shared pages, and changes nothing if that part fails. */

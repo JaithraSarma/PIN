@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { deletePin, PinDb, savePin } from '../db.ts'
 import { testPin, testWatch, uuid } from '../sync/testing.ts'
-import { exportBackup, importBackup } from './index.ts'
+import { exportBackup, importBackup } from './backup.ts'
 
 let from: PinDb
 let to: PinDb

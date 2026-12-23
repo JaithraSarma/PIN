@@ -1,4 +1,4 @@
-import type { PinDb } from '@pin/core/db'
+import { emptyDatabase, type PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import type { Result } from '../../utils/messages'
 import { applyCapture } from './capture'
@@ -10,8 +10,7 @@ export async function deleteEverything(db: PinDb, alsoCloud: boolean): Promise<R
     const result = await deleteCloudCopy(db)
     if (!result.ok) return result
   }
-  // Emptied rather than deleted, because open pages are connected to the database.
-  await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((table) => table.clear())))
+  await emptyDatabase(db)
   await applyCapture(db)
   const { origins = [] } = await browser.permissions.getAll()
   const required = browser.runtime.getManifest().host_permissions ?? []
