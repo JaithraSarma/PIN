@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+    - name: gitleaks
+      run: node scripts/gitleaks.mjs
+
+# Not on commit: it reads the whole tree, so one unfinished file would block every other commit.
+pre-push:
+  jobs:
+    - name: typecheck
+      run: pnpm typecheck

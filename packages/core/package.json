@@ -1,0 +1,22 @@
+{
+  "name": "@pin/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./types": "./src/types.ts",
+    "./db": "./src/db.ts",
+    "./extract": "./src/extract.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@mozilla/readability": "0.6.0",
+    "@supabase/supabase-js": "2.121.0",
+    "dexie": "4.4.7",
+    "hash-wasm": "4.13.0",
+    "linkedom": "0.18.15",
+    "zod": "4.6.7"
+  }
+}

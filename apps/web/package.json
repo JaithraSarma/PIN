@@ -1,0 +1,22 @@
+{
+  "name": "@pin/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pin/core": "workspace:*",
+    "@pin/ui": "workspace:*",
+    "dexie": "4.4.7",
+    "dexie-react-hooks": "4.4.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2"
+  }
+}

@@ -1,0 +1,16 @@
+packages:
+  - packages/*
+  - apps/*
+
+saveExact: true
+
+allowBuilds:
+  lefthook: true
+  esbuild: false
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
+
+overrides:
+  # linkedom allows only htmlparser2 10, whose domutils has open advisories.
+  linkedom>htmlparser2: 12.0.0
