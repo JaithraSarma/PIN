@@ -1,0 +1,1512 @@
+[
+  {
+    "id": "holdout3-01",
+    "description": "Looked at a flat with a kitchen that was too small",
+    "signals": {
+      "url": "https://www.immobilienscout24.de/expose/152903377",
+      "activeSeconds": 33,
+      "scrollDepth": 0.52,
+      "visits7d": 1,
+      "wordCount": 540,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 89000,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.35
+    },
+    "label": "ignore",
+    "reason": "Rejected from the photos."
+  },
+  {
+    "id": "holdout3-02",
+    "description": "Checked opening headlines in the morning",
+    "signals": {
+      "url": "https://elpais.com/",
+      "activeSeconds": 56,
+      "scrollDepth": 0.42,
+      "visits7d": 7,
+      "wordCount": 2300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.72
+    },
+    "label": "ignore",
+    "reason": "Different by noon."
+  },
+  {
+    "id": "holdout3-03",
+    "description": "Opened a used car with too many miles",
+    "signals": {
+      "url": "https://www.leboncoin.fr/ad/voitures/2790418836",
+      "activeSeconds": 26,
+      "scrollDepth": 0.61,
+      "visits7d": 1,
+      "wordCount": 240,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 620000,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.37
+    },
+    "label": "ignore",
+    "reason": "Discarded on the mileage."
+  },
+  {
+    "id": "holdout3-04",
+    "description": "Followed instructions for building a raised bed",
+    "signals": {
+      "url": "https://www.gardenersworld.com/how-to/diy/how-to-build-a-raised-bed/",
+      "activeSeconds": 742,
+      "scrollDepth": 0.85,
+      "visits7d": 2,
+      "wordCount": 1100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "HowTo"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.3
+    },
+    "label": "save",
+    "reason": "Built one with it and plans another."
+  },
+  {
+    "id": "holdout3-05",
+    "description": "Opened a hairdresser from local results, too expensive",
+    "signals": {
+      "url": "https://www.yelp.com/biz/corner-chair-salon-portland",
+      "activeSeconds": 22,
+      "scrollDepth": 0.36,
+      "visits7d": 1,
+      "wordCount": 1400,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "HairSalon"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.49
+    },
+    "label": "ignore",
+    "reason": "One of five looked at and dropped."
+  },
+  {
+    "id": "holdout3-06",
+    "description": "Skimmed a pasta bake for ideas",
+    "signals": {
+      "url": "https://ricette.giallozafferano.it/Pasta-al-forno-con-melanzane.html",
+      "activeSeconds": 51,
+      "scrollDepth": 0.71,
+      "visits7d": 1,
+      "wordCount": 1050,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.37
+    },
+    "label": "ignore",
+    "reason": "Took nothing from it."
+  },
+  {
+    "id": "holdout3-07",
+    "description": "Read a short poem twice and copied a line",
+    "signals": {
+      "url": "https://www.poetryarchive.example/poem/the-ferryman-in-winter",
+      "activeSeconds": 96,
+      "scrollDepth": 1,
+      "visits7d": 1,
+      "wordCount": 210,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.23
+    },
+    "label": "save",
+    "reason": "A few words they will want to find again exactly."
+  },
+  {
+    "id": "holdout3-08",
+    "description": "Read the specifications of a laptop, then moved to the next one",
+    "signals": {
+      "url": "https://www.fnac.com/a18420776/PC-Portable-Asus-Vivobook-15",
+      "activeSeconds": 95,
+      "scrollDepth": 0.68,
+      "visits7d": 1,
+      "wordCount": 1800,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 69999,
+      "currency": "EUR",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.45
+    },
+    "label": "ignore",
+    "reason": "Looked at seriously for a minute but the screen was poor."
+  },
+  {
+    "id": "holdout3-09",
+    "description": "Opened one of a dozen warehouse vacancies, wrong shift pattern",
+    "signals": {
+      "url": "https://www.stepstone.de/stellenangebote--Lagermitarbeiter-Hannover--10482213-inline.html",
+      "activeSeconds": 24,
+      "scrollDepth": 0.46,
+      "visits7d": 1,
+      "wordCount": 720,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.24
+    },
+    "label": "ignore",
+    "reason": "Ruled out by the hours and not thought of again."
+  },
+  {
+    "id": "holdout3-10",
+    "description": "Settled on one night train after trying many connections",
+    "signals": {
+      "url": "https://www.thetrainguide.example/night-trains/vienna-to-bucharest",
+      "activeSeconds": 74,
+      "scrollDepth": 0.57,
+      "visits7d": 2,
+      "wordCount": 880,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 8900,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.2
+    },
+    "label": "save",
+    "reason": "The connection the whole trip will hang on, to be booked later."
+  },
+  {
+    "id": "holdout3-11",
+    "description": "Read an essay on learning a language late in life and marked a passage",
+    "signals": {
+      "url": "https://www.eurozine.com/a-second-tongue-at-sixty/",
+      "activeSeconds": 604,
+      "scrollDepth": 0.97,
+      "visits7d": 2,
+      "wordCount": 4200,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.06
+    },
+    "label": "save",
+    "reason": "Something they will want to quote."
+  },
+  {
+    "id": "holdout3-12",
+    "description": "Found the dumpling recipe they had been looking for after opening many",
+    "signals": {
+      "url": "https://cookpad.com/jp/recipes/19284410",
+      "activeSeconds": 62,
+      "scrollDepth": 0.93,
+      "visits7d": 1,
+      "wordCount": 310,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.32
+    },
+    "label": "save",
+    "reason": "A short page, but the version that matched what they remembered eating."
+  },
+  {
+    "id": "holdout3-13",
+    "description": "Went down a feed of posts after dinner",
+    "signals": {
+      "url": "https://mastodon.social/home",
+      "activeSeconds": 655,
+      "scrollDepth": 0.7,
+      "visits7d": 6,
+      "wordCount": 2500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.42
+    },
+    "label": "ignore",
+    "reason": "A passing stream."
+  },
+  {
+    "id": "holdout3-14",
+    "description": "Read a long account of restoring a canal lock",
+    "signals": {
+      "url": "https://www.canaljunction.example/features/rebuilding-the-lock-gates",
+      "activeSeconds": 528,
+      "scrollDepth": 0.92,
+      "visits7d": 1,
+      "wordCount": 3500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.08
+    },
+    "label": "save",
+    "reason": "Read with full attention to the end."
+  },
+  {
+    "id": "holdout3-15",
+    "description": "Opened a laptop with too little memory",
+    "signals": {
+      "url": "https://www.mediamarkt.de/de/product/_acer-aspire-5-a515-2874410.html",
+      "activeSeconds": 21,
+      "scrollDepth": 0.29,
+      "visits7d": 1,
+      "wordCount": 1350,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 54900,
+      "currency": "EUR",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.43
+    },
+    "label": "ignore",
+    "reason": "Failed the first requirement and was closed."
+  },
+  {
+    "id": "holdout3-16",
+    "description": "Went through all the photos of a flat above a bar",
+    "signals": {
+      "url": "https://www.idealista.com/inmueble/104882716/",
+      "activeSeconds": 97,
+      "scrollDepth": 0.74,
+      "visits7d": 1,
+      "wordCount": 480,
+      "selections": 0,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 115000,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.33
+    },
+    "label": "ignore",
+    "reason": "Considered it, then saw what was downstairs."
+  },
+  {
+    "id": "holdout3-17",
+    "description": "Opened a news story from a message and closed it",
+    "signals": {
+      "url": "https://www.corriere.it/economia/24_ottobre_08/prezzi-del-grano-in-calo.shtml",
+      "activeSeconds": 6,
+      "scrollDepth": 0.07,
+      "visits7d": 1,
+      "wordCount": 710,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.25
+    },
+    "label": "ignore",
+    "reason": "Saw the headline and left."
+  },
+  {
+    "id": "holdout3-18",
+    "description": "Chose a bike repair shop after reading about several",
+    "signals": {
+      "url": "https://www.paginegialle.it/bologna-bo/riparazione-biciclette/officina-due-ruote",
+      "activeSeconds": 32,
+      "scrollDepth": 0.58,
+      "visits7d": 1,
+      "wordCount": 330,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "LocalBusiness"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "save",
+    "reason": "The one they intend to use; the name will not stick."
+  },
+  {
+    "id": "holdout3-19",
+    "description": "Watched a full demonstration of sharpening kitchen knives",
+    "signals": {
+      "url": "https://www.arte.tv/fr/videos/112840-000-A/l-art-du-couteau/",
+      "activeSeconds": 1310,
+      "scrollDepth": 0.14,
+      "visits7d": 1,
+      "wordCount": 230,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "video.other",
+      "schemaTypes": [
+        "VideoObject"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.48
+    },
+    "label": "save",
+    "reason": "Watched all of it in order to try it at home."
+  },
+  {
+    "id": "holdout3-20",
+    "description": "Tried another weekend for the same city break",
+    "signals": {
+      "url": "https://www.momondo.dk/flight-search/CPH-PRG/2025-05-23/2025-05-25",
+      "activeSeconds": 38,
+      "scrollDepth": 0.35,
+      "visits7d": 1,
+      "wordCount": 1100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 118900,
+      "currency": "DKK",
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.45
+    },
+    "label": "ignore",
+    "reason": "Dearer than the week before, so dropped."
+  },
+  {
+    "id": "holdout3-21",
+    "description": "Read an article on tenants' rights and copied the notice periods",
+    "signals": {
+      "url": "https://www.citizensinformation.ie/en/housing/renting-a-home/ending-a-tenancy/",
+      "activeSeconds": 287,
+      "scrollDepth": 0.76,
+      "visits7d": 2,
+      "wordCount": 2300,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.22
+    },
+    "label": "save",
+    "reason": "They are in the middle of moving out and will check this again."
+  },
+  {
+    "id": "holdout3-22",
+    "description": "Signed in to a school portal",
+    "signals": {
+      "url": "https://portal.schoolnet.example/login",
+      "activeSeconds": 29,
+      "scrollDepth": 0.75,
+      "visits7d": 3,
+      "wordCount": 120,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": true,
+      "hasVideo": false,
+      "linkDensity": 0.24
+    },
+    "label": "ignore",
+    "reason": "A door to somewhere else, and private."
+  },
+  {
+    "id": "holdout3-23",
+    "description": "Put a cast iron pan in the basket and closed the tab",
+    "signals": {
+      "url": "https://www.lecreuset.ca/en_CA/p/signature-skillet/LS2024.html",
+      "activeSeconds": 118,
+      "scrollDepth": 0.62,
+      "visits7d": 1,
+      "wordCount": 840,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 24500,
+      "currency": "CAD",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.37
+    },
+    "label": "save",
+    "reason": "Chosen but not bought."
+  },
+  {
+    "id": "holdout3-24",
+    "description": "Entered card details for a hotel room",
+    "signals": {
+      "url": "https://pay.hotelgateway.example/checkout/3ds",
+      "activeSeconds": 104,
+      "scrollDepth": 0.94,
+      "visits7d": 1,
+      "wordCount": 160,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 21800,
+      "currency": "EUR",
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.11
+    },
+    "label": "ignore",
+    "reason": "A payment step."
+  },
+  {
+    "id": "holdout3-25",
+    "description": "Opened a chickpea curry among several and disliked the method",
+    "signals": {
+      "url": "https://www.chefkoch.de/rezepte/2713481424471838/Kichererbsen-Curry.html",
+      "activeSeconds": 28,
+      "scrollDepth": 0.55,
+      "visits7d": 1,
+      "wordCount": 760,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.42
+    },
+    "label": "ignore",
+    "reason": "One of six curries opened that night, not the one they made."
+  },
+  {
+    "id": "holdout3-26",
+    "description": "Scrolled a consent text to reach the button",
+    "signals": {
+      "url": "https://www.spiegel.de/datenschutz-spiegel",
+      "activeSeconds": 68,
+      "scrollDepth": 0.96,
+      "visits7d": 1,
+      "wordCount": 5900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.14
+    },
+    "label": "ignore",
+    "reason": "Only wanted to get past it."
+  },
+  {
+    "id": "holdout3-27",
+    "description": "Checked a pair of binoculars at a third shop",
+    "signals": {
+      "url": "https://www.astroshop.eu/binoculars/vortex-viper-hd-8x42/p,64410",
+      "activeSeconds": 20,
+      "scrollDepth": 0.16,
+      "visits7d": 1,
+      "wordCount": 1150,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 56900,
+      "currency": "EUR",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.43
+    },
+    "label": "save",
+    "reason": "Only the price was new; they have wanted this pair for weeks."
+  },
+  {
+    "id": "holdout3-28",
+    "description": "Opened a folk concert that was sold out",
+    "signals": {
+      "url": "https://www.ticketmaster.es/event/noche-de-folk-entradas-38814",
+      "activeSeconds": 11,
+      "scrollDepth": 0.27,
+      "visits7d": 1,
+      "wordCount": 290,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 2800,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [
+        "MusicEvent"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.51
+    },
+    "label": "ignore",
+    "reason": "No tickets, so no use."
+  },
+  {
+    "id": "holdout3-29",
+    "description": "Came back to one cargo bike out of many second-hand ones",
+    "signals": {
+      "url": "https://www.blocket.se/annons/goteborg/lastcykel_elektrisk/1401882265",
+      "activeSeconds": 71,
+      "scrollDepth": 0.87,
+      "visits7d": 3,
+      "wordCount": 260,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 1850000,
+      "currency": "SEK",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.34
+    },
+    "label": "save",
+    "reason": "The only one that fitted their needs and they are thinking it over."
+  },
+  {
+    "id": "holdout3-30",
+    "description": "Results for the time in another city",
+    "signals": {
+      "url": "https://search.brave.com/search?q=time+in+toronto",
+      "activeSeconds": 7,
+      "scrollDepth": 0.05,
+      "visits7d": 1,
+      "wordCount": 460,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.56
+    },
+    "label": "ignore",
+    "reason": "Answered at a glance."
+  },
+  {
+    "id": "holdout3-31",
+    "description": "Looked down a page of nursing vacancies in one county",
+    "signals": {
+      "url": "https://www.reed.co.uk/jobs/staff-nurse-jobs-in-devon",
+      "activeSeconds": 81,
+      "scrollDepth": 0.87,
+      "visits7d": 2,
+      "wordCount": 1900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.59
+    },
+    "label": "ignore",
+    "reason": "A list used to open other pages; it changes daily."
+  },
+  {
+    "id": "holdout3-32",
+    "description": "Opened a book named in a lecture",
+    "signals": {
+      "url": "https://www.suhrkamp.de/buch/hartmut-rosa-resonanz-t-9783518298725",
+      "activeSeconds": 10,
+      "scrollDepth": 0.18,
+      "visits7d": 1,
+      "wordCount": 380,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 2400,
+      "currency": "EUR",
+      "ogType": "book",
+      "schemaTypes": [
+        "Book"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.45
+    },
+    "label": "save",
+    "reason": "A quick stop to note a title they will read."
+  },
+  {
+    "id": "holdout3-33",
+    "description": "Scrolled a picture feed while waiting",
+    "signals": {
+      "url": "https://www.pinterest.com/",
+      "activeSeconds": 410,
+      "scrollDepth": 0.86,
+      "visits7d": 4,
+      "wordCount": 800,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.53
+    },
+    "label": "ignore",
+    "reason": "Nothing was opened or kept."
+  },
+  {
+    "id": "holdout3-34",
+    "description": "Looked down local results for a plumber",
+    "signals": {
+      "url": "https://www.gelbeseiten.de/suche/klempner/leipzig",
+      "activeSeconds": 49,
+      "scrollDepth": 0.64,
+      "visits7d": 1,
+      "wordCount": 1250,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.57
+    },
+    "label": "ignore",
+    "reason": "Rang the first number and was done."
+  },
+  {
+    "id": "holdout3-35",
+    "description": "Kept a framework reference open during work",
+    "signals": {
+      "url": "https://docs.djangoproject.com/en/5.0/ref/models/querysets/",
+      "activeSeconds": 498,
+      "scrollDepth": 0.69,
+      "visits7d": 9,
+      "wordCount": 9100,
+      "selections": 2,
+      "copies": 2,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.2
+    },
+    "label": "ignore",
+    "reason": "A daily tool they reach without effort."
+  },
+  {
+    "id": "holdout3-36",
+    "description": "Picked one craft fair out of a month of listings",
+    "signals": {
+      "url": "https://www.visitgent.example/nl/agenda/ambachtenmarkt-voorjaar",
+      "activeSeconds": 19,
+      "scrollDepth": 0.44,
+      "visits7d": 1,
+      "wordCount": 270,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "Event"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.39
+    },
+    "label": "save",
+    "reason": "The one they plan to attend, and the date is easily forgotten."
+  },
+  {
+    "id": "holdout3-37",
+    "description": "Looked over a sideboard someone was selling",
+    "signals": {
+      "url": "https://www.marktplaats.nl/v/huis-en-inrichting/kasten-dressoirs/m2198840137-teak-dressoir",
+      "activeSeconds": 34,
+      "scrollDepth": 0.83,
+      "visits7d": 1,
+      "wordCount": 180,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 17500,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.44
+    },
+    "label": "ignore",
+    "reason": "Too wide for the wall."
+  },
+  {
+    "id": "holdout3-38",
+    "description": "Skipped through a junior accounting post",
+    "signals": {
+      "url": "https://www.pracuj.pl/praca/mlodszy-ksiegowy-lodz,oferta,1003581220",
+      "activeSeconds": 17,
+      "scrollDepth": 0.33,
+      "visits7d": 1,
+      "wordCount": 640,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.31
+    },
+    "label": "ignore",
+    "reason": "One of many looked at that evening and passed over."
+  },
+  {
+    "id": "holdout3-39",
+    "description": "Read an article on repairing old windows on a site with a sign-in form",
+    "signals": {
+      "url": "https://www.oldhouseonline.com/repairs-and-how-to/sash-window-repair/",
+      "activeSeconds": 391,
+      "scrollDepth": 0.89,
+      "visits7d": 1,
+      "wordCount": 2600,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": true,
+      "hasVideo": false,
+      "linkDensity": 0.19
+    },
+    "label": "save",
+    "reason": "They own such windows; the sign-in form is beside the point."
+  },
+  {
+    "id": "holdout3-40",
+    "description": "Looked at a comedy night that clashed with work",
+    "signals": {
+      "url": "https://www.eventbrite.co.uk/e/tuesday-comedy-cellar-tickets-882014533907",
+      "activeSeconds": 16,
+      "scrollDepth": 0.31,
+      "visits7d": 1,
+      "wordCount": 430,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 1200,
+      "currency": "GBP",
+      "ogType": "website",
+      "schemaTypes": [
+        "Event"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.38
+    },
+    "label": "ignore",
+    "reason": "Could not go on that date."
+  },
+  {
+    "id": "holdout3-41",
+    "description": "Left a long report open during a phone call",
+    "signals": {
+      "url": "https://www.zeit.de/gesellschaft/2024-09/kleinstadt-bahnhof-reportage",
+      "activeSeconds": 540,
+      "scrollDepth": 0.61,
+      "visits7d": 1,
+      "wordCount": 3700,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.1
+    },
+    "label": "ignore",
+    "reason": "On screen but not read."
+  },
+  {
+    "id": "holdout3-42",
+    "description": "Followed a cycling stage as it was reported",
+    "signals": {
+      "url": "https://www.lequipe.fr/Cyclisme-sur-route/Live/tour-etape-14/48810",
+      "activeSeconds": 1080,
+      "scrollDepth": 0.76,
+      "visits7d": 3,
+      "wordCount": 3900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.25
+    },
+    "label": "ignore",
+    "reason": "Over once the stage was won."
+  },
+  {
+    "id": "holdout3-43",
+    "description": "Read a gossip piece about a singer to the end",
+    "signals": {
+      "url": "https://www.bild.de/unterhaltung/leute/saenger-trennung-84410992.bild.html",
+      "activeSeconds": 142,
+      "scrollDepth": 0.97,
+      "visits7d": 1,
+      "wordCount": 900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.27
+    },
+    "label": "ignore",
+    "reason": "Forgotten within the hour."
+  },
+  {
+    "id": "holdout3-44",
+    "description": "Looked up a figure in a paper on several days",
+    "signals": {
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0268812",
+      "activeSeconds": 46,
+      "scrollDepth": 0.28,
+      "visits7d": 4,
+      "wordCount": 6300,
+      "selections": 0,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "ScholarlyArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.17
+    },
+    "label": "save",
+    "reason": "A source they are working from, however short each visit."
+  },
+  {
+    "id": "holdout3-45",
+    "description": "Read about a half marathon and found it too far away",
+    "signals": {
+      "url": "https://www.runsignup.com/Race/OR/Bend/HighDesertHalf",
+      "activeSeconds": 58,
+      "scrollDepth": 0.66,
+      "visits7d": 1,
+      "wordCount": 950,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 8500,
+      "currency": "USD",
+      "ogType": "website",
+      "schemaTypes": [
+        "SportsEvent"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.27
+    },
+    "label": "ignore",
+    "reason": "Interesting until they checked the distance."
+  },
+  {
+    "id": "holdout3-46",
+    "description": "Opened a studio listing that had already been let",
+    "signals": {
+      "url": "https://www.funda.nl/huur/utrecht/appartement-43718820-biltstraat/",
+      "activeSeconds": 9,
+      "scrollDepth": 0.21,
+      "visits7d": 1,
+      "wordCount": 390,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 127500,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "ignore",
+    "reason": "No longer available."
+  },
+  {
+    "id": "holdout3-47",
+    "description": "Chose one laptop from a long evening of comparing and noted the model number",
+    "signals": {
+      "url": "https://www.digitec.ch/de/s1/product/lenovo-thinkpad-t14-gen-5-14-notebooks-46811902",
+      "activeSeconds": 87,
+      "scrollDepth": 0.49,
+      "visits7d": 2,
+      "wordCount": 1500,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 134900,
+      "currency": "CHF",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.41
+    },
+    "label": "save",
+    "reason": "The shortlisted model, still to be bought."
+  },
+  {
+    "id": "holdout3-48",
+    "description": "Kept checking a filtered list of allotments and small plots",
+    "signals": {
+      "url": "https://www.onthemarket.com/land-for-sale/property/shropshire/?max-price=40000&radius=20",
+      "activeSeconds": 162,
+      "scrollDepth": 0.78,
+      "visits7d": 4,
+      "wordCount": 1450,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.61
+    },
+    "label": "save",
+    "reason": "A narrow search they rely on and revisit as it changes."
+  },
+  {
+    "id": "holdout3-49",
+    "description": "Returned to one flat out of about twenty and marked the viewing times",
+    "signals": {
+      "url": "https://www.seloger.com/annonces/locations/appartement/nantes-44/centre-ville/219047713.htm",
+      "activeSeconds": 128,
+      "scrollDepth": 0.81,
+      "visits7d": 3,
+      "wordCount": 510,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 94000,
+      "currency": "EUR",
+      "ogType": "website",
+      "schemaTypes": [
+        "Apartment"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.36
+    },
+    "label": "save",
+    "reason": "The flat they mean to visit."
+  },
+  {
+    "id": "holdout3-50",
+    "description": "Read a sales vacancy through and decided against it",
+    "signals": {
+      "url": "https://www.infojobs.net/valencia/comercial-energia/of-i4c1d7a90b34e",
+      "activeSeconds": 112,
+      "scrollDepth": 0.88,
+      "visits7d": 1,
+      "wordCount": 860,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.28
+    },
+    "label": "ignore",
+    "reason": "Read properly, but the pay was commission only."
+  },
+  {
+    "id": "holdout3-51",
+    "description": "Looked at a credit card statement",
+    "signals": {
+      "url": "https://kunden.sparbank.example/umsaetze/kreditkarte",
+      "activeSeconds": 131,
+      "scrollDepth": 0.82,
+      "visits7d": 2,
+      "wordCount": 640,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.39
+    },
+    "label": "ignore",
+    "reason": "Private financial details."
+  },
+  {
+    "id": "holdout3-52",
+    "description": "Radio stream left on all afternoon",
+    "signals": {
+      "url": "https://www.mixcloud.com/live/quietafternoons/",
+      "activeSeconds": 8200,
+      "scrollDepth": 0.02,
+      "visits7d": 3,
+      "wordCount": 150,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.54
+    },
+    "label": "ignore",
+    "reason": "Only in the background."
+  },
+  {
+    "id": "holdout3-53",
+    "description": "Read the rental conditions of a car hire firm at the desk",
+    "signals": {
+      "url": "https://www.sixt.com/rental-information/terms/",
+      "activeSeconds": 193,
+      "scrollDepth": 0.63,
+      "visits7d": 1,
+      "wordCount": 8800,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.07
+    },
+    "label": "ignore",
+    "reason": "Checked one rule on fuel and moved on."
+  },
+  {
+    "id": "holdout3-54",
+    "description": "Ordered printer paper from the usual shop",
+    "signals": {
+      "url": "https://www.bol.com/nl/nl/p/a4-printpapier-2500-vel/9200000084417720/",
+      "activeSeconds": 23,
+      "scrollDepth": 0.17,
+      "visits7d": 2,
+      "wordCount": 780,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 2399,
+      "currency": "EUR",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.46
+    },
+    "label": "ignore",
+    "reason": "A routine purchase."
+  },
+  {
+    "id": "holdout3-55",
+    "description": "Checked an evening flight to Krakow and found the return too late",
+    "signals": {
+      "url": "https://www.opodo.co.uk/travel/results/man-krk/2025-05-16/2025-05-19",
+      "activeSeconds": 44,
+      "scrollDepth": 0.41,
+      "visits7d": 1,
+      "wordCount": 980,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 14200,
+      "currency": "GBP",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.42
+    },
+    "label": "ignore",
+    "reason": "One of several date combinations that did not work."
+  },
+  {
+    "id": "holdout3-56",
+    "description": "Glanced at a house far above budget",
+    "signals": {
+      "url": "https://www.hemnet.se/bostad/villa-6rum-lidingo-21388104",
+      "activeSeconds": 19,
+      "scrollDepth": 0.37,
+      "visits7d": 1,
+      "wordCount": 620,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 1249500000,
+      "currency": "SEK",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.29
+    },
+    "label": "ignore",
+    "reason": "Curiosity about the street, nothing more."
+  },
+  {
+    "id": "holdout3-57",
+    "description": "Went back to one teaching post among many and copied the closing date",
+    "signals": {
+      "url": "https://www.jobbnorge.no/en/available-jobs/job/266914/upper-secondary-teacher",
+      "activeSeconds": 136,
+      "scrollDepth": 0.79,
+      "visits7d": 2,
+      "wordCount": 910,
+      "selections": 0,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.12
+    },
+    "label": "save",
+    "reason": "The one they intend to apply for, with a deadline to meet."
+  },
+  {
+    "id": "holdout3-58",
+    "description": "Scrolled through a cake recipe that needed a special tin",
+    "signals": {
+      "url": "https://www.marmiton.org/recettes/recette_gateau-aux-noix_18842.aspx",
+      "activeSeconds": 36,
+      "scrollDepth": 0.78,
+      "visits7d": 1,
+      "wordCount": 690,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.46
+    },
+    "label": "ignore",
+    "reason": "Did not have the tin and went elsewhere."
+  },
+  {
+    "id": "holdout3-59",
+    "description": "Looked at a gaming laptop out of interest",
+    "signals": {
+      "url": "https://www.kabum.com.br/produto/483920/notebook-gamer-lenovo-loq",
+      "activeSeconds": 14,
+      "scrollDepth": 0.23,
+      "visits7d": 1,
+      "wordCount": 1600,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 529900,
+      "currency": "BRL",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.47
+    },
+    "label": "ignore",
+    "reason": "Never a real option."
+  },
+  {
+    "id": "holdout3-60",
+    "description": "Copied the fix for a build tool error from a discussion",
+    "signals": {
+      "url": "https://discuss.gradle.org/t/could-not-resolve-all-files-for-configuration/47120",
+      "activeSeconds": 59,
+      "scrollDepth": 0.39,
+      "visits7d": 1,
+      "wordCount": 1200,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [
+        "DiscussionForumPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.28
+    },
+    "label": "save",
+    "reason": "Took an hour to find and will be needed on the next machine."
+  }
+]
