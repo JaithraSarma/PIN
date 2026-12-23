@@ -1,58 +1,23 @@
 import type { BrowserContext, Page, Worker } from '@playwright/test'
-import type { UiMessages } from '../apps/extension/utils/messages.ts'
 import { hashUrl } from '../packages/core/src/db.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, findWorker, test } from './fixtures.ts'
+import { everything, openPin, pinPage, type Row, rows, send } from './pin.ts'
+
+const LAMP = 'http://shop.example/lamp'
+const CHAIR = 'http://shop.example/chair'
 
 interface ChromeApi {
-  runtime: { sendMessage(message: object): Promise<unknown>; getManifest(): object }
-  tabs: { query(filter: object): Promise<{ id: number }[]> }
+  runtime: { getManifest(): object }
   alarms: { getAll(): Promise<{ name: string }[]>; onAlarm: { dispatch(alarm: object): void } }
   notifications: {
     getAll(): Promise<object>
+    clear(id: string): Promise<boolean>
     create(id: string, options: object): Promise<string>
     onClicked: { dispatch(id: string): void }
   }
+  scripting: { getRegisteredContentScripts(): Promise<object[]> }
 }
 declare const chrome: ChromeApi
-
-/** One of Pin's own pages, which is where actions come from. */
-async function openPin(context: BrowserContext, popupUrl: string): Promise<Page> {
-  const page = await context.newPage()
-  await page.goto(popupUrl)
-  return page
-}
-
-function send<K extends keyof UiMessages>(
-  pin: Page,
-  type: K,
-  request: UiMessages[K]['request'],
-): Promise<UiMessages[K]['reply']> {
-  const message: object = { ...request, type }
-  return pin.evaluate((m) => chrome.runtime.sendMessage(m), message) as Promise<
-    UiMessages[K]['reply']
-  >
-}
-
-type Row = Record<string, unknown>
-
-/** Reads a whole table the way any page of the extension could. */
-function rows(pin: Page, table: string): Promise<Row[]> {
-  return pin.evaluate(
-    (name) =>
-      new Promise<Row[]>((resolve, reject) => {
-        const open = indexedDB.open('pin')
-        open.onerror = () => reject(open.error)
-        open.onsuccess = () => {
-          const all = open.result.transaction(name).objectStore(name).getAll()
-          all.onsuccess = () => {
-            open.result.close()
-            resolve(all.result)
-          }
-        }
-      }),
-    table,
-  )
-}
 
 function makeChecksDue(pin: Page): Promise<void> {
   return pin.evaluate(
@@ -95,18 +60,6 @@ async function restartWorker(context: BrowserContext, pin: Page): Promise<void> 
   await send(pin, 'cancel-watch', { pinId: 'none' })
 }
 
-async function pinLamp(context: BrowserContext, pin: Page): Promise<string> {
-  const tab = await context.newPage()
-  await tab.goto('http://shop.example/lamp')
-  const tabId = await pin.evaluate(
-    async () => (await chrome.tabs.query({ url: 'http://shop.example/*' }))[0]?.id ?? -1,
-  )
-  expect(await send(pin, 'pin-tab', { tabId })).toEqual({ ok: true })
-  await tab.close()
-  const [saved] = await rows(pin, 'pins')
-  return String(saved?.id)
-}
-
 test('a watch pings once, even when the worker is stopped before it can', async ({
   context,
   background,
@@ -114,10 +67,10 @@ test('a watch pings once, even when the worker is stopped before it can', async 
   site,
 }) => {
   const pin = await openPin(context, popupUrl)
-  const pinId = await pinLamp(context, pin)
+  const pinId = await pinPage(context, pin, LAMP)
   const request = { pinId, kind: 'price' as const, dropPercent: null }
   expect(await send(pin, 'request-watch', request)).toEqual({ ok: true })
-  site.price = 60
+  site.prices['/lamp'] = 60
   await makeChecksDue(pin)
 
   // The worker is stopped after the watch is marked and before the notification is shown.
@@ -128,14 +81,14 @@ test('a watch pings once, even when the worker is stopped before it can', async 
   const state = async () => ((await rows(pin, 'pins'))[0]?.watch as Row | null)?.state
   await expect.poll(state).toBe('fired')
   await restartWorker(context, pin)
-  site.price = 30
+  site.prices['/lamp'] = 30
   await ringHourly(background)
   await background.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1500)))
   expect(await notifications(background)).toEqual([])
 
   // Armed again by the user, so it may ping once more.
   expect(await send(pin, 'request-watch', request)).toEqual({ ok: true })
-  site.price = 15
+  site.prices['/lamp'] = 15
   await makeChecksDue(pin)
   await ringHourly(background)
   await expect.poll(() => notifications(background)).toEqual([`watch:${pinId}`])
@@ -145,6 +98,51 @@ test('a watch pings once, even when the worker is stopped before it can', async 
   const page = await opened
   expect(new URL(page.url()).hash).toBe(`#pin=${pinId}`)
   expect((await rows(pin, 'pins'))[0]?.watch).toMatchObject({ change: 'EUR 30.00 to EUR 15.00' })
+})
+
+test('a watch that pinged stays silent, through more drops and a restart of the browser', async ({
+  launch,
+  site,
+}, testInfo) => {
+  test.slow() // two browsers, one after the other
+  const profile = testInfo.outputPath('profile')
+  const before = await launch(profile)
+  const worker = await findWorker(before)
+  const popupUrl = new URL('/popup.html', worker.url()).href
+  const pin = await openPin(before, popupUrl)
+  const lamp = await pinPage(before, pin, LAMP)
+  const chair = await pinPage(before, pin, CHAIR)
+  for (const pinId of [lamp, chair]) {
+    const request = { pinId, kind: 'price' as const, dropPercent: null }
+    expect(await send(pin, 'request-watch', request)).toEqual({ ok: true })
+  }
+
+  site.prices['/lamp'] = 60
+  await makeChecksDue(pin)
+  await ringHourly(worker)
+  await expect.poll(() => notifications(worker)).toEqual([`watch:${lamp}`])
+  // Dismissed, so that a second one could not hide behind it.
+  await worker.evaluate((id) => chrome.notifications.clear(id), `watch:${lamp}`)
+
+  // The chair is checked in the same run, which proves that the run took place.
+  const checksOfChair = () => site.visits['/chair'] ?? 0
+  const seen = checksOfChair()
+  site.prices['/lamp'] = 30
+  await makeChecksDue(pin)
+  await ringHourly(worker)
+  await expect.poll(checksOfChair).toBeGreaterThan(seen)
+  await expect.poll(() => notifications(worker)).toEqual([])
+  await makeChecksDue(pin)
+  await before.close()
+
+  const after = await launch(profile)
+  const restarted = await findWorker(after)
+  const samePin = await openPin(after, popupUrl)
+  site.prices['/lamp'] = 15
+  site.prices['/chair'] = 40
+  await makeChecksDue(samePin)
+  await ringHourly(restarted)
+  await expect.poll(() => notifications(restarted)).toEqual([`watch:${chair}`])
 })
 
 test('captures what was read, and nothing private', async ({ context, popupUrl }) => {
@@ -220,11 +218,30 @@ test('stays out of private windows and keeps its alarms', async ({ background })
   await expect.poll(alarms).toEqual(['hourly', 'sync'])
 })
 
-test('deletes everything', async ({ context, popupUrl }) => {
+test('deletes everything', async ({ context, background, popupUrl }) => {
   const pin = await openPin(context, popupUrl)
-  await pinLamp(context, pin)
-  expect(await send(pin, 'delete-everything', { cloud: true })).toEqual({ ok: true })
-  for (const table of ['pins', 'outbox', 'checks', 'tombstones', 'visits', 'captureLog']) {
-    expect(await rows(pin, table)).toEqual([])
+  const pinId = await pinPage(context, pin, LAMP)
+  await send(pin, 'request-watch', { pinId, kind: 'price', dropPercent: null })
+  await send(pin, 'set-blocked-sites', { sites: ['blocked.example'] })
+  await send(pin, 'set-capture', { on: true })
+  const deleted = await pinPage(context, pin, CHAIR)
+  await send(pin, 'delete-pin', { pinId: deleted })
+  const glass = await openPin(context, 'http://glass.example/article')
+  await expect.poll(async () => (await rows(pin, 'visits')).length).toBeGreaterThan(0)
+  await glass.close()
+  const full = await everything(pin)
+  for (const table of ['pins', 'outbox', 'checks', 'tombstones', 'visits', 'settings']) {
+    expect(full[table], table).not.toEqual([])
   }
+
+  const settings = await openPin(context, new URL('/options.html', popupUrl).href)
+  await settings.getByRole('button', { name: 'Delete everything' }).click()
+  await settings.getByRole('button', { name: 'Only on this device' }).click()
+  await expect(settings.getByText('Everything is deleted.')).toBeVisible()
+  const left = Object.entries(await everything(pin)).filter(([, table]) => table.length > 0)
+  expect(left).toEqual([])
+  const scripts = () => background.evaluate(() => chrome.scripting.getRegisteredContentScripts())
+  expect(await scripts()).toEqual([])
+  await pin.reload()
+  await expect(pin.getByRole('listitem')).toHaveCount(0)
 })
