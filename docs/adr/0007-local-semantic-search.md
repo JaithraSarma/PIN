@@ -74,7 +74,7 @@ The rest ran in the built extension in Chromium (`pnpm eval:search`):
 - At 10,000 pins a search takes a quarter of a second, so the interface should wait for a pause in typing. An index is worth adding only if people get that far.
 - Hugging Face sees the IP address of whoever downloads the model. The privacy page must say so.
 - The model reads English. Pages in other languages, and very short ones, get vectors that say little about them, so they are mostly found by keywords. Languages written without spaces match poorly.
-- **Firefox** runs the same `background.js` in an event page, which is an ordinary page rather than a worker. The script was run in an extension page in Chromium and embeds there. It has not been run in Firefox itself, including whether the 20-second call keeps the event page alive.
+- **Firefox** runs the same `background.js` in an event page, which is an ordinary page rather than a worker. It was run in Firefox 140 and 162: the model downloads and search by meaning works. Firefox stops an idle event page after 30 seconds too, and the 20-second call kept it alive through a download slowed to 104 seconds. `node e2e/firefox.ts <path of the firefox program>` repeats all but the slow download.
 - The PWA uses the same `createEmbed`. It needs the same alias and its own copy of the `.wasm` file; with the default WebGPU build the glue code and the file would not match.
 - The pages and queries behind the floors are self-written. A large real collection offers more chances for an unrelated match, so expect more of them than shown here.
 - `pnpm eval:search` needs the network, so CI does not run it. Run it after every upgrade of transformers.js.
