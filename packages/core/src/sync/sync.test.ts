@@ -876,3 +876,13 @@ it('lists the version of every pin that the cloud has, page by page', async () =
   expect(ann.server.calls.length).toBeGreaterThan(2)
   expect((await fetchVersions((await device(BEN)).supabase)).size).toBe(0)
 })
+
+it('stops listing versions when the server keeps sending the same page', async () => {
+  const a = await device()
+  let pages = 0
+  a.server.before = () => {
+    if (++pages > 5) throw new Error('still listing')
+    return Response.json([{ pin_id: uuid(1), updated_at: 1, rev: 1 }])
+  }
+  await expect(fetchVersions(a.supabase)).rejects.toThrow('did not move forward')
+})
