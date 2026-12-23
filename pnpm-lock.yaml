@@ -80,6 +80,9 @@ importers:
       '@pin/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@supabase/supabase-js':
+        specifier: 2.121.0
+        version: 2.121.0
       dexie:
         specifier: 4.4.7
         version: 4.4.7

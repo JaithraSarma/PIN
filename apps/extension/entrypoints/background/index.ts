@@ -1,57 +1,188 @@
-import { PinDb } from '@pin/core/db'
+import { deletePin, PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
-import type { EmbedMessage, PinResult, PinTabMessage } from '../../utils/messages'
+import type { Result } from '../../utils/messages'
+import { setSetting } from '../../utils/settings'
+import { applyCapture, considerPage, recordVisit } from './capture'
+import { labelVisit, tidyCapture } from './capture-log'
+import * as cloud from './cloud'
+import { deleteEverything } from './delete-everything'
 import { embed } from './embedder'
-import { type PinRequest, pinTab } from './pin-tab'
+import { PENDING_ALARM, processPending } from './pending'
+import { type PinRequest, pinTab, reportPin } from './pin-tab'
+import { listen } from './router'
+import * as watches from './watches'
+
+const HOURLY_ALARM = 'hourly'
+const SYNC_ALARM = 'sync'
+const DONE: Result = { ok: true }
+const STILL_SHARED =
+  'The pin is deleted. Its public page is still up and will be removed at the next sync.'
 
 export default defineBackground(() => {
   const db = new PinDb()
+  cloud.syncAfterChanges(db)
 
+  // Every listener is added before anything is awaited, or the event that started the worker is lost.
   browser.runtime.onInstalled.addListener(async () => {
     await browser.contextMenus.removeAll()
-    browser.contextMenus.create({ id: 'pin-page', title: 'Pin this page', contexts: ['page'] })
+    browser.contextMenus.create({
+      id: 'pin-page',
+      title: 'Pin this page',
+      contexts: ['page', 'link', 'image'],
+    })
     browser.contextMenus.create({
       id: 'pin-selection',
       title: 'Pin selection',
       contexts: ['selection'],
     })
+    await resume(db)
   })
+  browser.runtime.onStartup.addListener(() => resume(db))
 
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
     if (tab?.id === undefined) return
     const request: PinRequest =
       info.menuItemId === 'pin-selection'
-        ? { source: 'selection', text: info.selectionText ?? '' }
+        ? { source: 'selection', text: info.selectionText ?? '', frameId: info.frameId }
         : { source: 'page' }
-    await showOnButton(tab.id, await pinTab(db, tab.id, request))
+    await reportPin(db, tab.id, await pinTab(db, tab.id, request), 'menu')
+    await processPending(db)
   })
 
-  browser.runtime.onMessage.addListener(
-    (
-      message: PinTabMessage | EmbedMessage,
-      _sender,
-      sendResponse: (result: PinResult | number[] | null) => void,
-    ) => {
-      if (message.type === 'embed') {
-        embed(message.texts, message.kind).then(
-          (vectors) => sendResponse(Array.from(vectors)),
-          (error) => {
-            console.error('Text could not be embedded', error)
-            sendResponse(null)
-          },
-        )
-        return true
-      }
-      if (message.type !== 'pin-tab') return
-      pinTab(db, message.tabId, { source: 'page' }).then(sendResponse)
-      return true // keeps the channel open for the answer
+  browser.permissions.onAdded.addListener(async () => {
+    await applyCapture(db)
+    await watches.armRequested(db)
+  })
+  browser.permissions.onRemoved.addListener(() => applyCapture(db))
+  browser.notifications.onClicked.addListener(watches.openFromNotification)
+
+  browser.alarms.onAlarm.addListener(async ({ name }) => {
+    if (name === PENDING_ALARM) await processPending(db)
+    if (name === watches.ARMING_ALARM) await watches.armRequested(db)
+    if (name === SYNC_ALARM || name === cloud.SYNC_SOON_ALARM) await syncAndProcess(db)
+    if (name === HOURLY_ALARM) {
+      // First, so that a watch cancelled on another device is not checked once more.
+      await cloud.syncUnlessWaiting(db)
+      await watches.checkWatches(db)
+      await watches.armRequested(db)
+      await tidyCapture(db, Date.now())
+      await processPending(db)
+    }
+  })
+
+  listen(
+    {
+      'pin-tab': async ({ tabId }) => {
+        const result = await pinTab(db, tabId, { source: 'page' })
+        await reportPin(db, tabId, result, 'popup')
+        inBackground(processPending(db))
+        return result
+      },
+      embed: async ({ texts, kind }) => {
+        try {
+          return Array.from(await embed(texts, kind))
+        } catch (error) {
+          console.error('Text could not be embedded', error)
+          return null
+        }
+      },
+      'pin-opened': async ({ pinId }) => {
+        await labelVisit(db, pinId, 'save')
+        return DONE
+      },
+      'delete-pin': async ({ pinId }) => {
+        await labelVisit(db, pinId, 'ignore')
+        await watches.cancelWatch(db, pinId)
+        const shareId = (await db.pins.get(pinId))?.shareId
+        const isPrivate = !shareId || (await cloud.retireShare(db, shareId))
+        await deletePin(db, pinId)
+        return isPrivate ? DONE : { ok: true, notice: STILL_SHARED }
+      },
+      'request-watch': async ({ pinId, kind, dropPercent }) => {
+        await labelVisit(db, pinId, 'save')
+        return watches.requestWatch(db, pinId, kind, dropPercent)
+      },
+      'finish-watch': ({ pinId }) => watches.finishWatch(db, pinId),
+      'drop-watch-request': async ({ pinId }) => {
+        await watches.dropRequest(db, pinId)
+        return DONE
+      },
+      'cancel-watch': async ({ pinId }) => {
+        await watches.cancelWatch(db, pinId)
+        return DONE
+      },
+      'set-capture': async ({ on }) => {
+        await setSetting(db, 'capture', on)
+        await applyCapture(db)
+        return DONE
+      },
+      'set-blocked-sites': async ({ sites }) => {
+        await setSetting(db, 'blockedSites', sites)
+        await applyCapture(db)
+        return DONE
+      },
+      'set-groq-key': async ({ key }) => {
+        await db.settings.bulkDelete(['groqKey', 'groqBadKey', 'groqBackoff'])
+        if (key) await setSetting(db, 'groqKey', key)
+        inBackground(processPending(db))
+        return DONE
+      },
+      'pins-imported': async () => {
+        inBackground(processPending(db))
+        inBackground(cloud.sync(db))
+        return DONE
+      },
+      'sync-now': async () => {
+        const result = await cloud.sync(db)
+        inBackground(processPending(db))
+        return result
+      },
+      'send-code': ({ email }) => cloud.sendCode(db, email),
+      'sign-in': ({ email, code }) => cloud.signIn(db, email, code),
+      'create-vault': ({ passphrase }) => cloud.openVaultWith(db, passphrase, 'create'),
+      'unlock-vault': ({ passphrase }) => cloud.openVaultWith(db, passphrase, 'unlock'),
+      'sign-out': () => cloud.signOut(db),
+      share: ({ pinId }) => cloud.share(db, pinId),
+      unshare: ({ pinId }) => cloud.unshare(db, pinId),
+      'delete-everything': ({ cloud: alsoCloud }) => deleteEverything(db, alsoCloud),
+    },
+    {
+      visit: ({ url }) => recordVisit(db, url, Date.now()),
+      'page-report': async (report) => {
+        const goOn = await considerPage(db, report, Date.now())
+        inBackground(processPending(db))
+        return goOn
+      },
     },
   )
+
+  inBackground(ensureAlarms())
 })
 
-// The context menu has no window of its own, so the toolbar button carries the outcome.
-async function showOnButton(tabId: number, result: PinResult): Promise<void> {
-  await browser.action.setBadgeText({ tabId, text: result.ok ? 'OK' : '!' })
-  await browser.action.setTitle({ tabId, title: result.ok ? 'Pinned' : result.reason })
+/** For work that nobody waits for. A stopped worker finds it again in the database. */
+function inBackground(work: Promise<unknown>): void {
+  work.catch((error) => console.error('Background work failed', error))
+}
+
+/** Firefox drops alarms on restart. Creating one that exists would start its period again. */
+async function ensureAlarms(): Promise<void> {
+  if (!(await browser.alarms.get(HOURLY_ALARM))) {
+    await browser.alarms.create(HOURLY_ALARM, { delayInMinutes: 1, periodInMinutes: 60 })
+  }
+  if (!(await browser.alarms.get(SYNC_ALARM))) {
+    await browser.alarms.create(SYNC_ALARM, { delayInMinutes: 30, periodInMinutes: 30 })
+  }
+}
+
+/** An update removes registered scripts, and a restart may have cut anything short. */
+async function resume(db: PinDb): Promise<void> {
+  await applyCapture(db)
+  await watches.armRequested(db)
+  await processPending(db)
+}
+
+async function syncAndProcess(db: PinDb): Promise<void> {
+  await cloud.syncUnlessWaiting(db)
+  await processPending(db)
 }

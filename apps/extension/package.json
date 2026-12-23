@@ -15,6 +15,7 @@
     "@huggingface/transformers": "4.3.2",
     "@pin/core": "workspace:*",
     "@pin/ui": "workspace:*",
+    "@supabase/supabase-js": "2.121.0",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",
     "react": "19.3.1",

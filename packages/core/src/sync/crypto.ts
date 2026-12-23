@@ -132,7 +132,7 @@ const vectorsSchema = z
   .refine((vectors) => vectors.length % EMBEDDING_DIM === 0)
 
 // The id and updatedAt are not in here: they come from the row, which the encryption vouches for.
-const contentSchema = z.object({
+export const contentSchema = z.object({
   // Cards link to this address.
   url: z.url({ protocol: /^https?$/ }),
   hostname: z.string(),
@@ -182,6 +182,13 @@ async function pipe(bytes: Bytes, through: CompressionStream | DecompressionStre
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 
+/** What `contentSchema` reads back, once it has been through JSON. */
+export function serializeContent(pin: Pin) {
+  const { id: _id, updatedAt: _updatedAt, vectors, ...content } = pin
+  const bytes = vectors && new Uint8Array(vectors.buffer, vectors.byteOffset, vectors.byteLength)
+  return { ...content, vectors: bytes && toBase64(bytes) }
+}
+
 /** Pass null as the pin to record its deletion, which the server cannot forge. */
 export async function encryptPin(
   key: CryptoKey,
@@ -190,11 +197,7 @@ export async function encryptPin(
   pin: Pin | null,
 ): Promise<Row> {
   let payload: object = { deleted: true }
-  if (pin) {
-    const { id: _id, updatedAt: _updatedAt, vectors, ...content } = pin
-    const bytes = vectors && new Uint8Array(vectors.buffer, vectors.byteOffset, vectors.byteLength)
-    payload = { ...content, vectors: bytes && toBase64(bytes) }
-  }
+  if (pin) payload = serializeContent(pin)
   const json = new TextEncoder().encode(JSON.stringify(payload))
   const packed = await pipe(json, new CompressionStream('gzip'))
   return {

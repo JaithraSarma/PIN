@@ -1,53 +1,75 @@
 import { type PinDb, savePin } from '@pin/core/db'
 import type { PageExtract } from '@pin/core/types'
 import { browser } from 'wxt/browser'
-import type { PinResult } from '../../utils/messages'
+import type { Result } from '../../utils/messages'
+import { getSetting, setSetting } from '../../utils/settings'
+import { labelHandPinned } from './capture-log'
+import { newPin } from './new-pin'
 
-export type PinRequest = { source: 'page' } | { source: 'selection'; text: string }
+export type PinRequest =
+  | { source: 'page' }
+  /** What the menu says was selected, and in which frame. */
+  | { source: 'selection'; text: string; frameId: number | undefined }
 
-export async function pinTab(db: PinDb, tabId: number, request: PinRequest): Promise<PinResult> {
-  let page: PageExtract | undefined
+async function readTab(tabId: number): Promise<PageExtract | string> {
+  let injection: { result?: unknown; error?: unknown } | undefined
   try {
-    const [injection] = await browser.scripting.executeScript({
+    ;[injection] = await browser.scripting.executeScript({
       target: { tabId },
       files: ['/extract.js'],
     })
-    page = injection?.result as PageExtract | undefined
   } catch (error) {
-    console.warn('Page could not be read', error)
+    console.warn('Page could not be opened for reading', error)
+    return 'The browser does not let extensions read this page.'
   }
-  if (!page) return { ok: false, reason: 'The browser does not let extensions read this page.' }
+  if (injection?.result) return injection.result as PageExtract
+  // Chrome gives an empty result when the script throws. Firefox adds the error.
+  console.error('Page could not be read', injection?.error ?? injection)
+  return 'This page could not be read.'
+}
 
-  const { protocol, hostname } = new URL(page.url)
-  if (protocol !== 'https:' && protocol !== 'http:') {
-    return { ok: false, reason: 'Only web pages can be pinned.' }
+export async function pinTab(db: PinDb, tabId: number, request: PinRequest): Promise<Result> {
+  const page = await readTab(tabId)
+  if (typeof page === 'string') return { ok: false, reason: page }
+  if (!/^https?:/.test(page.url)) return { ok: false, reason: 'Only web pages can be pinned.' }
+
+  let selection: string | null = null
+  if (request.source === 'selection') {
+    // The page's own copy keeps line breaks, but says nothing about a selection inside a frame.
+    selection = (request.frameId === 0 && page.selection) || request.text
   }
-
   try {
-    await savePin(db, {
-      id: crypto.randomUUID(),
-      url: page.url,
-      hostname,
-      title: page.title,
-      summary: page.description,
-      entities: [],
-      text: page.text,
-      // The page's own copy keeps line breaks, but cannot see a selection inside a frame.
-      selection: request.source === 'selection' ? (page.selection ?? request.text) : null,
-      source: request.source,
-      why: null,
-      pinnedAt: Date.now(),
-      structured: 'pending',
-      product: page.product,
-      eventAt: page.eventAt,
-      suggestedWatch: null,
-      watch: null,
-      shareId: null,
-      vectors: null,
-    })
+    const draft = await newPin(db, page, { source: request.source, selection, why: null })
+    await labelHandPinned(db, await savePin(db, draft))
   } catch (error) {
     console.error('Pin could not be saved', error)
     return { ok: false, reason: 'The pin could not be saved. Your disk may be full.' }
   }
   return { ok: true }
+}
+
+async function mark(tabId: number, text: string, title: string): Promise<void> {
+  try {
+    await browser.action.setBadgeText({ tabId, text })
+    await browser.action.setTitle({ tabId, title })
+  } catch (error) {
+    console.warn('Tab is gone, so its button cannot be marked', error)
+  }
+}
+
+/**
+ * Keeps the result for the popup, because the toolbar button is often hidden. The context menu has
+ * no window of its own, so it also marks the button.
+ */
+export async function reportPin(
+  db: PinDb,
+  tabId: number,
+  result: Result,
+  from: 'menu' | 'popup',
+): Promise<void> {
+  const previous = await getSetting(db, 'lastPin')
+  const reason = result.ok ? null : result.reason
+  await setSetting(db, 'lastPin', { ok: result.ok, reason, tabId, at: Date.now() })
+  if (result.ok && previous && !previous.ok) await mark(previous.tabId, '', 'Pin')
+  if (from === 'menu') await mark(tabId, result.ok ? 'OK' : '!', reason ?? 'Pinned')
 }

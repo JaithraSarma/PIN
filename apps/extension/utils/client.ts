@@ -1,0 +1,185 @@
+import type { ImportCount } from '@pin/core/backup'
+import type { PinDb } from '@pin/core/db'
+import type { Pin, WatchKind } from '@pin/core/types'
+import { browser } from 'wxt/browser'
+import type { Result, ShareResult, UiMessages } from './messages'
+import { ALL_SITES, parseSite, sitePattern } from './sites'
+
+/**
+ * Everything Pin's own pages can do. Actions run in the background and answer with a reason when
+ * they fail. Pages read pins and `readStatus` straight from Dexie.
+ */
+
+// Loaded when needed, so that the popup does not start with a schema library.
+const loadBackup = () => import('@pin/core/backup')
+
+function send<K extends keyof UiMessages>(
+  type: K,
+  request: UiMessages[K]['request'],
+): Promise<UiMessages[K]['reply']> {
+  return browser.runtime.sendMessage({ ...request, type })
+}
+
+async function act<K extends keyof UiMessages>(
+  type: K,
+  request: UiMessages[K]['request'],
+): Promise<UiMessages[K]['reply'] | { ok: false; reason: string }> {
+  try {
+    return await send(type, request)
+  } catch (error) {
+    console.error(`Message ${type} got no answer`, error)
+    return { ok: false, reason: 'Pin did not respond. Try again.' }
+  }
+}
+
+export async function pinActiveTab(): Promise<Result> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+  if (tab?.id === undefined) return { ok: false, reason: 'There is no page to pin.' }
+  return act('pin-tab', { tabId: tab.id })
+}
+
+/** For `search`. Null when the model is not there yet; search then goes by keywords alone. */
+export async function embedQuery(query: string): Promise<Int8Array | null> {
+  const vector = await send('embed', { texts: [query], kind: 'query' })
+  return vector && Int8Array.from(vector)
+}
+
+/** Call it when the user follows a pin's link. It helps to tune automatic capture. */
+export function noteOpened(pinId: string): Promise<Result> {
+  return act('pin-opened', { pinId })
+}
+
+/** The notice says so when the pin's public page could not be taken down yet. */
+export function deletePin(pinId: string): Promise<Result> {
+  return act('delete-pin', { pinId })
+}
+
+/**
+ * Also arms a watch again after it fired. Call it directly in a click handler, with nothing awaited
+ * before it: browsers show a permission prompt only then. The prompt may close the popup, so the
+ * background finishes by itself, and `Status.watchRequests` shows how it went.
+ */
+export async function armWatch(
+  pin: Pin,
+  kind: WatchKind,
+  dropPercent: number | null = null,
+): Promise<Result> {
+  const allowed =
+    kind === 'event' || browser.permissions.request({ origins: [sitePattern(pin.url)] })
+  const requested = act('request-watch', { pinId: pin.id, kind, dropPercent })
+  if (await allowed) {
+    const result = await requested
+    return result.ok ? act('finish-watch', { pinId: pin.id }) : result
+  }
+  await requested
+  await act('drop-watch-request', { pinId: pin.id })
+  return { ok: false, reason: `Pin can only watch this page with access to ${pin.hostname}.` }
+}
+
+export function cancelWatch(pinId: string): Promise<Result> {
+  return act('cancel-watch', { pinId })
+}
+
+/** Like `armWatch`, call it directly in a click handler. */
+export async function startCapture(): Promise<Result> {
+  const allowed = browser.permissions.request({ origins: ALL_SITES })
+  const started = act('set-capture', { on: true })
+  if (await allowed) {
+    const result = await started
+    // The first message may have arrived before the permission did.
+    return result.ok ? act('set-capture', { on: true }) : result
+  }
+  await started
+  await stopCapture()
+  return { ok: false, reason: 'Automatic capture needs access to the sites you visit.' }
+}
+
+export function stopCapture(): Promise<Result> {
+  return act('set-capture', { on: false })
+}
+
+/** Accepts addresses and bare names. Subdomains are included. */
+export async function setBlockedSites(input: string[]): Promise<Result> {
+  const sites: string[] = []
+  for (const text of input) {
+    const site = parseSite(text)
+    if (!site) return { ok: false, reason: `"${text}" is not a website.` }
+    if (!sites.includes(site)) sites.push(site)
+  }
+  return act('set-blocked-sites', { sites })
+}
+
+/** Null removes the key. */
+export function setGroqKey(key: string | null): Promise<Result> {
+  return act('set-groq-key', { key: key?.trim() || null })
+}
+
+export function syncNow(): Promise<Result> {
+  return act('sync-now', {})
+}
+
+/** Sign-in step one: emails a code. */
+export function sendCode(email: string): Promise<Result> {
+  return act('send-code', { email: email.trim() })
+}
+
+/** Step two. `Status.sync` then says `no-vault` (createVault), `locked` (unlockVault) or `synced`. */
+export function signIn(email: string, code: string): Promise<Result> {
+  return act('sign-in', { email: email.trim(), code })
+}
+
+export function createVault(passphrase: string): Promise<Result> {
+  return act('create-vault', { passphrase })
+}
+
+export function unlockVault(passphrase: string): Promise<Result> {
+  return act('unlock-vault', { passphrase })
+}
+
+export function signOut(): Promise<Result> {
+  return act('sign-out', {})
+}
+
+/** Makes title, summary and URL public and gives the link. */
+export function sharePin(pinId: string): Promise<ShareResult> {
+  return act('share', { pinId })
+}
+
+export function unsharePin(pinId: string): Promise<Result> {
+  return act('unshare', { pinId })
+}
+
+/** Downloads every pin as JSON. */
+export async function exportPins(db: PinDb): Promise<void> {
+  const { exportBackup } = await loadBackup()
+  const url = URL.createObjectURL(new Blob([await exportBackup(db)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `pin-${new Date().toISOString().slice(0, 10)}.json`
+  link.click()
+  // The browser has to start reading it first.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** Adds the pins of an export. Pages that are pinned already stay as they are. */
+export async function importPins(db: PinDb, file: File): Promise<Result> {
+  let count: ImportCount | null
+  try {
+    const { importBackup } = await loadBackup()
+    count = await importBackup(db, await file.text())
+  } catch (error) {
+    console.error('Import failed', error)
+    return { ok: false, reason: 'The pins could not be saved. Your disk may be full.' }
+  }
+  if (!count) return { ok: false, reason: 'This file is not an export from Pin.' }
+  await act('pins-imported', {})
+  const parts = [`${count.added} added`]
+  if (count.known) parts.push(`${count.known} already here`)
+  if (count.invalid) parts.push(`${count.invalid} could not be read`)
+  return { ok: true, notice: `${parts.join(', ')}.` }
+}
+
+/** `everywhere` includes the cloud copy and shared pages, and changes nothing if that part fails. */
+export function deleteEverything(where: 'everywhere' | 'this-device'): Promise<Result> {
+  return act('delete-everything', { cloud: where === 'everywhere' })
+}

@@ -59,12 +59,13 @@ were known before v3 was written, so its v3 result only shows that nothing regre
 
 ### Using real sessions
 
-Pin records each page it scores in `captureLog`, in the extension's own database. A row holds the
-feature values, the score, and a `save` or `ignore` label once there is one. It holds no URL, so
-rows can be used here without revealing what was browsed.
+Pin logs every visit it scores: the feature values, the score, and no URL. It adds a label when you
+show what the page was worth to you. Deleting an automatic pin labels it `ignore`. Opening one from
+Pin, putting a watch on it, or pinning by hand a page that Pin had passed over labels it `save`. The
+newest 2,000 visits are kept.
 
-1. In the extension's service worker console, read all rows of the `captureLog` store in the `pin`
-   IndexedDB database, and keep those whose `label` is not null.
+1. Export your data in Pin's settings. The rows are under `captureLog` in that file, as
+   `{ id, features, score, label }`. Keep those whose `label` is not null.
 2. Split them at random into `dev.json` and one holdout file, and list that file in `HOLDOUTS` in
    `run.ts`. Each file is a JSON array of rows. The runner accepts `{ id, features, label }` as well as the synthetic `{ id, signals, label }`.
 3. Tune on the new `dev.json`, then run the holdout once.
