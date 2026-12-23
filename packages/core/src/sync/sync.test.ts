@@ -15,6 +15,7 @@ import {
   deleteCloudAccount,
   deleteShare,
   deleteShareById,
+  fetchVersions,
   getShare,
   listShares,
   ShareLimitError,
@@ -856,4 +857,22 @@ describe('shares', () => {
     expect(await getShare(a.supabase, 'nonsense')).toBeNull()
     expect(a.server.calls).toEqual([])
   })
+})
+
+it('lists the version of every pin that the cloud has, page by page', async () => {
+  const [ann] = await pair()
+  await savePin(ann.db, testPin())
+  await sync(ann)
+  // More than one page of rows, without encrypting each.
+  await database.query(
+    `insert into pins (user_id, pin_id, updated_at, rev, iv, ciphertext)
+     select $1, gen_random_uuid(), n, 1000 + n, 'iv', 'text' from generate_series(1, 2100) n`,
+    [ANN],
+  )
+  ann.server.calls.length = 0
+  const versions = await fetchVersions(ann.supabase)
+  expect(versions.size).toBe(2101)
+  expect(versions.get(testPin().id)).toBe((await only(ann)).updatedAt)
+  expect(ann.server.calls.length).toBeGreaterThan(2)
+  expect((await fetchVersions((await device(BEN)).supabase)).size).toBe(0)
 })

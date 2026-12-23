@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PinDb, savePin } from '../db.ts'
 import { testPin } from '../sync/testing.ts'
-import { createCloud } from './index.ts'
+import { type Cloud, createCloud } from './index.ts'
 
 /** With the real client, which renews an expired session by itself as soon as it exists. */
 const request = vi.fn<typeof fetch>()
@@ -56,7 +56,10 @@ it('contacts nobody without consent, not even to renew the session', async () =>
   expect(request).not.toHaveBeenCalled()
 })
 
-it('can still take down a public page', async () => {
-  await createWithoutConsent().removeShare('s1')
+it.each([
+  ['take down a public page', (cloud: Cloud) => cloud.removeShare('s1')],
+  ['list them when the user asks', (cloud: Cloud) => cloud.listShares()],
+])('can still %s', async (_, act) => {
+  await act(createWithoutConsent())
   expect(request).toHaveBeenCalled()
 })

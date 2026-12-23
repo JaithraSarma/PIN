@@ -6,6 +6,7 @@ import {
   deleteCloudAccount,
   deleteShare,
   deleteShareById,
+  fetchVersions,
   getShare,
   listShares as listOwnShares,
   MIN_PASSPHRASE_LENGTH,
@@ -132,7 +133,7 @@ export function createCloud(db: PinDb, options: CloudOptions) {
     return (await db.settings.where('key').startsWith('auth:').count()) > 0
   }
 
-  /** `isComplete`: this sync saw that the cloud has every pin and that they can be read. */
+  /** `isComplete`: nothing was refused, and everything in the cloud can be read. */
   interface Outcome {
     answer: Result
     isComplete: boolean
@@ -229,27 +230,51 @@ export function createCloud(db: PinDb, options: CloudOptions) {
     // One that is already running may have looked before another device deleted the account.
     while (syncing) await syncing
     const { isComplete } = await startSync()
-    const reason = await findDoubt(isComplete)
+    const inCloud = isComplete ? await readCloud() : null
+    const reason = await db.transaction('rw', db.tables, async () => {
+      const doubt = await findDoubt(inCloud)
+      if (doubt) return doubt
+      // The session is still needed to sign out. Doing that first would leave no place to say why
+      // the pins are still here.
+      const session = await db.settings.where('key').startsWith('auth:').toArray()
+      await emptyDatabase(db)
+      await db.settings.bulkPut(session)
+      return null
+    })
     if (reason) return { ok: false, reason: `Nothing was removed. ${reason}` }
     await signOut()
-    return db.transaction('rw', db.tables, async (): Promise<Result> => {
-      // Another tab may have changed something meanwhile.
-      const late = await findDoubt(isComplete)
-      if (late) return { ok: false, reason: `Signed out, but the pins were not removed. ${late}` }
-      await emptyDatabase(db)
-      return { ok: true }
-    })
+    await db.settings.clear()
+    return { ok: true }
+  }
+
+  async function readCloud(): Promise<Map<string, number> | null> {
+    const supabase = await withConsent()
+    if (!supabase) return null
+    try {
+      return await fetchVersions(supabase)
+    } catch (error) {
+      console.warn('The cloud copy could not be checked', error)
+      return null
+    }
   }
 
   /** Why emptying this browser could lose something. Null when it cannot. */
-  async function findDoubt(isComplete: boolean): Promise<string | null> {
+  async function findDoubt(inCloud: Map<string, number> | null): Promise<string | null> {
+    if (inCloud) {
+      const pins = await db.pins.toArray()
+      const missing = pins.filter(({ id, updatedAt }) => (inCloud.get(id) ?? 0) < updatedAt)
+      // Syncs believed that these had arrived, so they would never be sent again.
+      await db.outbox.bulkPut(
+        missing.map(({ id, updatedAt }) => ({ pinId: id, updatedAt, deleted: false })),
+      )
+    }
     const waiting = await db.outbox.toArray()
     const pins = waiting.filter(({ deleted }) => !deleted).length
     if (pins > 0) {
       return `${pins === 1 ? '1 pin is' : `${pins} pins are`} only in this browser. Sync first, export them, or sign out and keep them.`
     }
     if (waiting.length > 0) return 'Pins you deleted here are still in the cloud. Sync first.'
-    if (isComplete) return null
+    if (inCloud) return null
     return 'Pin could not make sure that the cloud has all your pins. Sync first, export them, or sign out and keep them.'
   }
 

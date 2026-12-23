@@ -14,6 +14,7 @@ const core = vi.hoisted(() => ({
   deleteShareById: vi.fn(),
   createVault: vi.fn(),
   unlockVault: vi.fn(),
+  fetchVersions: vi.fn(),
 }))
 vi.mock('../sync/index.ts', async (load) => ({ ...(await load<object>()), ...core }))
 const signedIn = vi.hoisted(() => ({ session: null as object | null }))
@@ -50,6 +51,11 @@ beforeEach(async () => {
   core.syncOnce.mockReset().mockResolvedValue({ state: 'synced', unreadable: 0, rejected: 0 })
   core.createShare.mockReset().mockResolvedValue('share-1')
   core.deleteCloudAccount.mockReset().mockResolvedValue(undefined)
+  // By default the cloud has what this browser has.
+  core.fetchVersions.mockReset().mockImplementation(async () => {
+    const pins = await db.pins.toArray()
+    return new Map(pins.map((pin) => [pin.id, pin.updatedAt]))
+  })
   core.getShare.mockReset().mockResolvedValue(null)
   core.deleteShareById.mockReset().mockResolvedValue(undefined)
   for (const send of [core.createVault, core.unlockVault, ...Object.values(auth)]) send.mockClear()
@@ -286,6 +292,46 @@ describe('signing out and removing the pins', () => {
       ok: false,
       reason: expect.stringContaining('Nothing was removed'),
     })
+    expect(await db.pins.count()).toBe(1)
+  })
+
+  it.each([
+    ['lost, or an old backup was restored', () => new Map()],
+    ['kept in an older version', (at: number) => new Map([[testPin().id, at - 1]])],
+  ])('looks for each pin in the cloud, and sends one again that was %s', async (_, inCloud) => {
+    await connect()
+    const { updatedAt } = await savePin(db, testPin())
+    await db.outbox.clear()
+    core.syncOnce.mockResolvedValue(synced)
+    core.fetchVersions.mockResolvedValue(inCloud(updatedAt))
+    expect(await cloud.signOutAndRemove()).toEqual({
+      ok: false,
+      reason: expect.stringContaining('1 pin is only in this browser'),
+    })
+    expect(await db.pins.count()).toBe(1)
+    expect(await db.outbox.toArray()).toEqual([{ pinId: testPin().id, updatedAt, deleted: false }])
+  })
+
+  it('stays signed in when a pin arrives at the last moment, so the reason can be read', async () => {
+    await connect()
+    core.syncOnce.mockResolvedValue(synced)
+    core.fetchVersions.mockImplementation(async () => {
+      await savePin(db, testPin())
+      return new Map()
+    })
+    expect(await cloud.signOutAndRemove()).toMatchObject({ ok: false })
+    expect(await db.pins.count()).toBe(1)
+    expect(await setting('auth:session')).toBeDefined()
+    expect(await setting('syncStatus')).toMatchObject({ state: 'synced' })
+  })
+
+  it('removes nothing when the cloud cannot be asked', async () => {
+    await connect()
+    await savePin(db, testPin())
+    await db.outbox.clear()
+    core.syncOnce.mockResolvedValue(synced)
+    core.fetchVersions.mockRejectedValue(new Error('offline'))
+    expect(await cloud.signOutAndRemove()).toMatchObject({ ok: false })
     expect(await db.pins.count()).toBe(1)
   })
 

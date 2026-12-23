@@ -79,7 +79,7 @@ export function Settings(props: SettingsProps) {
         {sync.state !== 'unavailable' && (
           <Section id="public" label="Public pages">
             {hasAccount ? (
-              <PublicPages {...props} />
+              <PublicPages {...props} waitsForClick={sync.state === 'no-consent'} />
             ) : (
               <p>None that Pin can see. Sign in to list the pages you made with an account.</p>
             )}
@@ -350,16 +350,21 @@ function GroqKey({
 export function PublicPages({
   sharesToDelete,
   actions,
+  waitsForClick = false,
 }: Pick<SettingsProps, 'sharesToDelete'> & {
   actions: Pick<SettingsActions, 'listShares' | 'removeShare'>
+  /** Without consent nothing is sent that nobody asked for, not even to load this list. */
+  waitsForClick?: boolean
 }) {
   const { listShares, removeShare } = actions
   const { busy, message, run } = useAction()
   const [pages, setPages] = useState<PublicPage[] | string | null>(null)
   const [round, setRound] = useState(0)
+  const isWaiting = waitsForClick && round === 0
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new round means asking again.
   useEffect(() => {
+    if (isWaiting) return
     let isCurrent = true
     listShares().then((result) => {
       if (isCurrent) setPages(result.ok ? result.shares : result.reason)
@@ -367,7 +372,7 @@ export function PublicPages({
     return () => {
       isCurrent = false
     }
-  }, [listShares, round])
+  }, [listShares, round, isWaiting])
 
   async function remove(id: string) {
     const result = await run(() => removeShare(id), 'The page is gone.')
@@ -377,7 +382,14 @@ export function PublicPages({
 
   return (
     <>
-      {pages === null && <p className="if-slow">Asking the cloud for your public pages.</p>}
+      {pages === null && isWaiting && (
+        <button type="button" className="button" onClick={() => setRound(1)}>
+          Show public pages
+        </button>
+      )}
+      {pages === null && !isWaiting && (
+        <p className="if-slow">Asking the cloud for your public pages.</p>
+      )}
       {typeof pages === 'string' && (
         <>
           <p>The list could not be loaded. {pages}</p>

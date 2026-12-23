@@ -19,6 +19,7 @@ import {
 
 const PULL_SIZE = 100
 const PUSH_SIZE = 25
+const VERSIONS_SIZE = 1000
 const ROW_COLUMNS = 'pin_id, updated_at, iv, ciphertext, rev'
 
 export type SyncResult =
@@ -45,6 +46,9 @@ interface Connection {
 
 const CONNECTION = 'sync'
 const pulledSchema = z.array(rowSchema.extend({ rev: z.number() }))
+const versionsSchema = z.array(
+  z.object({ pin_id: z.string(), updated_at: z.number(), rev: z.number() }),
+)
 const pushedSchema = z.object({ rejected: z.array(z.string()), full: z.boolean() })
 
 async function getConnection(db: PinDb): Promise<Connection | undefined> {
@@ -228,6 +232,27 @@ export async function syncOnce(supabase: SupabaseClient, db: PinDb): Promise<Syn
 
   const unreadable = await pull(supabase, db, connection)
   return { state: 'synced', unreadable, ...(await push(supabase, db, connection.key)) }
+}
+
+/** What the cloud really has, by pin id, without trusting what earlier syncs were told. */
+export async function fetchVersions(supabase: SupabaseClient): Promise<Map<string, number>> {
+  const versions = new Map<string, number>()
+  // Until a page is empty, because the server may allow fewer rows than were asked for.
+  for (let rev = 0; ; ) {
+    const { data } = await supabase
+      .from('pins')
+      .select('pin_id, updated_at, rev')
+      .gt('rev', rev)
+      .order('rev')
+      .limit(VERSIONS_SIZE)
+      .throwOnError()
+    const rows = versionsSchema.parse(data)
+    const last = rows.at(-1)
+    if (!last) return versions
+    if (last.rev <= rev) throw new Error('The server did not move forward')
+    rev = last.rev
+    for (const { pin_id, updated_at } of rows) versions.set(pin_id, updated_at)
+  }
 }
 
 /** Deletes the account, the cloud copy and every shared page. Pins on this device stay. */

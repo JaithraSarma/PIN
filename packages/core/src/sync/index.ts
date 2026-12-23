@@ -13,6 +13,7 @@ export {
 export {
   createVault,
   deleteCloudAccount,
+  fetchVersions,
   type SyncResult,
   syncOnce,
   unlockVault,
