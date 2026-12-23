@@ -6,6 +6,7 @@ import type { Result } from '../../utils/messages'
 import { pinPage } from '../../utils/pin-page'
 import { getSetting, setSetting, type WatchRequest } from '../../utils/settings'
 import { sitePattern } from '../../utils/sites'
+import { keepAlive } from './keep-alive'
 
 /** Brings back a worker that was stopped while it armed a watch. */
 export const ARMING_ALARM = 'arming'
@@ -14,20 +15,21 @@ const NOTIFICATION_PREFIX = 'watch:'
 
 let arming: Promise<void> = Promise.resolve()
 
-/** Null removes the request. Does nothing when the user has replaced or cancelled it. */
+/** Null removes the request. False, and no change, when the user has replaced or cancelled it. */
 function changeRequest(
   db: PinDb,
   pinId: string,
   id: string,
-  change: Partial<WatchRequest> | null,
-): Promise<void> {
+  change: { failure: string } | null,
+): Promise<boolean> {
   return db.transaction('rw', db.settings, async () => {
     const requests = { ...(await getSetting(db, 'watchRequests')) }
     const request = requests[pinId]
-    if (request?.id !== id) return
+    if (request?.id !== id) return false
     if (change) requests[pinId] = { ...request, ...change }
     else delete requests[pinId]
     await setSetting(db, 'watchRequests', requests)
+    return true
   })
 }
 
@@ -38,13 +40,11 @@ export async function requestWatch(
   dropPercent: number | null,
 ): Promise<Result> {
   const stored = await db.transaction('rw', db.pins, db.settings, async () => {
-    const pin = await db.pins.get(pinId)
-    if (!pin) return false
+    if (!(await db.pins.get(pinId))) return false
     const request: WatchRequest = {
       id: crypto.randomUUID(),
       kind,
       dropPercent,
-      previousWatchId: pin.watch?.id ?? null,
       requestedAt: Date.now(),
       failure: null,
     }
@@ -65,7 +65,7 @@ export async function finishWatch(db: PinDb, pinId: string): Promise<Result> {
 
 /** Arms every confirmed watch that has its permission. Safe to call at any time. */
 export function armRequested(db: PinDb): Promise<void> {
-  const run = async () => {
+  const armOpen = async () => {
     const requests = Object.entries((await getSetting(db, 'watchRequests')) ?? {})
     const open = requests.filter(([, request]) => request.failure === null)
     if (open.length === 0) return
@@ -74,26 +74,24 @@ export function armRequested(db: PinDb): Promise<void> {
     await browser.alarms.clear(ARMING_ALARM)
   }
   // One at a time, or two events could arm the same watch twice.
+  const run = () => keepAlive(armOpen)
   arming = arming.then(run, run)
   return arming
 }
 
 async function arm(db: PinDb, pinId: string, request: WatchRequest): Promise<void> {
+  const removeRequest = () => changeRequest(db, pinId, request.id, null)
+  const fail = (failure: string) => changeRequest(db, pinId, request.id, { failure })
   const pin = await db.pins.get(pinId)
-  // Arming finished but the worker stopped before it could say so. Doing it again would be a re-arm
-  // that nobody asked for, and so a second notification.
-  if (!pin || (pin.watch?.id ?? null) !== request.previousWatchId) {
-    return changeRequest(db, pinId, request.id, null)
-  }
+  if (!pin) return void (await removeRequest())
 
   if (request.kind !== 'event') {
     if (!(await browser.permissions.contains({ origins: [sitePattern(pin.url)] }))) {
-      const isOver = Date.now() - request.requestedAt > PERMISSION_WAIT_MS
-      return isOver ? changeRequest(db, pinId, request.id, null) : undefined
+      if (Date.now() - request.requestedAt > PERMISSION_WAIT_MS) await removeRequest()
+      return
     }
     if (!navigator.onLine) {
-      const failure = 'You are offline. Try again when you are connected.'
-      return changeRequest(db, pinId, request.id, { failure })
+      return void (await fail('You are offline. Try again when you are connected.'))
     }
   }
 
@@ -103,19 +101,11 @@ async function arm(db: PinDb, pinId: string, request: WatchRequest): Promise<voi
     deviceId: await getDeviceId(db),
     now: Date.now(),
     dropPercent: request.dropPercent ?? undefined,
+    // The request goes when the watch comes. A request that is cancelled or replaced while the page
+    // loads arms nothing, and one that was carried out cannot arm, and so notify, again.
+    confirm: removeRequest,
   })
-  if (!result.ok) return changeRequest(db, pinId, request.id, { failure: result.reason })
-
-  await db.transaction('rw', db.pins, db.outbox, db.checks, db.settings, async () => {
-    const latest = (await getSetting(db, 'watchRequests'))?.[pinId]
-    if (latest?.id === request.id) return changeRequest(db, pinId, request.id, null)
-    // Cancelled or replaced while the page was loading.
-    const current = await db.pins.get(pinId)
-    if (current?.watch?.id !== result.pin.watch?.id) return
-    await updatePin(db, pinId, { watch: null })
-    await db.checks.delete(pinId)
-    if (latest) await changeRequest(db, pinId, latest.id, { previousWatchId: null })
-  })
+  if (!result.ok) await fail(result.reason)
 }
 
 export async function dropRequest(db: PinDb, pinId: string): Promise<void> {
@@ -141,10 +131,9 @@ function getDeviceId(db: PinDb): Promise<string> {
   })
 }
 
-/** A failed fetch uses up the check of that day, so it waits for a connection. */
-export async function checkWatches(db: PinDb): Promise<void> {
-  if (!navigator.onLine) return
-  await runDueWatches({ db, fetchPage, notify, now: Date.now })
+export function checkWatches(db: PinDb): Promise<void> {
+  const isOnline = () => navigator.onLine
+  return keepAlive(() => runDueWatches({ db, fetchPage, notify, now: Date.now, isOnline }))
 }
 
 async function notify(pinId: string): Promise<void> {

@@ -3,6 +3,14 @@ import type { PageExtract, WatchKind } from '@pin/core/types'
 
 /** Reasons and notices are finished sentences for the user. */
 export type Result = { ok: true; notice?: string } | { ok: false; reason: string }
+/** A public page of the account. */
+export interface OwnShare {
+  id: string
+  title: string
+  url: string
+  createdAt: number
+}
+export type SharesResult = { ok: true; shares: OwnShare[] } | { ok: false; reason: string }
 export type ShareResult = { ok: true; url: string } | { ok: false; reason: string }
 
 export interface PageReport {
@@ -47,6 +55,8 @@ export interface UiMessages {
   'sign-out': { request: object; reply: Result }
   share: { request: { pinId: string }; reply: ShareResult }
   unshare: { request: { pinId: string }; reply: Result }
+  'list-shares': { request: object; reply: SharesResult }
+  'remove-share': { request: { shareId: string }; reply: Result }
   'delete-everything': { request: { cloud: boolean }; reply: Result }
 }
 

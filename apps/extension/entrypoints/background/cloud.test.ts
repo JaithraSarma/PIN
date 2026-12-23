@@ -1,16 +1,19 @@
 import 'fake-indexeddb/auto'
 import { PinDb, savePin } from '@pin/core/db'
+import { ShareLimitError } from '@pin/core/sync'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { browser } from 'wxt/browser'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 import { getSetting, setSetting } from '../../utils/settings'
-import { testPin } from './testing'
+import { never, testPin } from './testing'
 
 const core = vi.hoisted(() => ({
   syncOnce: vi.fn(),
   createShare: vi.fn(),
   deleteCloudAccount: vi.fn(),
   getShare: vi.fn(),
+  listShares: vi.fn(),
+  deleteShareById: vi.fn(),
 }))
 vi.mock('@pin/core/sync', async (load) => ({ ...(await load<object>()), ...core }))
 const signedIn = vi.hoisted(() => ({ session: null as object | null }))
@@ -26,12 +29,14 @@ vi.mock('@supabase/supabase-js', async (load) => ({
 let db: PinDb
 let cloud: typeof import('./cloud')
 let deleteEverything: typeof import('./delete-everything').deleteEverything
+let removePin: typeof import('./remove-pin').removePin
 
 async function build(env: Record<string, string>) {
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value)
   vi.resetModules()
   cloud = await import('./cloud')
   ;({ deleteEverything } = await import('./delete-everything'))
+  ;({ removePin } = await import('./remove-pin'))
 }
 const CONFIGURED = {
   WXT_SUPABASE_URL: 'https://cloud.example',
@@ -47,6 +52,7 @@ beforeEach(() => {
   core.createShare.mockReset().mockResolvedValue('share-1')
   core.deleteCloudAccount.mockReset().mockResolvedValue(undefined)
   core.getShare.mockReset().mockResolvedValue(null)
+  core.deleteShareById.mockReset().mockResolvedValue(undefined)
   deleteRow.mockReset().mockResolvedValue(undefined)
   vi.spyOn(console, 'warn').mockReturnValue()
   vi.spyOn(console, 'error').mockReturnValue()
@@ -59,6 +65,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   await db.delete()
@@ -93,11 +100,54 @@ describe('sync', () => {
     expect(await getSetting(db, 'syncStatus')).toMatchObject({ state: 'failed', failures: 2 })
   })
 
+  it('tries again on time when a change brings the alarm forward', async () => {
+    core.syncOnce.mockRejectedValue(new Error('down'))
+    await cloud.sync(db)
+    const status = await getSetting(db, 'syncStatus')
+    // What a change does. The alarm then rings while the server is still left alone.
+    await browser.alarms.create('sync-soon', { when: 1 })
+    await cloud.syncUnlessWaiting(db)
+    expect(core.syncOnce).toHaveBeenCalledTimes(1)
+    expect((await browser.alarms.get('sync-soon'))?.scheduledTime).toBe(
+      status?.state === 'failed' && status.retryAt,
+    )
+  })
+
+  it('says so when the cloud is full', async () => {
+    const full = { state: 'synced', unreadable: 0, rejected: 3, full: true }
+    core.syncOnce.mockResolvedValue(full)
+    expect(await cloud.sync(db)).toEqual({ ok: true, notice: expect.stringContaining('full') })
+    expect(await getSetting(db, 'syncStatus')).toMatchObject(full)
+  })
+
+  it('keeps the worker awake', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const awake = vi
+      .spyOn(browser.runtime, 'getPlatformInfo')
+      .mockImplementation(async () => ({}) as never)
+    core.syncOnce.mockImplementation(async () => {
+      vi.advanceTimersByTime(60_000)
+      return { state: 'signed-out' }
+    })
+    await cloud.sync(db)
+    expect(awake).toHaveBeenCalledTimes(3)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('follows shortly after a change', async () => {
     cloud.syncAfterChanges(db)
     await savePin(db, testPin('a'))
     await vi.waitFor(async () => expect(await browser.alarms.get('sync-soon')).toBeTruthy())
   })
+})
+
+it('sends the cloud nothing in Firefox until the user has agreed there', async () => {
+  await build({ ...CONFIGURED, BROWSER: 'firefox' })
+  const refused = { ok: false, reason: expect.stringContaining('permission') }
+  expect(await cloud.sync(db)).toEqual(refused)
+  expect(await cloud.share(db, 'a')).toEqual(refused)
+  expect(core.syncOnce).not.toHaveBeenCalled()
+  expect(core.createShare).not.toHaveBeenCalled()
 })
 
 describe('shared pages', () => {
@@ -109,10 +159,45 @@ describe('shared pages', () => {
     expect(await cloud.share(db, 'a')).toEqual({ ok: false, reason: 'Sign in first.' })
   })
 
+  it('says so when there are too many', async () => {
+    core.createShare.mockRejectedValue(new ShareLimitError())
+    expect(await cloud.share(db, 'a')).toEqual({
+      ok: false,
+      reason: expect.stringContaining('100 shared pages'),
+    })
+  })
+
+  it('lists them and removes one, also when its pin is gone', async () => {
+    const page = { id: 's1', title: 'Lamp', url: 'https://shop.example/a' }
+    const createdAt = '2027-01-10T00:00:00+00:00'
+    core.listShares.mockResolvedValue([{ ...page, summary: 'A lamp.', createdAt }])
+    expect(await cloud.listShares(db)).toEqual({
+      ok: true,
+      shares: [{ ...page, createdAt: Date.UTC(2027, 0, 10) }],
+    })
+    await setSetting(db, 'sharesToDelete', ['s1', 's2'])
+    expect(await cloud.removeShare(db, 's1')).toEqual({ ok: true })
+    expect(core.deleteShareById).toHaveBeenCalledWith(expect.anything(), db, 's1')
+    expect(await getSetting(db, 'sharesToDelete')).toEqual(['s2'])
+    signedIn.session = null
+    expect(await cloud.listShares(db)).toEqual({ ok: false, reason: 'Sign in first.' })
+    expect(await cloud.removeShare(db, 's1')).toEqual({ ok: false, reason: 'Sign in first.' })
+  })
+
   it('takes down the page of a deleted pin', async () => {
-    expect(await cloud.retireShare(db, 's1')).toBe(true)
+    await savePin(db, testPin('a', { shareId: 's1' }))
+    expect(await removePin(db, 'a')).toEqual({ ok: true })
     expect(deleteRow).toHaveBeenCalledTimes(1)
     expect(await getSetting(db, 'sharesToDelete')).toEqual([])
+  })
+
+  it('deletes the pin before it waits for the server', async () => {
+    await savePin(db, testPin('a', { shareId: 's1' }))
+    deleteRow.mockReturnValue(never)
+    void removePin(db, 'a')
+    await vi.waitFor(() => expect(deleteRow).toHaveBeenCalled())
+    expect(await db.pins.count()).toBe(0)
+    expect(await getSetting(db, 'sharesToDelete')).toEqual(['s1'])
   })
 
   it.each([
@@ -121,7 +206,12 @@ describe('shared pages', () => {
     ['another account', () => core.getShare.mockResolvedValueOnce({ title: 'still up' })],
   ])('remembers the page when it is still up: %s', async (_, prevent) => {
     prevent()
-    expect(await cloud.retireShare(db, 's1')).toBe(false)
+    await savePin(db, testPin('a', { shareId: 's1' }))
+    expect(await removePin(db, 'a')).toEqual({
+      ok: true,
+      notice: expect.stringContaining('still up'),
+    })
+    expect(await db.pins.count()).toBe(0)
     expect(await getSetting(db, 'sharesToDelete')).toEqual(['s1'])
     signedIn.session = {}
     await cloud.sync(db)
@@ -137,11 +227,9 @@ describe('deleting everything', () => {
   })
   const rows = async () => (await Promise.all(db.tables.map((table) => table.count()))).join('')
 
-  it('empties the cloud, every table but one flag, and the site permissions', async () => {
+  it('empties the cloud, every table, and the site permissions', async () => {
     expect(await deleteEverything(db, true)).toEqual({ ok: true })
     expect(core.deleteCloudAccount).toHaveBeenCalled()
-    expect(await db.settings.toArray()).toEqual([{ key: 'captureActive', value: false }])
-    await db.settings.clear()
     expect(await rows()).toMatch(/^0+$/)
     expect(browser.permissions.remove).toHaveBeenCalledWith({ origins: ['https://shop.example/*'] })
   })

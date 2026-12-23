@@ -1,4 +1,4 @@
-import { deletePin, PinDb } from '@pin/core/db'
+import { PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
 import type { Result } from '../../utils/messages'
@@ -8,16 +8,16 @@ import { labelVisit, tidyCapture } from './capture-log'
 import * as cloud from './cloud'
 import { deleteEverything } from './delete-everything'
 import { embed } from './embedder'
+import { keepAlive } from './keep-alive'
 import { PENDING_ALARM, processPending } from './pending'
 import { type PinRequest, pinTab, reportPin } from './pin-tab'
+import { removePin } from './remove-pin'
 import { listen } from './router'
 import * as watches from './watches'
 
 const HOURLY_ALARM = 'hourly'
 const SYNC_ALARM = 'sync'
 const DONE: Result = { ok: true }
-const STILL_SHARED =
-  'The pin is deleted. Its public page is still up and will be removed at the next sync.'
 
 export default defineBackground(() => {
   const db = new PinDb()
@@ -81,7 +81,7 @@ export default defineBackground(() => {
       },
       embed: async ({ texts, kind }) => {
         try {
-          return Array.from(await embed(texts, kind))
+          return Array.from(await keepAlive(() => embed(texts, kind)))
         } catch (error) {
           console.error('Text could not be embedded', error)
           return null
@@ -91,14 +91,7 @@ export default defineBackground(() => {
         await labelVisit(db, pinId, 'save')
         return DONE
       },
-      'delete-pin': async ({ pinId }) => {
-        await labelVisit(db, pinId, 'ignore')
-        await watches.cancelWatch(db, pinId)
-        const shareId = (await db.pins.get(pinId))?.shareId
-        const isPrivate = !shareId || (await cloud.retireShare(db, shareId))
-        await deletePin(db, pinId)
-        return isPrivate ? DONE : { ok: true, notice: STILL_SHARED }
-      },
+      'delete-pin': ({ pinId }) => removePin(db, pinId),
       'request-watch': async ({ pinId, kind, dropPercent }) => {
         await labelVisit(db, pinId, 'save')
         return watches.requestWatch(db, pinId, kind, dropPercent)
@@ -145,6 +138,8 @@ export default defineBackground(() => {
       'sign-out': () => cloud.signOut(db),
       share: ({ pinId }) => cloud.share(db, pinId),
       unshare: ({ pinId }) => cloud.unshare(db, pinId),
+      'list-shares': () => cloud.listShares(db),
+      'remove-share': ({ shareId }) => cloud.removeShare(db, shareId),
       'delete-everything': ({ cloud: alsoCloud }) => deleteEverything(db, alsoCloud),
     },
     {

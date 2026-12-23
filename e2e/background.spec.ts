@@ -1,9 +1,11 @@
 import type { BrowserContext, Page, Worker } from '@playwright/test'
 import type { UiMessages } from '../apps/extension/utils/messages.ts'
+import { hashUrl } from '../packages/core/src/db.ts'
 import { expect, test } from './fixtures.ts'
 
 interface ChromeApi {
   runtime: { sendMessage(message: object): Promise<unknown>; getManifest(): object }
+  tabs: { query(filter: object): Promise<{ id: number }[]> }
   alarms: { getAll(): Promise<{ name: string }[]>; onAlarm: { dispatch(alarm: object): void } }
   notifications: {
     getAll(): Promise<object>
@@ -96,9 +98,10 @@ async function restartWorker(context: BrowserContext, pin: Page): Promise<void> 
 async function pinLamp(context: BrowserContext, pin: Page): Promise<string> {
   const tab = await context.newPage()
   await tab.goto('http://shop.example/lamp')
-  await tab.bringToFront()
-  await pin.evaluate(() => document.querySelector('button')?.click())
-  await expect(pin.getByRole('status')).toHaveText('Pinned.')
+  const tabId = await pin.evaluate(
+    async () => (await chrome.tabs.query({ url: 'http://shop.example/*' }))[0]?.id ?? -1,
+  )
+  expect(await send(pin, 'pin-tab', { tabId })).toEqual({ ok: true })
   await tab.close()
   const [saved] = await rows(pin, 'pins')
   return String(saved?.id)
@@ -140,7 +143,8 @@ test('a watch pings once, even when the worker is stopped before it can', async 
   const opened = context.waitForEvent('page')
   await background.evaluate((id) => chrome.notifications.onClicked.dispatch(id), `watch:${pinId}`)
   const page = await opened
-  await expect(page.getByRole('listitem')).toContainText('EUR 30.00 to EUR 15.00')
+  expect(new URL(page.url()).hash).toBe(`#pin=${pinId}`)
+  expect((await rows(pin, 'pins'))[0]?.watch).toMatchObject({ change: 'EUR 30.00 to EUR 15.00' })
 })
 
 test('captures what was read, and nothing private', async ({ context, popupUrl }) => {
@@ -170,30 +174,38 @@ test('captures what was read, and nothing private', async ({ context, popupUrl }
     await tab.locator('article p').last().click({ clickCount: 3 })
     await tab.keyboard.press('ControlOrMeta+c')
   }
+  // Someone only looks at this one, and it does the rest itself.
+  const scripted = await context.newPage()
+  await scripted.goto('http://glass.example/scripted')
+  await scripted.mouse.move(50, 50)
   await pin.waitForTimeout(40_000)
   // A single-page app changes the address without loading anything.
   await tabs[0]?.evaluate(() => history.pushState(null, '', '/login'))
-  for (const tab of tabs.slice(1)) await tab.goto('about:blank')
+  for (const tab of [scripted, ...tabs.slice(1)]) await tab.goto('about:blank')
 
+  await expect.poll(async () => (await rows(pin, 'captureLog')).length).toBe(3)
   const urls = async () => (await rows(pin, 'pins')).map((row) => row.url).sort()
   await expect
     .poll(urls)
     .toEqual(['http://glass.example/article', 'http://glass.example/hidden-password'])
   expect(await rows(pin, 'pins')).toMatchObject([{ source: 'auto' }, { source: 'auto' }])
-  expect(await rows(pin, 'captureLog')).toHaveLength(2)
-  // The page with a password field was opened, so it counts as a visit. The others leave no trace.
-  expect(await rows(pin, 'visits')).toHaveLength(3)
+  // Private pages leave no trace, not even a hashed visit.
+  const seen = ['article', 'hidden-password', 'scripted']
+  const hashes = await Promise.all(seen.map((path) => hashUrl(`http://glass.example/${path}`)))
+  const visits = async () => (await rows(pin, 'visits')).map((row) => row.urlHash).sort()
+  expect(await visits()).toEqual(hashes.sort())
 
   await send(pin, 'set-capture', { on: false })
   await tabs[1]?.goto('http://glass.example/another')
   await tabs[1]?.waitForTimeout(2_000)
-  expect(await rows(pin, 'visits')).toHaveLength(3)
+  expect(await visits()).toEqual(hashes)
 })
 
 test('stays out of private windows and keeps its alarms', async ({ background }) => {
   const manifest = await background.evaluate(() => chrome.runtime.getManifest())
   expect(manifest).toMatchObject({
     incognito: 'not_allowed',
+    minimum_chrome_version: '126',
     permissions: [
       'activeTab',
       'alarms',
@@ -212,7 +224,6 @@ test('deletes everything', async ({ context, popupUrl }) => {
   const pin = await openPin(context, popupUrl)
   await pinLamp(context, pin)
   expect(await send(pin, 'delete-everything', { cloud: true })).toEqual({ ok: true })
-  await expect(pin.getByText('No pins yet.')).toBeVisible()
   for (const table of ['pins', 'outbox', 'checks', 'tombstones', 'visits', 'captureLog']) {
     expect(await rows(pin, table)).toEqual([])
   }

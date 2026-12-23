@@ -32,8 +32,10 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   await db.delete()
 })
 
@@ -67,6 +69,27 @@ it('embeds every pin that has no vectors, then sleeps', async () => {
   expect(embed.mock.calls.every(([texts]) => texts.length <= 3)).toBe(true)
   expect(await alarm()).toBeFalsy()
   expect(await getSetting(db, 'embedding')).toBeUndefined()
+})
+
+it('keeps the worker awake through many short batches and a slow Groq', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const awake = vi
+    .spyOn(browser.runtime, 'getPlatformInfo')
+    .mockImplementation(async () => ({}) as never)
+  await setSetting(db, 'groqKey', 'gsk_x')
+  await savePin(db, testPin('a', { text: longText, structured: 'pending' }))
+  groqAnswers(async () => {
+    vi.advanceTimersByTime(45_000)
+    return groqSays('Lamp')
+  })
+  embed.mockImplementation(async (texts) => {
+    vi.advanceTimersByTime(15_000)
+    return vectorsFor(texts)
+  })
+  await processPending(db)
+  const seconds = 45 + 15 * embed.mock.calls.length
+  expect(awake).toHaveBeenCalledTimes(Math.floor(seconds / 20))
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 it('goes on after the worker was stopped, without starting over', async () => {
@@ -189,4 +212,19 @@ it('stops asking with a bad key and keeps the local title after a useless answer
   groqAnswers(nonsense, nonsense)
   await processPending(db)
   expect(await get('a')).toMatchObject({ title: 'Arc lamp', structured: 'local' })
+})
+
+it('sends Groq nothing in Firefox until the user has agreed there', async () => {
+  vi.stubEnv('BROWSER', 'firefox')
+  const granted = vi.spyOn(browser.permissions, 'getAll').mockImplementation(async () => ({}))
+  await setSetting(db, 'groqKey', 'gsk_x')
+  await savePin(db, testPin('a', { structured: 'pending' }))
+  const groq = groqAnswers(groqSays('Lamp'))
+  await processPending(db)
+  expect(groq).not.toHaveBeenCalled()
+
+  const data_collection = ['authenticationInfo', 'browsingActivity', 'websiteContent']
+  granted.mockImplementation(async () => ({ data_collection }) as never)
+  await processPending(db)
+  expect(groq).toHaveBeenCalledTimes(1)
 })

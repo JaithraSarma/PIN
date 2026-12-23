@@ -54,11 +54,15 @@ export function watchPage(): void {
 
   const listen = (target: EventTarget, names: string[], handler: (event: Event) => void) => {
     for (const name of names) {
-      target.addEventListener(name, handler, { signal, capture: true, passive: true })
+      const onEvent = (event: Event) => {
+        // Pages can dispatch events too, to look read or to get themselves pinned.
+        if (event.isTrusted) handler(event)
+      }
+      target.addEventListener(name, onEvent, { signal, capture: true, passive: true })
     }
   }
-  listen(window, ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchmove'], (event) => {
-    if (event.isTrusted) lastInput = Date.now()
+  listen(window, ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchmove'], () => {
+    lastInput = Date.now()
   })
   listen(document, ['scroll'], noteScroll)
   listen(document, ['pointerup', 'keyup'], noteSelection)
@@ -109,6 +113,10 @@ export function watchPage(): void {
     followRoute()
     if (!view || document.hidden) return
     if (!view.announced) {
+      if (showsPasswordField(document)) {
+        view = null
+        return
+      }
       view.announced = true
       void send('visit', { url: location.href })
     }

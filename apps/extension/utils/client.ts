@@ -2,7 +2,8 @@ import type { ImportCount } from '@pin/core/backup'
 import type { PinDb } from '@pin/core/db'
 import type { Pin, WatchKind } from '@pin/core/types'
 import { browser } from 'wxt/browser'
-import type { Result, ShareResult, UiMessages } from './messages'
+import { askConsent } from './consent'
+import type { Result, ShareResult, SharesResult, UiMessages } from './messages'
 import { ALL_SITES, parseSite, sitePattern } from './sites'
 
 /**
@@ -117,8 +118,11 @@ export async function setBlockedSites(input: string[]): Promise<Result> {
   return act('set-blocked-sites', { sites })
 }
 
-/** Null removes the key. */
-export function setGroqKey(key: string | null): Promise<Result> {
+/** Null removes the key. Like `armWatch`, call it directly in a click handler: Firefox may ask. */
+export async function setGroqKey(key: string | null): Promise<Result> {
+  if (key?.trim() && !(await askConsent('groq'))) {
+    return { ok: false, reason: 'Groq needs your permission to receive page text.' }
+  }
   return act('set-groq-key', { key: key?.trim() || null })
 }
 
@@ -126,8 +130,11 @@ export function syncNow(): Promise<Result> {
   return act('sync-now', {})
 }
 
-/** Sign-in step one: emails a code. */
-export function sendCode(email: string): Promise<Result> {
+/** Sign-in step one: emails a code. Like `armWatch`, call it directly in a click handler. */
+export async function sendCode(email: string): Promise<Result> {
+  if (!(await askConsent('cloud'))) {
+    return { ok: false, reason: 'Sync needs your permission to send data.' }
+  }
   return act('send-code', { email: email.trim() })
 }
 
@@ -155,6 +162,16 @@ export function sharePin(pinId: string): Promise<ShareResult> {
 
 export function unsharePin(pinId: string): Promise<Result> {
   return act('unshare', { pinId })
+}
+
+/** Every public page of the account, newest first, also those whose pin is gone. */
+export function listShares(): Promise<SharesResult> {
+  return act('list-shares', {})
+}
+
+/** Takes down a public page by its own id. */
+export function removeShare(id: string): Promise<Result> {
+  return act('remove-share', { shareId: id })
 }
 
 /** Downloads every pin as JSON. */

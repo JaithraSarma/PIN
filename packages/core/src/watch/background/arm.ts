@@ -13,9 +13,12 @@ interface ArmOptions {
   deviceId: string
   now: number
   dropPercent?: number
+  /** Asked in the transaction that arms, so its own changes are stored with the watch or not at all. */
+  confirm?: () => Promise<boolean>
 }
 
 const GONE = 'This pin no longer exists.'
+const CANCELLED = 'This watch was cancelled.'
 
 /**
  * Takes the baseline from the signed-out page, which is all that later checks will see. A member
@@ -54,7 +57,7 @@ async function readBaseline(
 export async function armWatch(
   pin: Pin,
   kind: WatchKind,
-  { db, fetchPage, deviceId, now, dropPercent = DEFAULT_DROP_PERCENT }: ArmOptions,
+  { db, fetchPage, deviceId, now, dropPercent = DEFAULT_DROP_PERCENT, confirm }: ArmOptions,
 ): Promise<ArmResult> {
   let reading: Reading | null = null
   let nextCheckAt = nextDailyCheck(now)
@@ -90,7 +93,9 @@ export async function armWatch(
     unreachable: false,
     ...(reading && { source: reading.source, offerKey: reading.offerKey }),
   }
-  return db.transaction('rw', db.pins, db.outbox, db.checks, async (): Promise<ArmResult> => {
+  const tables = [db.pins, db.outbox, db.checks, db.settings]
+  return db.transaction('rw', tables, async (): Promise<ArmResult> => {
+    if (confirm && !(await confirm())) return { ok: false, reason: CANCELLED }
     const armed = await updatePin(db, pin.id, { watch })
     if (!armed) return { ok: false, reason: GONE }
     await db.checks.put(check)

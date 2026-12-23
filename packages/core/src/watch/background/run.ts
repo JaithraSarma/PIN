@@ -18,6 +18,8 @@ interface RunOptions {
   notify: (pinId: string) => void | Promise<void>
   /** Read again for every check, because a run can take minutes. */
   now: () => number
+  /** Offline, only events are checked. A failed fetch would use up the check of that day. */
+  isOnline?: () => boolean
 }
 
 type ArmedPin = Pin & { watch: Watch }
@@ -35,7 +37,7 @@ async function readArmed(db: PinDb, check: Check): Promise<ArmedPin | null> {
 }
 
 /** Books the next check before this one starts, so a second run finds nothing due. */
-function claim(db: PinDb, due: Check, now: number): Promise<ArmedPin | null> {
+function claim(db: PinDb, due: Check, now: number, isOnline: boolean): Promise<ArmedPin | null> {
   return db.transaction('rw', db.pins, db.checks, async () => {
     const check = await db.checks.get(due.pinId)
     if (!check || check.watchId !== due.watchId || check.nextCheckAt > now) return null
@@ -45,6 +47,7 @@ function claim(db: PinDb, due: Check, now: number): Promise<ArmedPin | null> {
       await db.checks.delete(check.pinId)
       return null
     }
+    if (!isOnline && pin.watch.kind !== 'event') return null
     await db.checks.put({ ...check, nextCheckAt: nextDailyCheck(now) })
     return pin
   })
@@ -90,7 +93,13 @@ async function observe(
 }
 
 /** Safe to call at any time, also while another run is going. */
-export async function runDueWatches({ db, fetchPage, notify, now }: RunOptions): Promise<void> {
+export async function runDueWatches({
+  db,
+  fetchPage,
+  notify,
+  now,
+  isOnline = () => true,
+}: RunOptions): Promise<void> {
   const checks = await db.checks.toArray()
   const startedAt = now()
   const due = checks
@@ -100,7 +109,7 @@ export async function runDueWatches({ db, fetchPage, notify, now }: RunOptions):
   let started = 0
   for (const check of due) {
     if (started === MAX_CHECKS_PER_RUN) return
-    const pin = await claim(db, check, now())
+    const pin = await claim(db, check, now(), isOnline())
     if (!pin) continue
     started++
 

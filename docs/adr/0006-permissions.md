@@ -26,11 +26,25 @@ Site access is optional and asked for when it is needed (`optional_host_permissi
 
 The prompt can close the popup, so the request is stored first and the background finishes when the permission arrives. A request without a permission is dropped after ten minutes, at the next hourly run.
 
-**Capture.** The script is registered at runtime and removed when the user pauses capture or withdraws the permission. Tabs that are open keep the old script until they reload, so the background also refuses every report while capture is off. The script never starts on a private address or a blocked site, and reads a page once, after 20 seconds of attention. It reads nothing while a password field is visible. Visits are stored as hashes for a week.
+**Capture.** The script is registered at runtime and removed when the user pauses capture or withdraws the permission. Tabs that are open keep the old script until they reload, so the background also refuses every report while capture is off. The script never starts on a private address or a blocked site, and reads a page once, after 20 seconds of attention. It neither reads nor counts a page while a password field is visible, and it ignores events that the page itself dispatched. Visits are stored as hashes for a week.
 
 **Private windows.** The manifest says `incognito: not_allowed`, so the browser itself keeps Pin out. This also rules out pinning by hand there.
 
 **Messages.** The capture script can send two messages, about its own page only. Everything else is accepted only from Pin's own pages.
+
+**Data consent in Firefox.** Mozilla counts everything personal that leaves the browser as data collection, encrypted or not. Nothing leaves by default, so the manifest declares `required: none` and lists the rest as optional. Firefox asks when the user turns a service on, and lets them take the consent back in the add-on settings. The background checks it before it sends anything to Groq, syncs or makes a page public. Requests that take data down still work without it.
+
+| Mozilla's category | Groq, with the user's key | Sync and sharing |
+|---|---|---|
+| `authenticationInfo` | The key itself | The emailed sign-in code |
+| `browsingActivity` | Hostname of the page | Addresses of pins, encrypted. Shared pages in plain text |
+| `websiteContent` | Redacted page text | Text of pins, encrypted. Title and summary of shared pages in plain text |
+| `websiteActivity` | | Why a page was pinned automatically, encrypted |
+| `personallyIdentifyingInfo` | | Email address |
+
+Two requests are not declared, because they carry nothing about the user: the download of the search model, and a watch reading the shop's own page without cookies.
+
+**Minimum versions.** Chrome 126, the first with `URL.parse`. Firefox 140, the first that understands the data declaration, which has `URL.parse` too (126).
 
 **No telemetry** and no error reporting service. Having nothing to opt in to is simpler and stronger. The record of scored visits that helps to tune capture stays on the device unless the user exports it.
 

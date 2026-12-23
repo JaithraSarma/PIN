@@ -3,8 +3,10 @@ import { passages } from '@pin/core/search'
 import { StructureError, structureWithGroq } from '@pin/core/structure'
 import { EMBEDDING_DIM, type Pin } from '@pin/core/types'
 import { browser } from 'wxt/browser'
+import { hasConsent } from '../../utils/consent'
 import { type Backoff, getSetting, setSetting } from '../../utils/settings'
 import { embed } from './embedder'
+import { keepAlive } from './keep-alive'
 
 /** Wakes a stopped worker to go on with pins that still need a model. */
 export const PENDING_ALARM = 'pending'
@@ -19,7 +21,7 @@ let again = false
 /** Pins that need work are found in the database, so nothing is lost when the worker stops. */
 export function processPending(db: PinDb): Promise<void> {
   again = true
-  running ??= run(db)
+  running ??= keepAlive(() => run(db))
   return running
 }
 
@@ -78,7 +80,7 @@ async function askGroq(db: PinDb, id: string): Promise<void> {
   if (!apiKey || (await getSetting(db, 'groqBadKey'))) return
   if (isWaiting(await getSetting(db, 'groqBackoff'))) return
   const pin = await db.pins.get(id)
-  if (pin?.structured !== 'pending') return
+  if (pin?.structured !== 'pending' || !(await hasConsent('groq'))) return
 
   let changes: Partial<Pick<Pin, 'title' | 'summary' | 'entities' | 'structured' | 'vectors'>>
   try {

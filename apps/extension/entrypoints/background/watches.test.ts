@@ -48,6 +48,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   await db.delete()
@@ -105,9 +106,24 @@ describe('arming', () => {
 
   it('does not arm when the user cancelled while the page was loading', async () => {
     open = () => watches.cancelWatch(db, 'a')
+    const stored = vi.spyOn(db.checks, 'put')
     await watches.requestWatch(db, 'a', 'price', null)
     expect(await watch()).toBeNull()
+    // Not even for a moment: the worker may stop there, and then the watch would stay.
+    expect(stored).not.toHaveBeenCalled()
     expect(await db.checks.count()).toBe(0)
+    expect(await requests()).toEqual({})
+  })
+
+  it('stores the watch and drops the request together, or neither', async () => {
+    vi.spyOn(db.checks, 'put').mockImplementationOnce(() => {
+      throw new Error('disk')
+    })
+    await expect(watches.requestWatch(db, 'a', 'price', null)).rejects.toThrow('disk')
+    expect(await watch()).toBeNull()
+    expect(Object.keys(await requests())).toEqual(['a'])
+    await watches.armRequested(db)
+    expect((await watch())?.state).toBe('armed')
     expect(await requests()).toEqual({})
   })
 
@@ -136,6 +152,20 @@ describe('arming', () => {
     expect(await requests()).toEqual({})
     expect(await watch()).toEqual(before)
   })
+})
+
+it('keeps the worker awake while a shop is slow', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const awake = vi
+    .spyOn(browser.runtime, 'getPlatformInfo')
+    .mockImplementation(async () => ({}) as never)
+  open = async () => void vi.advanceTimersByTime(20_000)
+  await arm()
+  expect(awake).toHaveBeenCalledTimes(1)
+  await makeDue()
+  await watches.checkWatches(db)
+  expect(awake).toHaveBeenCalledTimes(2)
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 describe('one notification', () => {
@@ -185,26 +215,6 @@ describe('one notification', () => {
     }
   })
 
-  it('does not arm again when the worker stopped right after arming', async () => {
-    // The watch is stored, but the request that led to it is still there.
-    allowed = false
-    await watches.requestWatch(db, 'a', 'price', null)
-    const request = await requests()
-    allowed = true
-    await watches.armRequested(db)
-    await db.settings.put({ key: 'watchRequests', value: request })
-    await startWorker()
-    price = 60
-    await makeDue()
-    await watches.checkWatches(db)
-    await watches.armRequested(db)
-    price = 20
-    await makeDue()
-    await watches.checkWatches(db)
-    expect(notify).toHaveBeenCalledTimes(1)
-    expect(await requests()).toEqual({})
-  })
-
   it('may come again only after the user arms the watch again', async () => {
     await arm()
     price = 60
@@ -235,6 +245,15 @@ describe('one notification', () => {
     vi.stubGlobal('navigator', { onLine: false })
     await watches.checkWatches(db)
     expect((await db.checks.get('a'))?.nextCheckAt).toBe(0)
+  })
+
+  it('comes offline too when an event is near, which needs no page', async () => {
+    await updatePin(db, 'a', { eventAt: Date.now() + 9 * DAY })
+    await watches.requestWatch(db, 'a', 'event', null)
+    vi.stubGlobal('navigator', { onLine: false })
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 8.5 * DAY)
+    await watches.checkWatches(db)
+    expect(notify).toHaveBeenCalledTimes(1)
   })
 
   it('opens the pin when clicked', async () => {

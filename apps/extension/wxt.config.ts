@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'wxt'
+import { OPTIONAL_DATA } from './utils/consent'
 import { ALL_SITES } from './utils/sites'
 
 // Playwright cannot click the toolbar button, which is what grants activeTab.
@@ -90,13 +91,15 @@ export default defineConfig({
     content_security_policy: {
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
     },
+    // The first version with URL.parse.
+    ...(browser === 'chrome' && { minimum_chrome_version: '126' }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
           id: 'pin@pin-memory.local',
           // The first version that understands data_collection_permissions.
           strict_min_version: '140.0',
-          data_collection_permissions: { required: ['none'] },
+          data_collection_permissions: { required: ['none'], optional: OPTIONAL_DATA },
         },
       },
     }),

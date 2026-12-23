@@ -14,8 +14,6 @@ export interface WatchRequest {
   id: string
   kind: WatchKind
   dropPercent: number | null
-  /** The pin's watch at the time. A different one now means this request was already carried out. */
-  previousWatchId: string | null
   requestedAt: number
   /** Null while it waits for permission or for the shop's page. */
   failure: string | null
@@ -25,8 +23,11 @@ export type SyncStatus =
   | { state: 'signed-out' | 'no-vault' | 'locked'; at: number }
   /** Tried again at `retryAt`. */
   | { state: 'failed'; at: number; failures: number; retryAt: number }
-  /** `unreadable` and `rejected` count pins that could not be read from or stored in the cloud. */
-  | { state: 'synced'; at: number; unreadable: number; rejected: number }
+  /**
+   * `unreadable` and `rejected` count pins that could not be read from or stored in the cloud. When
+   * something was rejected and the account is not `full`, those pins are too large.
+   */
+  | { state: 'synced'; at: number; unreadable: number; rejected: number; full: boolean }
 
 /** Work that failed for a passing reason and is tried again at `until`. */
 export interface Backoff {
@@ -43,9 +44,9 @@ export interface Settings {
   embedBackoff: Backoff
   /** Vectors of the pin being embedded, so that a stopped worker can go on where it was. */
   embedding: { pinId: string; textHash: string; vectors: Int8Array }
-  /** What the user chose. `captureActive` is whether the browser also allows it. */
+  /** What the user chose. `captureState` is what came of it, and is only there while this is on. */
   capture: boolean
-  captureActive: boolean
+  captureState: 'on' | 'needs-permission' | 'failed'
   blockedSites: string[]
   /** Finds a `captureLog` row by pin id or, for a page that was not saved, by its hashed URL. */
   captureLinks: Record<string, { row: number; at: number }>
@@ -75,7 +76,8 @@ export async function setSetting<K extends keyof Settings>(
 export interface Status {
   /** The result of the last manual pin, from the popup or the context menu. */
   lastPin: LastPin | null
-  capture: 'off' | 'on' | 'needs-permission'
+  /** `failed`: the browser did not accept the capture script. Turning it on again retries. */
+  capture: 'off' | Settings['captureState']
   blockedSites: string[]
   groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
   sync: SyncStatus | { state: 'unavailable' }
@@ -99,7 +101,7 @@ export async function readStatus(db: PinDb): Promise<Status> {
   else if (values.groqBackoff && values.groqBackoff.until > Date.now()) groq = 'waiting'
   return {
     lastPin: values.lastPin ?? null,
-    capture: !values.capture ? 'off' : values.captureActive ? 'on' : 'needs-permission',
+    capture: values.capture ? (values.captureState ?? 'needs-permission') : 'off',
     blockedSites: values.blockedSites ?? [],
     groq,
     sync: canSync

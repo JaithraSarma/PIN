@@ -3,9 +3,10 @@ import { deletePin, hashUrl, PinDb, savePin } from '@pin/core/db'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { browser } from 'wxt/browser'
 import type { PageReport } from '../../utils/messages'
-import { setSetting } from '../../utils/settings'
+import { readStatus, setSetting } from '../../utils/settings'
 import { applyCapture, considerPage, recordVisit } from './capture'
 import { labelHandPinned, labelVisit, tidyCapture } from './capture-log'
+import { deleteEverything } from './delete-everything'
 import { testPage, testPin } from './testing'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -95,6 +96,20 @@ describe('permission', () => {
     expect(registered).toHaveLength(1)
   })
 
+  it('says so when the browser does not take the script, and recovers', async () => {
+    const logged = vi.spyOn(console, 'error').mockReturnValue()
+    vi.mocked(browser.scripting.registerContentScripts).mockRejectedValueOnce(new Error('pattern'))
+    await applyCapture(db)
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect((await readStatus(db)).capture).toBe('failed')
+    expect(await recordVisit(db, url, now)).toBe(false)
+    await applyCapture(db)
+    expect((await readStatus(db)).capture).toBe('on')
+    allowed = false
+    await applyCapture(db)
+    expect((await readStatus(db)).capture).toBe('needs-permission')
+  })
+
   it('keeps out of blocked sites and their subdomains', async () => {
     await setSetting(db, 'blockedSites', ['example.com'])
     await applyCapture(db)
@@ -103,6 +118,36 @@ describe('permission', () => {
     expect(await recordVisit(db, inside, now)).toBe(false)
     expect(await considerPage(db, report({}, testPage({ url: inside })), now)).toBe('refused')
     expect(await recordVisit(db, 'https://notexample.com/a', now)).toBe(true)
+  })
+})
+
+describe('a change that comes while a page is being handled', () => {
+  beforeEach(() => {
+    vi.spyOn(browser.runtime, 'getManifest').mockReturnValue({} as never)
+    vi.spyOn(browser.permissions, 'getAll').mockImplementation(async () => ({ origins: [] }))
+  })
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['delete everything', () => deleteEverything(db, false)],
+    ['pause', () => setSetting(db, 'capture', false)],
+    ['block the site', () => setSetting(db, 'blockedSites', ['example.com'])],
+  ])('leaves no trace: %s', async (_, change) => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle)
+    // Hashing the address is the one step that waits outside the database.
+    const hashing = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (...input) => {
+      await change()
+      return digest(...input)
+    })
+    expect(await recordVisit(db, url, now)).toBe(false)
+    await setSetting(db, 'capture', true)
+    await setSetting(db, 'blockedSites', [])
+    await applyCapture(db)
+    expect(await considerPage(db, report(), now)).toBe('refused')
+    expect(hashing).toHaveBeenCalledTimes(2)
+    for (const table of [db.pins, db.visits, db.captureLog, db.outbox]) {
+      expect(await table.count()).toBe(0)
+    }
+    expect(await db.settings.get('captureLinks')).toBeUndefined()
   })
 })
 

@@ -3,6 +3,15 @@ import type { AddressInfo } from 'node:net'
 
 const paragraph = '<p>Glass is an amorphous solid, and its atoms never form a crystal lattice.</p>'
 
+/** What a page can do by itself to look as if someone copied from it and bought something. */
+const pretendReader = `<button>Add to cart</button><script>
+  setInterval(() => {
+    getSelection().selectAllChildren(document.querySelectorAll('p')[Math.floor(Math.random() * 160)])
+    for (const name of ['pointerup', 'copy']) document.dispatchEvent(new Event(name))
+    document.querySelector('button').click()
+  }, 1000)
+</script>`
+
 function page(url: URL, price: number): string {
   const head = '<meta charset="utf-8"><title>How glass works</title>'
   const article = `<article>${paragraph.repeat(160)}</article>`
@@ -18,6 +27,7 @@ function page(url: URL, price: number): string {
   if (url.pathname === '/hidden-password') {
     return `${head}${recipe}<dialog><input type="password"></dialog>${article}`
   }
+  if (url.pathname === '/scripted') return `${head}${recipe}${article}${pretendReader}`
   return `${head}${recipe}${article}`
 }
 

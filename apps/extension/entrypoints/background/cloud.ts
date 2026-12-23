@@ -5,8 +5,12 @@ import {
   createVault,
   deleteCloudAccount,
   deleteShare,
+  deleteShareById,
   getShare,
+  listShares as listOwnShares,
   MIN_PASSPHRASE_LENGTH,
+  type OwnShare,
+  ShareLimitError,
   syncOnce,
   unlockVault,
   VaultError,
@@ -14,8 +18,10 @@ import {
 } from '@pin/core/sync'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { browser } from 'wxt/browser'
-import type { Result, ShareResult } from '../../utils/messages'
+import { hasConsent } from '../../utils/consent'
+import type { Result, ShareResult, SharesResult } from '../../utils/messages'
 import { getSetting, setSetting } from '../../utils/settings'
+import { keepAlive } from './keep-alive'
 
 export const SYNC_SOON_ALARM = 'sync-soon'
 
@@ -29,6 +35,13 @@ const TIMEOUT_MS = 30_000
 const NO_SYNC = { ok: false, reason: 'Sync is not available in this build.' } as const
 const NO_SHARING = { ok: false, reason: 'Sharing is not available in this build.' } as const
 const SIGNED_OUT = { ok: false, reason: 'Sign in first.' } as const
+const NO_CONSENT = {
+  ok: false,
+  reason: 'Sync needs your permission to send data. Sign in again to give it.',
+} as const
+const TOO_MANY_SHARES =
+  'You have 100 shared pages, which is the most one account can have. Stop sharing one first.'
+const FULL = 'Your cloud storage is full. Some pins are only on this device.'
 const OFFLINE = 'The cloud could not be reached. Try again.'
 
 const VAULT_PROBLEMS: Record<VaultProblem, string> = {
@@ -65,6 +78,7 @@ async function attempt(action: () => Promise<unknown>): Promise<Result> {
     return { ok: true }
   } catch (error) {
     if (error instanceof VaultError) return { ok: false, reason: VAULT_PROBLEMS[error.reason] }
+    if (error instanceof ShareLimitError) return { ok: false, reason: TOO_MANY_SHARES }
     console.error('Cloud request failed', error)
     return { ok: false, reason: OFFLINE }
   }
@@ -75,13 +89,17 @@ let syncing: Promise<Result> | null = null
 /** For alarms. Leaves the server alone for a while after a failure. */
 export async function syncUnlessWaiting(db: PinDb): Promise<void> {
   const status = await getSetting(db, 'syncStatus')
-  if (status?.state === 'failed' && status.retryAt > Date.now()) return
+  if (status?.state === 'failed' && status.retryAt > Date.now()) {
+    // A change since then has moved the one alarm that was set for the retry.
+    await browser.alarms.create(SYNC_SOON_ALARM, { when: status.retryAt })
+    return
+  }
   await sync(db)
 }
 
 /** Never throws: the outcome is in the settings, where every page can see it. */
 export function sync(db: PinDb): Promise<Result> {
-  syncing ??= runSync(db).finally(() => {
+  syncing ??= keepAlive(() => runSync(db)).finally(() => {
     syncing = null
   })
   return syncing
@@ -90,11 +108,12 @@ export function sync(db: PinDb): Promise<Result> {
 async function runSync(db: PinDb): Promise<Result> {
   const supabase = connect(db)
   if (!supabase) return NO_SYNC
+  if (!(await hasConsent('cloud'))) return NO_CONSENT
   try {
     await deleteOrphanShares(supabase, db)
     const result = await syncOnce(supabase, db)
     await setSetting(db, 'syncStatus', { ...result, at: Date.now() })
-    return { ok: true }
+    return result.state === 'synced' && result.full ? { ok: true, notice: FULL } : { ok: true }
   } catch (error) {
     console.warn('Sync failed', error)
     const previous = await getSetting(db, 'syncStatus')
@@ -169,6 +188,7 @@ export async function share(db: PinDb, pinId: string): Promise<ShareResult> {
   const supabase = connect(db)
   if (!supabase || !webUrl) return NO_SHARING
   if (!(await isSignedIn(supabase))) return SIGNED_OUT
+  if (!(await hasConsent('cloud'))) return NO_CONSENT
   let shareId = ''
   const result = await attempt(async () => {
     shareId = await createShare(supabase, db, pinId)
@@ -183,17 +203,58 @@ export async function unshare(db: PinDb, pinId: string): Promise<Result> {
   return attempt(() => deleteShare(supabase, db, pinId))
 }
 
-/**
- * Takes down the public page of a pin that is about to be deleted. The share id is written down
- * first: it is the only way to find the page, and it goes with the pin. Returns whether it is gone.
- */
-export async function retireShare(db: PinDb, shareId: string): Promise<boolean> {
+/** Every public page of the account, also those whose pin is gone. */
+export async function listShares(db: PinDb): Promise<SharesResult> {
   const supabase = connect(db)
-  if (!supabase) return true
+  if (!supabase) return NO_SHARING
+  if (!(await isSignedIn(supabase))) return SIGNED_OUT
+  let shares: OwnShare[] = []
+  const result = await attempt(async () => {
+    shares = await listOwnShares(supabase)
+  })
+  if (!result.ok) return result
+  return {
+    ok: true,
+    shares: shares.map(({ id, title, url, createdAt }) => ({
+      id,
+      title,
+      url,
+      createdAt: Date.parse(createdAt),
+    })),
+  }
+}
+
+export async function removeShare(db: PinDb, shareId: string): Promise<Result> {
+  const supabase = connect(db)
+  if (!supabase) return NO_SHARING
+  if (!(await isSignedIn(supabase))) return SIGNED_OUT
+  return attempt(async () => {
+    await deleteShareById(supabase, db, shareId)
+    await forgetOrphanShare(db, shareId)
+  })
+}
+
+/** Remembers the public page of a pin that is about to be deleted until it is really gone. */
+export async function noteOrphanShare(db: PinDb, shareId: string): Promise<void> {
+  if (!connect(db)) return
   await db.transaction('rw', db.settings, async () => {
     const waiting = (await getSetting(db, 'sharesToDelete')) ?? []
     await setSetting(db, 'sharesToDelete', [...new Set([...waiting, shareId])])
   })
+}
+
+function forgetOrphanShare(db: PinDb, shareId: string): Promise<void> {
+  return db.transaction('rw', db.settings, async () => {
+    const waiting = (await getSetting(db, 'sharesToDelete')) ?? []
+    const left = waiting.filter((id) => id !== shareId)
+    if (left.length < waiting.length) await setSetting(db, 'sharesToDelete', left)
+  })
+}
+
+/** Tries to take down the pages of deleted pins now. Returns whether this one is gone. */
+export async function retireShares(db: PinDb, shareId: string): Promise<boolean> {
+  const supabase = connect(db)
+  if (!supabase) return true
   try {
     await deleteOrphanShares(supabase, db)
   } catch (error) {
@@ -208,11 +269,7 @@ async function deleteOrphanShares(supabase: SupabaseClient, db: PinDb): Promise<
   for (const id of waiting) {
     await supabase.from('shares').delete().eq('id', id).throwOnError()
     // Deleting a page of another account does nothing and reports no error.
-    if (await getShare(supabase, id)) continue
-    await db.transaction('rw', db.settings, async () => {
-      const left = ((await getSetting(db, 'sharesToDelete')) ?? []).filter((other) => other !== id)
-      await setSetting(db, 'sharesToDelete', left)
-    })
+    if (!(await getShare(supabase, id))) await forgetOrphanShare(db, id)
   }
 }
 
