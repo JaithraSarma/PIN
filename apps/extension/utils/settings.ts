@@ -67,7 +67,7 @@ export interface Status {
   capture: 'off' | Settings['captureState']
   blockedSites: string[]
   groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
-  sync: SyncStatus | { state: 'unavailable' }
+  sync: Exclude<SyncStatus, { state: 'no-consent' }> | { state: 'unavailable' }
   /** The address of the account, once signed in. */
   syncEmail: string | null
   /** By pin id. Only watches that are not armed yet; armed ones are on the pin. */
@@ -86,14 +86,16 @@ export async function readStatus(db: PinDb): Promise<Status> {
   if (!values.groqKey) groq = 'no-key'
   else if (values.groqBadKey) groq = 'bad-key'
   else if (values.groqBackoff && values.groqBackoff.until > Date.now()) groq = 'waiting'
+  let sync: Status['sync'] = { state: 'signed-out', at: 0 }
+  if (!canSync) sync = { state: 'unavailable' }
+  // Without consent it shows the sign-in form, which asks for consent again.
+  else if (values.syncStatus && values.syncStatus.state !== 'no-consent') sync = values.syncStatus
   return {
     lastPin: values.lastPin ?? null,
     capture: values.capture ? (values.captureState ?? 'needs-permission') : 'off',
     blockedSites: values.blockedSites ?? [],
     groq,
-    sync: canSync
-      ? (values.syncStatus ?? { state: 'signed-out', at: 0 })
-      : { state: 'unavailable' },
+    sync,
     syncEmail: values.syncEmail ?? null,
     watchRequests: values.watchRequests ?? {},
     sharesToDelete: values.sharesToDelete?.length ?? 0,

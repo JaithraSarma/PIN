@@ -27,6 +27,8 @@ export type ShareResult = { ok: true; url: string } | { ok: false; reason: strin
 
 export type SyncStatus =
   | { state: 'signed-out' | 'no-vault' | 'locked'; at: number }
+  /** Consent was taken back. The session is still there, and nothing is sent. */
+  | { state: 'no-consent'; at: number }
   /** Tried again at `retryAt`. */
   | { state: 'failed'; at: number; failures: number; retryAt: number }
   /**
@@ -49,7 +51,7 @@ export interface CloudOptions {
   anonKey: string
   /** Where public pages are. */
   webUrl: string
-  /** Asked before pins are sent. */
+  /** Asked before anything is sent for sign-in, sync or a new public page. */
   hasConsent?: () => Promise<boolean>
   /** Called when a sync failed, with the time to try again. */
   onSyncFailed?: (retryAt: number) => Promise<void>
@@ -131,7 +133,13 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function runSync(): Promise<Result> {
-    if (!(await hasConsent())) return NO_CONSENT
+    if (!(await hasConsent())) {
+      const before = await get('syncStatus')
+      if (before && before.state !== 'signed-out') {
+        await set('syncStatus', { state: 'no-consent', at: Date.now() })
+      }
+      return NO_CONSENT
+    }
     try {
       await deleteOrphanShares()
       const result = await syncOnce(supabase, db)
@@ -149,6 +157,7 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function sendCode(email: string): Promise<Result> {
+    if (!(await hasConsent())) return NO_CONSENT
     const { error } = await supabase.auth.signInWithOtp({ email })
     if (!error) return { ok: true }
     console.warn('Code was not sent', error)
@@ -157,6 +166,7 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function signIn(email: string, code: string): Promise<Result> {
+    if (!(await hasConsent())) return NO_CONSENT
     const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' })
     if (error) {
       console.warn('Sign-in failed', error)
@@ -210,6 +220,7 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function openVaultWith(passphrase: string, how: 'create' | 'unlock'): Promise<Result> {
+    if (!(await hasConsent())) return NO_CONSENT
     const open = how === 'create' ? createVault : unlockVault
     const result = await attempt(() => open(supabase, db, passphrase))
     return result.ok ? sync() : result

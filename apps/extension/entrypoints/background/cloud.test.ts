@@ -129,6 +129,9 @@ it('sends the cloud nothing in Firefox until the user has agreed there', async (
   const refused = { ok: false, reason: expect.stringContaining('permission') }
   expect(await cloud.sync(db)).toEqual(refused)
   expect(await cloud.share(db, 'a')).toEqual(refused)
+  expect(await cloud.sendCode(db, 'a@example.com')).toEqual(refused)
+  expect(await cloud.signIn(db, 'a@example.com', '123456')).toEqual(refused)
+  expect(await cloud.openVaultWith(db, 'correct horse battery', 'create')).toEqual(refused)
   expect(core.syncOnce).not.toHaveBeenCalled()
   expect(core.createShare).not.toHaveBeenCalled()
 })
@@ -139,6 +142,20 @@ it('deletes a pin together with its public page', async () => {
   expect(await removePin(db, 'a')).toEqual({ ok: true })
   expect(await db.pins.count()).toBe(0)
   expect(deleteRow).toHaveBeenCalledTimes(1)
+})
+
+it('does not show a sync that has stopped for lack of consent', async () => {
+  await build({ ...CONFIGURED, BROWSER: 'firefox' })
+  await setSetting(db, 'syncStatus', {
+    state: 'synced',
+    at: 1,
+    unreadable: 0,
+    rejected: 0,
+    full: false,
+  })
+  await cloud.sync(db)
+  const { readStatus } = await import('../../utils/settings')
+  expect((await readStatus(db)).sync).toMatchObject({ state: 'signed-out' })
 })
 
 describe('deleting everything', () => {

@@ -12,16 +12,20 @@ const core = vi.hoisted(() => ({
   getShare: vi.fn(),
   listShares: vi.fn(),
   deleteShareById: vi.fn(),
+  createVault: vi.fn(),
+  unlockVault: vi.fn(),
 }))
 vi.mock('../sync/index.ts', async (load) => ({ ...(await load<object>()), ...core }))
 const signedIn = vi.hoisted(() => ({ session: null as object | null }))
 const deleteRow = vi.hoisted(() => vi.fn())
+const auth = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn() }))
 vi.mock('@supabase/supabase-js', async (load) => ({
   ...(await load<object>()),
   createClient: () => ({
     auth: {
       getSession: async () => ({ data: signedIn }),
       signOut: async () => ({ error: null }),
+      ...auth,
     },
     from: () => ({ delete: () => ({ eq: () => ({ throwOnError: deleteRow }) }) }),
   }),
@@ -46,6 +50,7 @@ beforeEach(() => {
   core.deleteCloudAccount.mockReset().mockResolvedValue(undefined)
   core.getShare.mockReset().mockResolvedValue(null)
   core.deleteShareById.mockReset().mockResolvedValue(undefined)
+  for (const send of [core.createVault, core.unlockVault, ...Object.values(auth)]) send.mockClear()
   deleteRow.mockReset().mockResolvedValue(undefined)
   vi.spyOn(console, 'warn').mockReturnValue()
   vi.spyOn(console, 'error').mockReturnValue()
@@ -87,8 +92,26 @@ describe('sync', () => {
     const refused = { ok: false, reason: expect.stringContaining('permission') }
     expect(await cloud.sync()).toEqual(refused)
     expect(await cloud.share('a')).toEqual(refused)
-    expect(core.syncOnce).not.toHaveBeenCalled()
-    expect(core.createShare).not.toHaveBeenCalled()
+    expect(await cloud.sendCode('a@example.com')).toEqual(refused)
+    expect(await cloud.signIn('a@example.com', '123456')).toEqual(refused)
+    expect(await cloud.createVault('correct horse battery')).toEqual(refused)
+    expect(await cloud.unlockVault('correct horse battery')).toEqual(refused)
+    for (const send of [...Object.values(core), ...Object.values(auth)]) {
+      expect(send).not.toHaveBeenCalled()
+    }
+    expect(await setting('syncStatus')).toBeUndefined()
+  })
+
+  it('no longer says that it is synced once consent is gone, until it is back', async () => {
+    const hasConsent = vi.fn(async () => true)
+    cloud = createCloud(db, { ...OPTIONS, hasConsent })
+    await cloud.sync()
+    hasConsent.mockResolvedValue(false)
+    await cloud.sync()
+    expect(await setting('syncStatus')).toMatchObject({ state: 'no-consent' })
+    hasConsent.mockResolvedValue(true)
+    await cloud.sync()
+    expect(await setting('syncStatus')).toMatchObject({ state: 'synced' })
   })
 })
 
