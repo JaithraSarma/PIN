@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cpuTime } from '../../testing/cpu-time.ts'
 import { formatPrice, parseAmount } from './price.ts'
 
 describe('parseAmount', () => {
@@ -35,9 +36,10 @@ describe('parseAmount', () => {
   })
 
   it('stays fast on hostile text', () => {
-    const start = performance.now()
-    for (const text of ['1 111', '£1,111', ' ', '1']) parseAmount(text.repeat(100_000), 'GBP')
-    expect(performance.now() - start).toBeLessThan(200)
+    const time = cpuTime(() => {
+      for (const text of ['1 111', '£1,111', ' ', '1']) parseAmount(text.repeat(100_000), 'GBP')
+    })
+    expect(time).toBeLessThan(200)
   })
 })
 

@@ -1,5 +1,6 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { cpuTime } from '../../testing/cpu-time.ts'
 import { redact } from './index.ts'
 
 // Built from parts so that secret scanners do not flag this file.
@@ -176,7 +177,6 @@ it.each([
   'a.co/(',
   '+1234567890123456789012345678901234567 ',
 ])('stays fast on long runs of %j', (piece) => {
-  const start = performance.now()
-  redact(piece.repeat(200_000 / piece.length))
-  expect(performance.now() - start).toBeLessThan(2_000)
+  const text = piece.repeat(200_000 / piece.length)
+  expect(cpuTime(() => redact(text))).toBeLessThan(2_000)
 })

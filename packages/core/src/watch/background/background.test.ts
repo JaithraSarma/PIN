@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cpuTime } from '../../../testing/cpu-time.ts'
 import { deletePin, PinDb, savePin, updatePin } from '../../db.ts'
 import type { Pin, Product } from '../../types.ts'
 import { parsePage } from './fetch-page.ts'
@@ -335,12 +336,13 @@ describe('fetchPage', () => {
   })
 
   it('does not hang on a page of endless tags', () => {
-    const start = performance.now()
-    for (const markup of ['<b>', '<', '&amp;']) {
-      expect(() => parsePage(markup.repeat(1_000_000))).toThrow('too much markup')
-    }
-    parsePage('<b>'.repeat(29_000))
-    expect(performance.now() - start).toBeLessThan(3000)
+    const time = cpuTime(() => {
+      for (const markup of ['<b>', '<', '&amp;']) {
+        expect(() => parsePage(markup.repeat(1_000_000))).toThrow('too much markup')
+      }
+      parsePage('<b>'.repeat(29_000))
+    })
+    expect(time).toBeLessThan(3000)
   })
 
   it('refuses errors, other files, huge pages and other protocols', async () => {
