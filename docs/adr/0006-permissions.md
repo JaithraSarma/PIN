@@ -51,7 +51,7 @@ Two requests are not declared, because they carry nothing about the user: the do
 ## Consequences
 
 - Granting all sites also covers every watch. Chrome does not ask again.
-- Pin does not give a site's permission back when its last watch ends. "Delete everything" gives all of them back, and the browser's settings do so one by one.
+- Pin does not give a site's permission back when its last watch ends. "Delete everything" gives all of them back, together with Firefox's consent to send data. The browser's settings do so one by one.
 - Tabs that were open when capture was turned on are not seen until they reload.
 - A page pinned by hand from a private address, such as a bank, is saved but never sent to Groq.
 - Tests need site access without a prompt, so a build with `PIN_E2E=1` requires it at install. That build is never published.

@@ -1,6 +1,7 @@
 import { PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
+import { hasConsent } from '../../utils/consent'
 import type { Result } from '../../utils/messages'
 import { getSetting, setSetting } from '../../utils/settings'
 import { applyCapture, considerPage, recordVisit } from './capture'
@@ -59,7 +60,11 @@ export default defineBackground(() => {
     await applyCapture(db)
     await watches.armRequested(db)
   })
-  browser.permissions.onRemoved.addListener(() => applyCapture(db))
+  browser.permissions.onRemoved.addListener(async () => {
+    await applyCapture(db)
+    // Without consent this sends nothing, but the settings then say at once that sync has stopped.
+    if (!(await hasConsent('cloud'))) await cloud.sync(db)
+  })
   browser.notifications.onClicked.addListener(watches.openFromNotification)
 
   browser.alarms.onAlarm.addListener(async ({ name }) => {

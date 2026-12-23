@@ -3,11 +3,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { browser } from 'wxt/browser'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 import type { Handlers, UiMessages } from '../../utils/messages'
+import * as cloud from './cloud'
 import background from './index'
 
 const { listen } = vi.hoisted(() => ({ listen: vi.fn() }))
 vi.mock('./router', () => ({ listen }))
 vi.mock('./embedder', () => ({ embed: vi.fn() }))
+vi.mock('./cloud', { spy: true })
 
 const register = vi.fn()
 
@@ -39,4 +41,19 @@ it('answers with a reason when the browser does not start automatic capture', as
   })
   log.mockRestore()
   expect(await handlers['set-capture']({ on: false })).toEqual({ ok: true })
+})
+
+it('notes that sync has stopped as soon as Firefox takes back the consent', async () => {
+  const onRemoved = { addListener: vi.fn() }
+  const getAll = vi.fn(async () => ({}))
+  Object.assign(browser.permissions, { onRemoved, getAll })
+  background.main()
+  const removed = onRemoved.addListener.mock.calls[0]?.[0] as () => Promise<void>
+
+  await removed()
+  expect(cloud.sync).not.toHaveBeenCalled() // Chrome has no such consent, only access to sites.
+  vi.stubEnv('BROWSER', 'firefox')
+  await removed()
+  expect(cloud.sync).toHaveBeenCalledTimes(1)
+  vi.unstubAllEnvs()
 })

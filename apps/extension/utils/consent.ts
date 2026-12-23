@@ -22,6 +22,7 @@ type Service = keyof typeof SENT
 interface FirefoxPermissions {
   request(permissions: { data_collection: string[] }): Promise<boolean>
   getAll(): Promise<{ data_collection?: string[] }>
+  remove(permissions: { data_collection: string[] }): Promise<boolean>
 }
 const isFirefox = () => import.meta.env.BROWSER === 'firefox'
 const firefox = () => browser.permissions as unknown as FirefoxPermissions
@@ -36,4 +37,9 @@ export async function hasConsent(service: Service): Promise<boolean> {
   if (!isFirefox()) return true
   const { data_collection: granted = [] } = await firefox().getAll()
   return SENT[service].every((type) => granted.includes(type))
+}
+
+/** Firefox remembers consent after the data is gone, and would not ask again. */
+export async function withdrawConsent(): Promise<void> {
+  if (isFirefox()) await firefox().remove({ data_collection: OPTIONAL_DATA })
 }

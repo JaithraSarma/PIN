@@ -175,6 +175,16 @@ describe('deleting everything', () => {
     expect(browser.permissions.remove).toHaveBeenCalledWith({ origins: ['https://shop.example/*'] })
   })
 
+  it('takes back the consent to send data, which only Firefox knows', async () => {
+    expect(await deleteEverything(db, false)).toEqual({ ok: true })
+    expect(browser.permissions.remove).toHaveBeenCalledTimes(1)
+    await build({ ...CONFIGURED, BROWSER: 'firefox' })
+    expect(await deleteEverything(db, false)).toEqual({ ok: true })
+    expect(browser.permissions.remove).toHaveBeenCalledWith({
+      data_collection: expect.arrayContaining(['authenticationInfo', 'websiteContent']),
+    })
+  })
+
   it('changes nothing when the cloud copy cannot be deleted', async () => {
     core.deleteCloudAccount.mockRejectedValue(new Error('offline'))
     expect(await deleteEverything(db, true)).toMatchObject({ ok: false })

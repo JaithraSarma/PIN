@@ -1,5 +1,6 @@
 import { emptyDatabase, type PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
+import { withdrawConsent } from '../../utils/consent'
 import type { Result } from '../../utils/messages'
 import { applyCapture } from './capture'
 import { deleteCloudCopy } from './cloud'
@@ -16,5 +17,6 @@ export async function deleteEverything(db: PinDb, alsoCloud: boolean): Promise<R
   const required = browser.runtime.getManifest().host_permissions ?? []
   const optional = origins.filter((origin) => !required.includes(origin))
   if (optional.length > 0) await browser.permissions.remove({ origins: optional })
+  await withdrawConsent()
   return { ok: true }
 }
