@@ -87,7 +87,7 @@ describe('vault', () => {
     const released: Vault = {
       v: 1,
       salt: 'jEFNlneB6ZgtN8h8xyKSsw==',
-      wrapped_key: 'nI3dttODscUOyqoLwerVAGov4WN0La3VuaEyL5Qu9+SBtMy8lWnlsIqF6MdOYedT',
+      wrapped_key: 'nI3dttODscUOyqoLwerVAGov4WN0La3VuaEyL5Qu9+SBtMy8lWnlsIqF6MdOYedT', // gitleaks:allow
       wrap_iv: '9AAU3Ar+tEjrsUpx',
     }
     await expect(openVault(PASSPHRASE, released)).resolves.toBeDefined()
