@@ -83,7 +83,7 @@ Use the address of `/privacy` on your web app. It is written in plain words and 
 >
 > The result is in `apps/extension/.output/firefox-mv3`. `ort-wasm-simd-threaded.wasm` comes unchanged from the npm package `onnxruntime-web`.
 
-If the build has sync, also give the reviewers the three lines of `apps/extension/.env`. They are not in the archive, and without them the result differs. See also the open problem with the style sheet in [RELEASE.md](RELEASE.md#known-problems).
+If the build has sync, also give the reviewers the three lines of `apps/extension/.env`. They are not in the archive, and without them the result differs.
 
 ## Pictures
 

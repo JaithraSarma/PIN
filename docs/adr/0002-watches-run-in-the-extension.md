@@ -30,6 +30,8 @@ There are no per-shop templates. The blueprint asked for the top 50 shops. On 20
 
 These requests came from a command-line client. A browser may be treated better or worse.
 
+PIN.md 5.2 also lists watches for a new version and for an author's new post. The plan left them out, and no reason was recorded.
+
 ## Consequences
 
 - Nothing is checked while the browser is closed. Overdue checks run at the next start.

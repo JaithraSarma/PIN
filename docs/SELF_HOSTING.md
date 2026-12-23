@@ -87,12 +87,12 @@ Run `pnpm build` and [load the extension](../README.md#install-from-source) agai
 
 ## Keep the free project awake
 
-Supabase pauses a free project after a week with little activity. The workflow `.github/workflows/keep-alive.yml` sends one request twice a week. To turn it on, add the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` on GitHub (**Settings > Secrets and variables > Actions > Variables**).
+Supabase pauses a free project after a week with little activity. The workflow `.github/workflows/keep-alive.yml` sends one request twice a day. To turn it on, add the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` on GitHub (**Settings > Secrets and variables > Actions > Variables**).
 
-This may not be enough. Supabase says that a few requests **each day** are typically needed. If you get a warning email, change the `cron` line in the workflow to run daily, or open the project in the dashboard. GitHub also stops scheduled workflows in a public repository after 60 days without activity in it.
+This may not be enough. Supabase says that a few requests **each day** are typically needed. If you get a warning email, add more times to the `cron` line in the workflow, or open the project in the dashboard. GitHub also stops scheduled workflows in a public repository after 60 days without activity in it.
 
 A paused project loses nothing. You can resume it in the dashboard for up to a year. Meanwhile pins stay on each device, and sync tries again.
 
 ## Limits
 
-An account can hold 10,000 pins, 50 MB and 100 public pages. The free database holds 500 MB, so ten full accounts fill it.
+An account can hold 10,000 pins, 50 MB and 100 public pages. A deleted pin still counts towards the 10,000, because its row stays to tell other devices about the deletion. So deleting pins makes room in the 50 MB, but not in the 10,000. Only a new account does that. The free database holds 500 MB, so ten full accounts fill it.

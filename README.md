@@ -55,7 +55,7 @@ For sync and public pages you need your own Supabase project, and a place to run
 
 By default, Pin saves only what you pin.
 
-If you turn on automatic pinning, Pin looks at how you use a page: how long you read, how far you scroll, whether you come back, whether you select or copy text, and what kind of page it is. About 20 such signals are added up to one score. Above a fixed limit, the page is saved. Each saved page lists the reasons, and one click throws it away. Nothing about this leaves your device.
+If you turn on automatic pinning, Pin looks at how you use a page: how long you read, how far you scroll, whether you come back, whether you select or copy text, and what kind of page it is. About 20 such signals are added up to one score. Above a fixed limit, the page is saved. Each saved page lists the reasons, and one click throws it away. The scoring happens on your device. If you sync, the score and the reasons go to the cloud with the pin, encrypted.
 
 Pin never saves a page by itself when it recognises it as mail, banking, health, sign-in, checkout or account pages, or when the page shows a password field. It skips home pages, search results and feeds. It does not run in private windows.
 

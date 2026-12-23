@@ -57,6 +57,14 @@ were known before v3 was written, so its v3 result only shows that nothing regre
 - The price rule starts at about 50 US dollars. Other currencies are converted with a rough table;
   a missing currency is read as dollars and an unlisted one gives no price signal.
 
+### Departures from PIN.md 5.5 and 9
+
+- 5.5 asks for the summary and watch evals every night. The watch eval runs in CI on every change,
+  which is more often. The summary eval runs only by hand. Running it every night was left out, and no
+  reason was recorded.
+- 9 asks for a browser test that runs 20 captured sessions. `e2e/background.spec.ts` visits 7 pages.
+  The rest was left out, and no reason was recorded.
+
 ### Using real sessions
 
 Pin logs every visit it scores: the feature values, the score, and no URL. It adds a label when you

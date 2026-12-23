@@ -21,6 +21,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <div className="grow">{children}</div>
         <nav aria-label="About Pin" className="page axis stack pb-5 text-[13.5px]">
           <p>
+            Your pins are kept in your browser. If you sync, the cloud copy is encrypted.{' '}
             <a href="/privacy">Privacy</a>
           </p>
         </nav>

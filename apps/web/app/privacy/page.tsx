@@ -21,9 +21,9 @@ export default function Page() {
       <main className="page flex flex-col gap-7 pt-7 pb-4">
         <Part label="In short">
           <p>
-            Your pins live in your browser. Nobody else can read them, unless you make one public.
-            There is no tracking of any kind. This page covers the browser extension and this web
-            app.
+            Your pins live in your browser. Pin shows them to nobody else, unless you make one
+            public or add a Groq key. With a key, Groq receives part of the text of new pins. There
+            is no tracking of any kind. This page covers the browser extension and this web app.
           </p>
         </Part>
         <Part label="What Pin keeps">
