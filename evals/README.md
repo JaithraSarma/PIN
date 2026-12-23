@@ -21,8 +21,17 @@ well it works on real browsing.
 |---|---|---|---|---|
 | v1 | first set, 50 sessions | 0.800 | 0.632 | No, recall is under 0.65 |
 | v2 | `holdout-2.json`, 100 sessions | 0.848 (28/33) | 0.737 (28/38) | Yes, run once on 2026-12-23 |
-| v3 | `holdout-2.json`, second use | **TO BE FILLED IN** | **TO BE FILLED IN** | **TO BE FILLED IN** |
-| v3 | `holdout-3.json`, first use | **TO BE FILLED IN** | **TO BE FILLED IN** | **TO BE FILLED IN** |
+| v3 | `holdout-2.json`, second use | 0.833 (25/30) | 0.658 (25/38) | Yes |
+| v3 | `holdout-3.json`, 60 sessions, first use | 0.636 (14/22) | 0.667 (14/21) | **No, precision is under 0.75** |
+
+**v3 ships and does not meet the launch target.** Half of `holdout-3.json` is people going through
+many similar pages, where the page they want looks much like the ones they skip. v2 saved
+such pages on sight; it was not measured on this set. There is no v4 tuned on more invented sessions: that would
+fit one author's imagination. The next version should come from real sessions (below), and Pin should
+not launch publicly before the target is met on them. The author of `holdout-3.json` had read the
+`skim-` sessions in `dev.json`, though never the scorer.
+
+CI runs `pnpm eval:capture --ci`, which fails if either holdout gets worse than this table.
 
 There is a second holdout because v1 missed the target and its mistakes were then studied to make
 v2. A set that has been studied can no longer test anything, so its 50 sessions moved into

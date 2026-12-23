@@ -26,6 +26,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test:coverage
+      - run: pnpm eval:capture --ci
+      - run: pnpm eval:watch
       - run: pnpm audit --audit-level=high
 
   secrets:
