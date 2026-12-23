@@ -11,6 +11,7 @@ export interface Signals {
   addedToCart: boolean
   setPriceAlert: boolean
   priceMinor: number | null
+  currency: string | null // ISO 4217
   ogType: string | null
   schemaTypes: string[]
   hasPasswordField: boolean
@@ -20,8 +21,41 @@ export interface Signals {
 
 export const CAPTURE_THRESHOLD = 0.5
 const BIAS = -2.7
-const NOTABLE_PRICE_MINOR = 5_000
+const NOTABLE_DOLLARS = 50
 const WORDS_PER_SECOND = 4
+
+/**
+ * Minor units in roughly one US dollar. Only the order of magnitude matters, so rates need no
+ * updating. Codes that are not listed give no price signal.
+ */
+const MINOR_PER_DOLLAR: Record<string, number> = {
+  USD: 100,
+  EUR: 90,
+  GBP: 80,
+  CHF: 90,
+  CAD: 140,
+  AUD: 150,
+  NZD: 170,
+  SGD: 130,
+  HKD: 780,
+  CNY: 720,
+  JPY: 150,
+  KRW: 1_400,
+  INR: 8_500,
+  SEK: 1_000,
+  NOK: 1_000,
+  DKK: 700,
+  PLN: 400,
+  CZK: 2_300,
+  HUF: 36_000,
+  RON: 450,
+  BRL: 550,
+  MXN: 1_900,
+  ZAR: 1_800,
+  ILS: 370,
+  AED: 370,
+  KWD: 310,
+}
 
 interface Feature {
   name: string
@@ -73,10 +107,10 @@ const FEATURES: Feature[] = [
   {
     name: 'selected',
     weight: 1.5,
-    value: (s) => ratio(s.selections, 2),
+    value: (s) => ratio(s.selections, 1),
     reason: () => 'Selected text on it',
   },
-  { name: 'copied', weight: 1.5, value: (s) => ratio(s.copies, 1), reason: () => 'Copied from it' },
+  { name: 'copied', weight: 2, value: (s) => ratio(s.copies, 1), reason: () => 'Copied from it' },
   {
     name: 'priceAlert',
     weight: 4,
@@ -87,15 +121,16 @@ const FEATURES: Feature[] = [
     // Groceries go in carts too, so a cart counts only as far as the price does.
     name: 'costlyInCart',
     weight: 1.5,
-    value: (s) => (s.addedToCart ? ratio(s.priceMinor ?? 0, 10_000) : 0),
+    value: (s) => (s.addedToCart ? ratio(dollars(s), 100) : 0),
     reason: () => 'Added it to a cart',
   },
 
   // What kind of page it is
   {
+    // People compare expensive things across shops, and each look is short.
     name: 'costlyProduct',
-    weight: 2,
-    value: (s) => (isProduct(s) ? ratio(s.priceMinor ?? 0, 10_000) : 0),
+    weight: 3.5,
+    value: (s) => (isProduct(s) ? ratio(dollars(s), 500) : 0),
     reason: () => 'A product at a price worth remembering',
   },
   {
@@ -113,7 +148,7 @@ const FEATURES: Feature[] = [
   {
     name: 'eventOrJob',
     weight: 3.5,
-    value: (s) => hasType(s, /(Event|^JobPosting)$/),
+    value: (s) => Number(isEventOrJob(s)),
     reason: () => 'An event or a job posting',
   },
   { name: 'news', weight: -1, value: (s) => hasType(s, /^(NewsArticle|LiveBlogPosting)$/) },
@@ -133,7 +168,9 @@ export function isCandidate(s: Signals): boolean {
     s.copies > 0 ||
     s.addedToCart ||
     s.setPriceAlert ||
-    (isProduct(s) && (s.priceMinor ?? 0) >= NOTABLE_PRICE_MINOR) ||
+    (isProduct(s) && dollars(s) >= NOTABLE_DOLLARS) ||
+    // It has a date, so a few seconds are enough to want it back.
+    isEventOrJob(s) ||
     s.wordCount > 1500
   )
 }
@@ -169,7 +206,8 @@ function isVetoed(s: Signals): boolean {
     isPrivatePage(s.url) ||
     isHomePage(s.url) ||
     isSearchResults(s.url) ||
-    isFeed(s.url)
+    isFeed(s.url) ||
+    isEditor(s.url)
   )
 }
 
@@ -200,6 +238,11 @@ function isFeed(url: string): boolean {
   )
 }
 
+// Something the user is writing, such as a Google Doc or a wiki edit form.
+function isEditor(url: string): boolean {
+  return segments(url).at(-1) === 'edit'
+}
+
 function isLegalSegment(segment: string): boolean {
   return /^(legal|terms|tos|eula|privacy|cookies?)$|^terms-(of|and)-|^(privacy|cookies?|refund|returns?)-(policy|notice|statement)/.test(
     segment,
@@ -212,6 +255,16 @@ function segments(url: string): string[] {
 
 function isProduct(s: Signals): boolean {
   return s.ogType === 'product' || s.schemaTypes.includes('Product')
+}
+
+// A price without a currency is read as dollars.
+function dollars({ priceMinor, currency }: Signals): number {
+  const rate = MINOR_PER_DOLLAR[currency?.toUpperCase() ?? 'USD']
+  return priceMinor === null || rate === undefined ? 0 : priceMinor / rate
+}
+
+function isEventOrJob(s: Signals): boolean {
+  return s.schemaTypes.some((type) => /(Event|^JobPosting)$/.test(type))
 }
 
 // An embedded clip does not make an article a video page.

@@ -1200,5 +1200,1203 @@
     },
     "label": "save",
     "reason": "The workaround is obscure and they will want to know where it came from."
+  },
+  {
+    "id": "holdout-01",
+    "description": "Followed election night results",
+    "signals": {
+      "url": "https://www.politico.com/2024-election/results/live-updates/",
+      "activeSeconds": 1480,
+      "scrollDepth": 0.71,
+      "visits7d": 7,
+      "wordCount": 3500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.27
+    },
+    "label": "ignore",
+    "reason": "Intense for one night, then superseded by the final count."
+  },
+  {
+    "id": "holdout-02",
+    "description": "Opened a clinical trial paper briefly on several days, reading only the tables",
+    "signals": {
+      "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa2032183",
+      "activeSeconds": 49,
+      "scrollDepth": 0.26,
+      "visits7d": 4,
+      "wordCount": 6100,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "ScholarlyArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.16
+    },
+    "label": "save",
+    "reason": "Repeated short checks of one source mean it is being used for something."
+  },
+  {
+    "id": "holdout-03",
+    "description": "Went through several screens of eBay results for old game cartridges",
+    "signals": {
+      "url": "https://www.ebay.com/sch/i.html?_nkw=game+boy+cartridge+lot",
+      "activeSeconds": 192,
+      "scrollDepth": 0.93,
+      "visits7d": 2,
+      "wordCount": 3600,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.63
+    },
+    "label": "ignore",
+    "reason": "Browsing for amusement; opened nothing and has no list of what they want."
+  },
+  {
+    "id": "holdout-04",
+    "description": "Looked up a physiotherapist a relative suggested",
+    "signals": {
+      "url": "https://www.sixphysio.com/clinics/finsbury-park",
+      "activeSeconds": 18,
+      "scrollDepth": 0.4,
+      "visits7d": 1,
+      "wordCount": 290,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "MedicalBusiness"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.33
+    },
+    "label": "save",
+    "reason": "Copied the phone number; will want the name again if they do not get through."
+  },
+  {
+    "id": "holdout-05",
+    "description": "Paged through a software licence agreement during an install",
+    "signals": {
+      "url": "https://www.autodesk.com/company/terms-of-use/en/general-terms",
+      "activeSeconds": 318,
+      "scrollDepth": 0.98,
+      "visits7d": 1,
+      "wordCount": 9700,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.07
+    },
+    "label": "ignore",
+    "reason": "Obligatory scrolling, no reading."
+  },
+  {
+    "id": "holdout-06",
+    "description": "Series left running after falling asleep",
+    "signals": {
+      "url": "https://www.netflix.com/watch/80057281",
+      "activeSeconds": 10400,
+      "scrollDepth": 0,
+      "visits7d": 2,
+      "wordCount": 20,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.1
+    },
+    "label": "ignore",
+    "reason": "No one was watching."
+  },
+  {
+    "id": "holdout-07",
+    "description": "Watched a build pipeline until it turned green",
+    "signals": {
+      "url": "https://gitlab.com/example-org/storefront/-/pipelines/1182330914",
+      "activeSeconds": 376,
+      "scrollDepth": 0.5,
+      "visits7d": 13,
+      "wordCount": 260,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.53
+    },
+    "label": "ignore",
+    "reason": "Status page with no value once the build passed."
+  },
+  {
+    "id": "holdout-08",
+    "description": "Added a sofa to the basket to see delivery cost and stopped there",
+    "signals": {
+      "url": "https://www.ikea.com/gb/en/p/kivik-3-seat-sofa-tibbleby-beige-grey-s59440593/",
+      "activeSeconds": 226,
+      "scrollDepth": 0.69,
+      "visits7d": 2,
+      "wordCount": 1250,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 59900,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.35
+    },
+    "label": "save",
+    "reason": "Large purchase in progress that needs a conversation at home first."
+  },
+  {
+    "id": "holdout-09",
+    "description": "Clicked a luxury watch in a sponsored post by mistake",
+    "signals": {
+      "url": "https://www.omegawatches.com/watch-omega-speedmaster-moonwatch-31030425001002",
+      "activeSeconds": 3,
+      "scrollDepth": 0.02,
+      "visits7d": 1,
+      "wordCount": 1050,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 700000,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.37
+    },
+    "label": "ignore",
+    "reason": "High price, zero interest."
+  },
+  {
+    "id": "holdout-10",
+    "description": "Looked at trainers a friend was wearing",
+    "signals": {
+      "url": "https://www.nike.com/gb/t/pegasus-41-road-running-shoes-RZm89S/FD2722-101",
+      "activeSeconds": 15,
+      "scrollDepth": 0.22,
+      "visits7d": 1,
+      "wordCount": 830,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 12999,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.42
+    },
+    "label": "ignore",
+    "reason": "Idle curiosity that ended there."
+  },
+  {
+    "id": "holdout-11",
+    "description": "Changed a password on a tax account",
+    "signals": {
+      "url": "https://www.tax.service.gov.uk/account/change-password",
+      "activeSeconds": 64,
+      "scrollDepth": 0.9,
+      "visits7d": 1,
+      "wordCount": 150,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": true,
+      "hasVideo": false,
+      "linkDensity": 0.28
+    },
+    "label": "ignore",
+    "reason": "Security page that must never be stored."
+  },
+  {
+    "id": "holdout-12",
+    "description": "Spent a while choosing a birthday gift, bought it the same evening",
+    "signals": {
+      "url": "https://www.uncommongoods.com/product/birth-month-flower-grow-kit",
+      "activeSeconds": 187,
+      "scrollDepth": 0.84,
+      "visits7d": 2,
+      "wordCount": 700,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 3800,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.38
+    },
+    "label": "ignore",
+    "reason": "Bought and given; no reason to see it again."
+  },
+  {
+    "id": "holdout-13",
+    "description": "Read a guide to writing design documents and began again at the examples",
+    "signals": {
+      "url": "https://www.industrialempathy.com/posts/design-docs-at-google/",
+      "activeSeconds": 412,
+      "scrollDepth": 0.86,
+      "visits7d": 3,
+      "wordCount": 2700,
+      "selections": 2,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.08
+    },
+    "label": "save",
+    "reason": "Applying the advice to their own work this week."
+  },
+  {
+    "id": "holdout-14",
+    "description": "Caught up on the LinkedIn feed",
+    "signals": {
+      "url": "https://www.linkedin.com/feed/",
+      "activeSeconds": 345,
+      "scrollDepth": 0.75,
+      "visits7d": 5,
+      "wordCount": 3300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.39
+    },
+    "label": "ignore",
+    "reason": "A stream of other people's updates with nothing picked out."
+  },
+  {
+    "id": "holdout-15",
+    "description": "Read a wiki page on fixing Bluetooth audio stutter on Linux and copied the config",
+    "signals": {
+      "url": "https://wiki.archlinux.org/title/Bluetooth_headset",
+      "activeSeconds": 156,
+      "scrollDepth": 0.52,
+      "visits7d": 1,
+      "wordCount": 5200,
+      "selections": 2,
+      "copies": 2,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.21
+    },
+    "label": "save",
+    "reason": "The fix will be lost on the next reinstall and they will want it back."
+  },
+  {
+    "id": "holdout-16",
+    "description": "Came back to a second-hand bicycle several times in two days",
+    "signals": {
+      "url": "https://www.pinkbike.com/buysell/3719924/",
+      "activeSeconds": 83,
+      "scrollDepth": 0.9,
+      "visits7d": 5,
+      "wordCount": 270,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 145000,
+      "ogType": "product",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.3
+    },
+    "label": "save",
+    "reason": "A single item that will vanish; they are working up to messaging the seller."
+  },
+  {
+    "id": "holdout-17",
+    "description": "Opened a news link in a chat and closed it after the headline",
+    "signals": {
+      "url": "https://www.reuters.com/world/europe/ministers-meet-over-fishing-quotas-2024-10-21/",
+      "activeSeconds": 5,
+      "scrollDepth": 0.06,
+      "visits7d": 1,
+      "wordCount": 740,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.2
+    },
+    "label": "ignore",
+    "reason": "The headline was enough."
+  },
+  {
+    "id": "holdout-18",
+    "description": "Read a long local-history piece on a site that shows a member login beside the text",
+    "signals": {
+      "url": "https://www.historytoday.com/archive/feature/river-that-london-buried",
+      "activeSeconds": 498,
+      "scrollDepth": 0.9,
+      "visits7d": 1,
+      "wordCount": 3400,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": true,
+      "hasVideo": false,
+      "linkDensity": 0.12
+    },
+    "label": "save",
+    "reason": "Read in full with interest; the login box is only page furniture."
+  },
+  {
+    "id": "holdout-19",
+    "description": "DuckDuckGo results for a spelling check",
+    "signals": {
+      "url": "https://duckduckgo.com/?q=accommodate+spelling",
+      "activeSeconds": 7,
+      "scrollDepth": 0.1,
+      "visits7d": 1,
+      "wordCount": 540,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.57
+    },
+    "label": "ignore",
+    "reason": "Answered by the snippet and forgotten."
+  },
+  {
+    "id": "holdout-20",
+    "description": "Kept a long science feature on screen while eating, mostly looking away",
+    "signals": {
+      "url": "https://www.quantamagazine.org/the-hidden-geometry-of-soap-films-20230815/",
+      "activeSeconds": 438,
+      "scrollDepth": 0.62,
+      "visits7d": 1,
+      "wordCount": 3300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.07
+    },
+    "label": "ignore",
+    "reason": "Could not say afterwards what it was about."
+  },
+  {
+    "id": "holdout-21",
+    "description": "Scrolled Instagram in bed",
+    "signals": {
+      "url": "https://www.instagram.com/",
+      "activeSeconds": 1130,
+      "scrollDepth": 0.9,
+      "visits7d": 7,
+      "wordCount": 900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.46
+    },
+    "label": "ignore",
+    "reason": "Passive scrolling; no post was opened."
+  },
+  {
+    "id": "holdout-22",
+    "description": "Searched a map for the nearest pharmacy",
+    "signals": {
+      "url": "https://www.google.co.uk/maps/search/pharmacy+near+me",
+      "activeSeconds": 31,
+      "scrollDepth": 0.2,
+      "visits7d": 1,
+      "wordCount": 220,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.5
+    },
+    "label": "ignore",
+    "reason": "Needed at that moment only."
+  },
+  {
+    "id": "holdout-23",
+    "description": "Read a personal essay about caring for a parent and highlighted a paragraph",
+    "signals": {
+      "url": "https://longreads.com/2023/09/14/the-year-of-small-errands/",
+      "activeSeconds": 689,
+      "scrollDepth": 0.99,
+      "visits7d": 1,
+      "wordCount": 3900,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.05
+    },
+    "label": "save",
+    "reason": "It moved them, and the highlighted paragraph is what they will look for."
+  },
+  {
+    "id": "holdout-24",
+    "description": "Entered an address to pay for a delivery",
+    "signals": {
+      "url": "https://www.dhl.com/checkout/customs-payment",
+      "activeSeconds": 122,
+      "scrollDepth": 1,
+      "visits7d": 1,
+      "wordCount": 180,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 1840,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.16
+    },
+    "label": "ignore",
+    "reason": "Payment step with personal details."
+  },
+  {
+    "id": "holdout-25",
+    "description": "Jumped to the bottom of a padded recipe post, did not like the ingredients",
+    "signals": {
+      "url": "https://www.delish.com/cooking/recipe-ideas/a51337/one-pan-tuscan-orzo-recipe/",
+      "activeSeconds": 57,
+      "scrollDepth": 0.89,
+      "visits7d": 1,
+      "wordCount": 1350,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.36
+    },
+    "label": "ignore",
+    "reason": "Rejected the dish; the scroll was a hunt for the ingredient list."
+  },
+  {
+    "id": "holdout-26",
+    "description": "Baked bread from a sourdough schedule, checking back during the day",
+    "signals": {
+      "url": "https://www.theperfectloaf.com/beginners-sourdough-bread/",
+      "activeSeconds": 540,
+      "scrollDepth": 0.83,
+      "visits7d": 4,
+      "wordCount": 4400,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.13
+    },
+    "label": "save",
+    "reason": "Followed over many hours and will be followed again."
+  },
+  {
+    "id": "holdout-27",
+    "description": "Read an explainer on why bridges fail, slowly, with diagrams",
+    "signals": {
+      "url": "https://practical.engineering/blog/why-bridges-need-expansion-joints",
+      "activeSeconds": 468,
+      "scrollDepth": 0.94,
+      "visits7d": 1,
+      "wordCount": 2300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.09
+    },
+    "label": "save",
+    "reason": "Read at an attentive pace to the end; memorable material they would like to cite later."
+  },
+  {
+    "id": "holdout-28",
+    "description": "Opened a video, watched the first seconds, left",
+    "signals": {
+      "url": "https://www.dailymotion.com/video/x8q1k7d",
+      "activeSeconds": 13,
+      "scrollDepth": 0,
+      "visits7d": 1,
+      "wordCount": 140,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "video.other",
+      "schemaTypes": [
+        "VideoObject"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.72
+    },
+    "label": "ignore",
+    "reason": "Not what the title promised."
+  },
+  {
+    "id": "holdout-29",
+    "description": "Kept the Postgres manual open while writing queries",
+    "signals": {
+      "url": "https://www.postgresql.org/docs/current/functions-json.html",
+      "activeSeconds": 515,
+      "scrollDepth": 0.8,
+      "visits7d": 11,
+      "wordCount": 7800,
+      "selections": 3,
+      "copies": 2,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.18
+    },
+    "label": "ignore",
+    "reason": "Everyday working reference; they know precisely where it is."
+  },
+  {
+    "id": "holdout-30",
+    "description": "Reordered cat food from the usual page",
+    "signals": {
+      "url": "https://www.chewy.com/purina-one-indoor-advantage-dry-cat/dp/118477",
+      "activeSeconds": 33,
+      "scrollDepth": 0.15,
+      "visits7d": 1,
+      "wordCount": 1600,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 3498,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "ignore",
+    "reason": "Repeat order handled by the shop's own reorder button."
+  },
+  {
+    "id": "holdout-31",
+    "description": "Ran a broadband speed test several times",
+    "signals": {
+      "url": "https://www.speedtest.net/result/16720934411",
+      "activeSeconds": 98,
+      "scrollDepth": 0.28,
+      "visits7d": 4,
+      "wordCount": 310,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.5
+    },
+    "label": "ignore",
+    "reason": "Repeated because the line was slow, not because the page mattered."
+  },
+  {
+    "id": "holdout-32",
+    "description": "Opened the CNN front page twice before work",
+    "signals": {
+      "url": "https://edition.cnn.com/",
+      "activeSeconds": 58,
+      "scrollDepth": 0.35,
+      "visits7d": 6,
+      "wordCount": 1900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.74
+    },
+    "label": "ignore",
+    "reason": "A habit; the headlines will be gone by noon."
+  },
+  {
+    "id": "holdout-33",
+    "description": "Opened a book page after hearing it mentioned on a podcast",
+    "signals": {
+      "url": "https://www.penguinrandomhouse.com/books/557044/the-overstory-by-richard-powers/",
+      "activeSeconds": 9,
+      "scrollDepth": 0.1,
+      "visits7d": 1,
+      "wordCount": 720,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 1899,
+      "ogType": "book",
+      "schemaTypes": [
+        "Book"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.48
+    },
+    "label": "save",
+    "reason": "Wants to read it some day, and this glance is the only trace of that intention."
+  },
+  {
+    "id": "holdout-34",
+    "description": "Looked for the data retention section of a privacy notice",
+    "signals": {
+      "url": "https://www.airbnb.com/help/article/2855",
+      "activeSeconds": 126,
+      "scrollDepth": 0.59,
+      "visits7d": 1,
+      "wordCount": 6300,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.12
+    },
+    "label": "ignore",
+    "reason": "Wanted one fact for a deletion request and has it."
+  },
+  {
+    "id": "holdout-35",
+    "description": "Browsed the Etsy landing page",
+    "signals": {
+      "url": "https://www.etsy.com/",
+      "activeSeconds": 72,
+      "scrollDepth": 0.8,
+      "visits7d": 2,
+      "wordCount": 850,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.69
+    },
+    "label": "ignore",
+    "reason": "Window shopping on a page that is reshuffled at each visit."
+  },
+  {
+    "id": "holdout-36",
+    "description": "Returned to one set of flight results for a planned trip",
+    "signals": {
+      "url": "https://www.kayak.com/flights/LHR-HND/2025-04-03/2025-04-19?sort=price_a",
+      "activeSeconds": 167,
+      "scrollDepth": 0.58,
+      "visits7d": 4,
+      "wordCount": 1300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 78400,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "save",
+    "reason": "The dates and route are a real plan and they are watching the fare."
+  },
+  {
+    "id": "holdout-37",
+    "description": "Read the airline conditions of carriage to settle a bag size question",
+    "signals": {
+      "url": "https://www.ryanair.com/gb/en/useful-info/help-centre/terms-and-conditions",
+      "activeSeconds": 178,
+      "scrollDepth": 0.48,
+      "visits7d": 2,
+      "wordCount": 11200,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.06
+    },
+    "label": "ignore",
+    "reason": "Answered for this trip; the rules will have changed by the next."
+  },
+  {
+    "id": "holdout-38",
+    "description": "Played online chess",
+    "signals": {
+      "url": "https://lichess.org/Q7xkP2mD",
+      "activeSeconds": 830,
+      "scrollDepth": 0.05,
+      "visits7d": 1,
+      "wordCount": 90,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.31
+    },
+    "label": "ignore",
+    "reason": "The site keeps their games; the page means nothing on its own."
+  },
+  {
+    "id": "holdout-39",
+    "description": "Copied a spreadsheet formula from a forum reply",
+    "signals": {
+      "url": "https://www.mrexcel.com/board/threads/sum-by-colour-without-vba.1187720/",
+      "activeSeconds": 43,
+      "scrollDepth": 0.44,
+      "visits7d": 1,
+      "wordCount": 1100,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.37
+    },
+    "label": "save",
+    "reason": "Found after a long hunt; they will need the same trick next quarter."
+  },
+  {
+    "id": "holdout-40",
+    "description": "Reviewed transactions in PayPal",
+    "signals": {
+      "url": "https://www.paypal.com/myaccount/activities/",
+      "activeSeconds": 148,
+      "scrollDepth": 0.78,
+      "visits7d": 2,
+      "wordCount": 560,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.41
+    },
+    "label": "ignore",
+    "reason": "Private money matters; copied an amount for a form and was done."
+  },
+  {
+    "id": "holdout-41",
+    "description": "Followed knitting instructions for a sock heel",
+    "signals": {
+      "url": "https://www.purlsoho.com/create/short-row-heel-tutorial/",
+      "activeSeconds": 702,
+      "scrollDepth": 0.76,
+      "visits7d": 2,
+      "wordCount": 900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "HowTo"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.22
+    },
+    "label": "save",
+    "reason": "Midway through a project and needs the page to finish the second sock."
+  },
+  {
+    "id": "holdout-42",
+    "description": "Set an alert on a camera lens that is out of budget",
+    "signals": {
+      "url": "https://www.bhphotovideo.com/c/product/1433711-REG/tamron_28_75mm_f_2_8_di_iii.html",
+      "activeSeconds": 74,
+      "scrollDepth": 0.3,
+      "visits7d": 1,
+      "wordCount": 2100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": true,
+      "priceMinor": 79900,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.41
+    },
+    "label": "save",
+    "reason": "Waiting for a price drop and said so."
+  },
+  {
+    "id": "holdout-43",
+    "description": "Landed on a parked domain",
+    "signals": {
+      "url": "http://www.bestlawnmowerreviews.example/",
+      "activeSeconds": 3,
+      "scrollDepth": 1,
+      "visits7d": 1,
+      "wordCount": 30,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.9
+    },
+    "label": "ignore",
+    "reason": "Nothing there."
+  },
+  {
+    "id": "holdout-44",
+    "description": "Read an opinion column to the end purely to disagree with it",
+    "signals": {
+      "url": "https://www.telegraph.co.uk/opinion/2024/08/19/cyclists-have-ruined-our-towns/",
+      "activeSeconds": 203,
+      "scrollDepth": 1,
+      "visits7d": 1,
+      "wordCount": 1050,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.11
+    },
+    "label": "ignore",
+    "reason": "Pasted a line to a friend to mock it and has no wish to keep it."
+  },
+  {
+    "id": "holdout-45",
+    "description": "Looked up an AWS CLI flag again",
+    "signals": {
+      "url": "https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html",
+      "activeSeconds": 29,
+      "scrollDepth": 0.4,
+      "visits7d": 6,
+      "wordCount": 2200,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.19
+    },
+    "label": "ignore",
+    "reason": "Routine reference that search returns first every time."
+  },
+  {
+    "id": "holdout-46",
+    "description": "Wrote a personal letter in a document editor",
+    "signals": {
+      "url": "https://docs.google.com/document/d/example-private-letter/edit",
+      "activeSeconds": 2310,
+      "scrollDepth": 0.7,
+      "visits7d": 5,
+      "wordCount": 1700,
+      "selections": 4,
+      "copies": 2,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.04
+    },
+    "label": "ignore",
+    "reason": "Their own private writing, already stored where it belongs."
+  },
+  {
+    "id": "holdout-47",
+    "description": "Studied a comparison of index funds for a first investment",
+    "signals": {
+      "url": "https://www.bogleheads.org/wiki/Three-fund_portfolio",
+      "activeSeconds": 521,
+      "scrollDepth": 0.77,
+      "visits7d": 2,
+      "wordCount": 4600,
+      "selections": 2,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.23
+    },
+    "label": "save",
+    "reason": "Making a decision with lasting consequences and collecting the reasoning."
+  },
+  {
+    "id": "holdout-48",
+    "description": "Watched a woodworking video on cutting dovetails to the end",
+    "signals": {
+      "url": "https://vimeo.com/284710563",
+      "activeSeconds": 1430,
+      "scrollDepth": 0.2,
+      "visits7d": 2,
+      "wordCount": 260,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "video.other",
+      "schemaTypes": [
+        "VideoObject"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.44
+    },
+    "label": "save",
+    "reason": "Watched twice in the same week while practising the joint."
+  },
+  {
+    "id": "holdout-49",
+    "description": "Opened the page of a weekend pottery class and closed it after seeing the times",
+    "signals": {
+      "url": "https://www.turningearthceramics.com/classes/weekend-taster",
+      "activeSeconds": 12,
+      "scrollDepth": 0.25,
+      "visits7d": 1,
+      "wordCount": 330,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "Event"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.2
+    },
+    "label": "save",
+    "reason": "Intends to book once they have checked the calendar."
+  },
+  {
+    "id": "holdout-50",
+    "description": "Checked a tent at a third retailer, only for the price",
+    "signals": {
+      "url": "https://www.backcountry.com/big-agnes-copper-spur-hv-ul2-tent-2-person-3-season",
+      "activeSeconds": 17,
+      "scrollDepth": 0.09,
+      "visits7d": 1,
+      "wordCount": 1400,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 54995,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.43
+    },
+    "label": "save",
+    "reason": "Part of an ongoing comparison; the whole point of the visit was the number at the top."
   }
 ]

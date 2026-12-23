@@ -14,6 +14,7 @@ function page(changes: Partial<Signals> = {}): Signals {
     addedToCart: false,
     setPriceAlert: false,
     priceMinor: null,
+    currency: null,
     ogType: 'article',
     schemaTypes: [],
     hasPasswordField: false,
@@ -44,6 +45,9 @@ describe('isCandidate', () => {
     ['a cart', { addedToCart: true }],
     ['a price alert', { setPriceAlert: true }],
     ['a product at a notable price', { ogType: 'product', priceMinor: 5_000 }],
+    ['a product priced in yen', { ogType: 'product', priceMinor: 9_000, currency: 'JPY' }],
+    ['an event', { schemaTypes: ['MusicEvent'] }],
+    ['a job posting', { schemaTypes: ['JobPosting'] }],
     ['a long text', { wordCount: 1501 }],
     [
       'a video watched without scrolling',
@@ -57,6 +61,8 @@ describe('isCandidate', () => {
     ['long dwell without scroll', { activeSeconds: 300, scrollDepth: 0.6 }],
     ['deep scroll without dwell', { activeSeconds: 90, scrollDepth: 1 }],
     ['a cheap product', { ogType: 'product', priceMinor: 4_999 }],
+    ['a cheap product in yen', { ogType: 'product', priceMinor: 5_000, currency: 'JPY' }],
+    ['a price in an unlisted currency', { ogType: 'product', priceMinor: 9e6, currency: 'XYZ' }],
     ['a price on a page that is not a product', { priceMinor: 90_000 }],
   ])('rejects %s', (_, changes) => {
     expect(isCandidate(page(changes))).toBe(false)
@@ -80,6 +86,7 @@ describe('vetoes', () => {
     'https://example.com/newest',
     'https://example.com/r/woodworking/',
     'https://example.com/r/woodworking/top',
+    'https://example.com/document/d/1a2b/edit',
   ])('never saves %s', (url) => {
     const signals = page({ ...loved, url })
     expect(isCandidate(signals)).toBe(false)
@@ -151,6 +158,13 @@ describe('scoreCapture', () => {
     const cart = { ogType: 'product', addedToCart: true, activeSeconds: 120, scrollDepth: 0.7 }
     expect(scoreCapture(page({ ...cart, priceMinor: 1_200 })).pin).toBe(false)
     expect(scoreCapture(page({ ...cart, priceMinor: 20_000 })).pin).toBe(true)
+  })
+
+  it('saves a short look at an expensive product, but not at a cheaper one or a misclick', () => {
+    const look = { ogType: 'product', activeSeconds: 30, linkDensity: 0.4 }
+    expect(scoreCapture(page({ ...look, priceMinor: 60_000 })).pin).toBe(true)
+    expect(scoreCapture(page({ ...look, priceMinor: 12_000 })).pin).toBe(false)
+    expect(scoreCapture(page({ ...look, priceMinor: 60_000, activeSeconds: 4 })).pin).toBe(false)
   })
 
   it('explains itself with the strongest reasons first, at most three', () => {

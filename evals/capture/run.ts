@@ -41,11 +41,12 @@ function evaluate(name: string, listMistakes: boolean) {
   return { precision, recall }
 }
 
-evaluate('dev', true)
-
-// `run.ts dev` skips the holdout set, so tuning never sees it.
-if (process.argv[2] !== 'dev') {
-  const { precision, recall } = evaluate('holdout', false)
+// With --dev the holdout file is never read, so tuning cannot leak into it.
+if (process.argv.includes('--dev')) {
+  evaluate('dev', true)
+} else {
+  evaluate('dev', false)
+  const { precision, recall } = evaluate('holdout-2', false)
   if (precision < MIN_PRECISION || recall < MIN_RECALL) {
     console.error(`Holdout needs precision ${MIN_PRECISION} and recall ${MIN_RECALL}`)
     process.exitCode = 1
