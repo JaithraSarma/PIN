@@ -1,0 +1,1204 @@
+[
+  {
+    "id": "dev-01",
+    "description": "Hit a paywall on a finance story",
+    "signals": {
+      "url": "https://www.ft.com/content/8a1f2e90-6f0c-4c5f-9d63-2f1f5a3e7b11",
+      "activeSeconds": 8,
+      "scrollDepth": 0.3,
+      "visits7d": 1,
+      "wordCount": 160,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "ignore",
+    "reason": "Could not read it and moved on."
+  },
+  {
+    "id": "dev-02",
+    "description": "Watched a full lecture on Fourier transforms",
+    "signals": {
+      "url": "https://www.youtube.com/watch?v=spUNpyF58BY",
+      "activeSeconds": 1225,
+      "scrollDepth": 0.12,
+      "visits7d": 1,
+      "wordCount": 380,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "video.other",
+      "schemaTypes": [
+        "VideoObject"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.61
+    },
+    "label": "save",
+    "reason": "Sat through all of it and paused to take notes, although the page itself barely scrolled."
+  },
+  {
+    "id": "dev-03",
+    "description": "Returned a fourth time to a standing desk without adding it to the cart",
+    "signals": {
+      "url": "https://www.fully.com/standing-desks/jarvis/jarvis-bamboo-standing-desk.html",
+      "activeSeconds": 141,
+      "scrollDepth": 0.67,
+      "visits7d": 4,
+      "wordCount": 980,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 59900,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.27
+    },
+    "label": "save",
+    "reason": "Clearly deliberating over an expensive purchase across the week."
+  },
+  {
+    "id": "dev-04",
+    "description": "Scrolled the Reddit front page over lunch",
+    "signals": {
+      "url": "https://www.reddit.com/",
+      "activeSeconds": 780,
+      "scrollDepth": 0.85,
+      "visits7d": 7,
+      "wordCount": 5200,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.58
+    },
+    "label": "ignore",
+    "reason": "Idle scrolling through a feed that is different an hour later."
+  },
+  {
+    "id": "dev-05",
+    "description": "Read a long essay on how container shipping changed port cities, start to finish",
+    "signals": {
+      "url": "https://aeon.co/essays/how-the-shipping-container-emptied-the-old-ports",
+      "activeSeconds": 742,
+      "scrollDepth": 0.97,
+      "visits7d": 1,
+      "wordCount": 4100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.06
+    },
+    "label": "save",
+    "reason": "Gave it twelve unbroken minutes; the kind of essay people later try to find again to send to someone."
+  },
+  {
+    "id": "dev-06",
+    "description": "Opened a restaurant a friend recommended, looked at the menu briefly",
+    "signals": {
+      "url": "https://www.brawn.co/menu",
+      "activeSeconds": 21,
+      "scrollDepth": 0.6,
+      "visits7d": 1,
+      "wordCount": 240,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.12
+    },
+    "label": "save",
+    "reason": "Wants to go there; a tiny page gives little to measure but forgetting the name is the usual failure."
+  },
+  {
+    "id": "dev-07",
+    "description": "Cooked from a dal recipe with the page open on the counter",
+    "signals": {
+      "url": "https://www.seriouseats.com/dal-tadka-indian-spiced-lentils-recipe",
+      "activeSeconds": 1260,
+      "scrollDepth": 0.79,
+      "visits7d": 1,
+      "wordCount": 1850,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Recipe"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.21
+    },
+    "label": "save",
+    "reason": "Actually cooked it, so they are likely to want the same recipe next time."
+  },
+  {
+    "id": "dev-08",
+    "description": "Google results for a train strike",
+    "signals": {
+      "url": "https://www.google.com/search?q=train+strike+tomorrow",
+      "activeSeconds": 19,
+      "scrollDepth": 0.45,
+      "visits7d": 1,
+      "wordCount": 780,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.6
+    },
+    "label": "ignore",
+    "reason": "A step on the way to an answer."
+  },
+  {
+    "id": "dev-09",
+    "description": "Went through a landlord insurance policy wording because of one exclusion",
+    "signals": {
+      "url": "https://www.aviva.co.uk/legal/landlord-policy-wording/",
+      "activeSeconds": 262,
+      "scrollDepth": 0.74,
+      "visits7d": 1,
+      "wordCount": 7400,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.05
+    },
+    "label": "ignore",
+    "reason": "One-off check that is settled; the insurer sends the document anyway."
+  },
+  {
+    "id": "dev-10",
+    "description": "Converted a PDF and copied the link",
+    "signals": {
+      "url": "https://www.ilovepdf.com/pdf_to_word",
+      "activeSeconds": 71,
+      "scrollDepth": 0.33,
+      "visits7d": 2,
+      "wordCount": 680,
+      "selections": 0,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.47
+    },
+    "label": "ignore",
+    "reason": "A utility used in passing."
+  },
+  {
+    "id": "dev-11",
+    "description": "Put hiking boots in the cart, then left to think about it",
+    "signals": {
+      "url": "https://www.rei.com/product/183412/salomon-quest-4-gtx-hiking-boots-mens",
+      "activeSeconds": 173,
+      "scrollDepth": 0.74,
+      "visits7d": 1,
+      "wordCount": 1150,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 23000,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.33
+    },
+    "label": "save",
+    "reason": "Wanted them enough to add them and has not bought yet; they will want to find the exact model."
+  },
+  {
+    "id": "dev-12",
+    "description": "Read a guide to getting a residence permit in Portugal",
+    "signals": {
+      "url": "https://www.expatica.com/pt/moving/visas/portugal-residence-permit-101177/",
+      "activeSeconds": 338,
+      "scrollDepth": 0.82,
+      "visits7d": 2,
+      "wordCount": 2900,
+      "selections": 2,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.17
+    },
+    "label": "save",
+    "reason": "Planning a move and copied the document list; they will need these details again."
+  },
+  {
+    "id": "dev-13",
+    "description": "Checked account balance at the bank",
+    "signals": {
+      "url": "https://secure.chase.com/web/auth/dashboard",
+      "activeSeconds": 112,
+      "scrollDepth": 0.6,
+      "visits7d": 4,
+      "wordCount": 410,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.44
+    },
+    "label": "ignore",
+    "reason": "Private financial page; nobody wants a copy of this in a memory tool."
+  },
+  {
+    "id": "dev-14",
+    "description": "Amazon results for USB-C cables, scrolled through several rows",
+    "signals": {
+      "url": "https://www.amazon.com/s?k=usb+c+cable+2m",
+      "activeSeconds": 88,
+      "scrollDepth": 0.72,
+      "visits7d": 1,
+      "wordCount": 2300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.64
+    },
+    "label": "ignore",
+    "reason": "Looking for a commodity; no single item was chosen here."
+  },
+  {
+    "id": "dev-15",
+    "description": "Worked through a blog post explaining B-tree page splits, highlighting as they went",
+    "signals": {
+      "url": "https://use-the-index-luke.com/sql/anatomy/the-tree",
+      "activeSeconds": 395,
+      "scrollDepth": 0.91,
+      "visits7d": 2,
+      "wordCount": 1650,
+      "selections": 3,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.14
+    },
+    "label": "save",
+    "reason": "Studied it carefully and came back once; this is reference knowledge they are building up."
+  },
+  {
+    "id": "dev-16",
+    "description": "Checked the same espresso grinder at a second shop after seeing it elsewhere",
+    "signals": {
+      "url": "https://www.wholelattelove.com/products/eureka-mignon-specialita-espresso-grinder",
+      "activeSeconds": 38,
+      "scrollDepth": 0.28,
+      "visits7d": 1,
+      "wordCount": 860,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 64900,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.36
+    },
+    "label": "save",
+    "reason": "One leg of a comparison across shops; the visit is short because they already know the product and only want this price."
+  },
+  {
+    "id": "dev-17",
+    "description": "Left a long article open while on a phone call, fidgeting with the scroll wheel",
+    "signals": {
+      "url": "https://www.wired.com/story/the-race-to-map-the-ocean-floor/",
+      "activeSeconds": 615,
+      "scrollDepth": 0.64,
+      "visits7d": 1,
+      "wordCount": 4700,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.08
+    },
+    "label": "ignore",
+    "reason": "The page was active but unread; they closed it without remembering the topic."
+  },
+  {
+    "id": "dev-18",
+    "description": "Kept returning to a filtered list of two-bedroom flats in one neighbourhood",
+    "signals": {
+      "url": "https://www.rightmove.co.uk/property-to-rent/find.html?locationIdentifier=REGION%5E70438&minBedrooms=2&maxPrice=2200",
+      "activeSeconds": 208,
+      "scrollDepth": 0.9,
+      "visits7d": 6,
+      "wordCount": 1700,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.66
+    },
+    "label": "save",
+    "reason": "A results page in form, but this exact filtered search is their flat hunt and losing it would be annoying."
+  },
+  {
+    "id": "dev-19",
+    "description": "Searched a documentation site and clicked the second hit",
+    "signals": {
+      "url": "https://docs.python.org/3/search.html?q=itertools",
+      "activeSeconds": 9,
+      "scrollDepth": 0.15,
+      "visits7d": 1,
+      "wordCount": 350,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.75
+    },
+    "label": "ignore",
+    "reason": "Pure navigation."
+  },
+  {
+    "id": "dev-20",
+    "description": "Landed on a missing page in an old forum",
+    "signals": {
+      "url": "https://forums.macrumors.com/threads/battery-drain.2119480/",
+      "activeSeconds": 5,
+      "scrollDepth": 1,
+      "visits7d": 1,
+      "wordCount": 45,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.7
+    },
+    "label": "ignore",
+    "reason": "An error page; full scroll only because it fits on one screen."
+  },
+  {
+    "id": "dev-21",
+    "description": "Skimmed a machine learning paper quickly, third visit this week",
+    "signals": {
+      "url": "https://arxiv.org/abs/2106.09685",
+      "activeSeconds": 34,
+      "scrollDepth": 0.55,
+      "visits7d": 3,
+      "wordCount": 420,
+      "selections": 0,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.31
+    },
+    "label": "save",
+    "reason": "Each visit is short but they keep going back to it and copied the citation."
+  },
+  {
+    "id": "dev-22",
+    "description": "Signed in to a health portal to view test results",
+    "signals": {
+      "url": "https://mychart.clevelandclinic.org/Authentication/Login",
+      "activeSeconds": 37,
+      "scrollDepth": 0.7,
+      "visits7d": 2,
+      "wordCount": 190,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": true,
+      "hasVideo": false,
+      "linkDensity": 0.3
+    },
+    "label": "ignore",
+    "reason": "Medical login; saving it would feel like a violation."
+  },
+  {
+    "id": "dev-23",
+    "description": "Browsed the Hacker News front page",
+    "signals": {
+      "url": "https://news.ycombinator.com/",
+      "activeSeconds": 66,
+      "scrollDepth": 1,
+      "visits7d": 7,
+      "wordCount": 620,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.82
+    },
+    "label": "ignore",
+    "reason": "Used only to find links; the page itself is not worth keeping."
+  },
+  {
+    "id": "dev-24",
+    "description": "Set a price alert on a pair of noise-cancelling headphones",
+    "signals": {
+      "url": "https://www.bestbuy.com/site/sony-wh-1000xm5-wireless-headphones/6505727.p",
+      "activeSeconds": 96,
+      "scrollDepth": 0.42,
+      "visits7d": 2,
+      "wordCount": 1300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": true,
+      "priceMinor": 32999,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.38
+    },
+    "label": "save",
+    "reason": "Asked outright to be told about the price, so the product matters to them."
+  },
+  {
+    "id": "dev-25",
+    "description": "Followed a step-by-step guide to replacing a dishwasher drain pump",
+    "signals": {
+      "url": "https://www.ifixit.com/Guide/Bosch+Dishwasher+Drain+Pump+Replacement/128814",
+      "activeSeconds": 884,
+      "scrollDepth": 0.95,
+      "visits7d": 2,
+      "wordCount": 1100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "HowTo"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.24
+    },
+    "label": "save",
+    "reason": "A repair they are in the middle of and may have to repeat."
+  },
+  {
+    "id": "dev-26",
+    "description": "Scrolled the full terms of service to reach the accept button",
+    "signals": {
+      "url": "https://www.spotify.com/us/legal/end-user-agreement/",
+      "activeSeconds": 314,
+      "scrollDepth": 1,
+      "visits7d": 1,
+      "wordCount": 8900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.09
+    },
+    "label": "ignore",
+    "reason": "Long and fully scrolled only because the button required it."
+  },
+  {
+    "id": "dev-27",
+    "description": "Read part of a cookie policy to find the opt-out",
+    "signals": {
+      "url": "https://www.theguardian.com/info/cookies",
+      "activeSeconds": 101,
+      "scrollDepth": 0.68,
+      "visits7d": 1,
+      "wordCount": 3100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.18
+    },
+    "label": "ignore",
+    "reason": "Wanted the switch, not the text."
+  },
+  {
+    "id": "dev-28",
+    "description": "Lo-fi stream left playing while working",
+    "signals": {
+      "url": "https://www.youtube.com/watch?v=jfKfPfyJRdk",
+      "activeSeconds": 7200,
+      "scrollDepth": 0,
+      "visits7d": 5,
+      "wordCount": 210,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "video.other",
+      "schemaTypes": [
+        "VideoObject"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.68
+    },
+    "label": "ignore",
+    "reason": "Background sound; they were in another window the whole time."
+  },
+  {
+    "id": "dev-29",
+    "description": "Read and answered email in Gmail",
+    "signals": {
+      "url": "https://mail.google.com/mail/u/0/#inbox",
+      "activeSeconds": 1920,
+      "scrollDepth": 0.3,
+      "visits7d": 7,
+      "wordCount": 1600,
+      "selections": 2,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.35
+    },
+    "label": "ignore",
+    "reason": "Private correspondence that already has its own archive."
+  },
+  {
+    "id": "dev-30",
+    "description": "Found the answer to a stubborn Git submodule problem and copied the command",
+    "signals": {
+      "url": "https://stackoverflow.com/questions/1777854/how-can-i-specify-a-branch-tag-when-adding-a-git-submodule",
+      "activeSeconds": 52,
+      "scrollDepth": 0.31,
+      "visits7d": 1,
+      "wordCount": 2400,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "QAPage"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.29
+    },
+    "label": "save",
+    "reason": "Solved a problem that tends to come back; people often fail to find the same answer twice."
+  },
+  {
+    "id": "dev-31",
+    "description": "Filled in card details at checkout",
+    "signals": {
+      "url": "https://checkout.stripe.com/c/pay/cs_live_example",
+      "activeSeconds": 95,
+      "scrollDepth": 0.8,
+      "visits7d": 1,
+      "wordCount": 130,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 4900,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.1
+    },
+    "label": "ignore",
+    "reason": "Payment form, sensitive and useless afterwards."
+  },
+  {
+    "id": "dev-32",
+    "description": "Read a long celebrity divorce story to the end",
+    "signals": {
+      "url": "https://people.com/a-timeline-of-the-divorce-everyone-is-talking-about-8612204",
+      "activeSeconds": 244,
+      "scrollDepth": 0.96,
+      "visits7d": 1,
+      "wordCount": 2100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.19
+    },
+    "label": "ignore",
+    "reason": "Read every word out of boredom and would be mildly embarrassed to see it saved."
+  },
+  {
+    "id": "dev-33",
+    "description": "Glanced at the page for a small concert next month and noted the date",
+    "signals": {
+      "url": "https://www.songkick.com/concerts/41877203-nala-sinephro-at-village-underground",
+      "activeSeconds": 14,
+      "scrollDepth": 0.2,
+      "visits7d": 1,
+      "wordCount": 310,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "MusicEvent"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.52
+    },
+    "label": "save",
+    "reason": "A few seconds were enough to read the date, and the date is exactly what they will need later."
+  },
+  {
+    "id": "dev-34",
+    "description": "Opened an article from a link and closed it at once",
+    "signals": {
+      "url": "https://www.forbes.com/sites/technology/2024/05/02/ten-gadgets-to-watch/",
+      "activeSeconds": 4,
+      "scrollDepth": 0.03,
+      "visits7d": 1,
+      "wordCount": 1500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.22
+    },
+    "label": "ignore",
+    "reason": "Never started reading."
+  },
+  {
+    "id": "dev-35",
+    "description": "Clicked a vacuum cleaner in an advert, went straight back",
+    "signals": {
+      "url": "https://www.dyson.com/vacuum-cleaners/cordless/v15/detect-absolute",
+      "activeSeconds": 6,
+      "scrollDepth": 0.05,
+      "visits7d": 1,
+      "wordCount": 1900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 74999,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.31
+    },
+    "label": "ignore",
+    "reason": "Expensive item, but an accidental click with no interest in it."
+  },
+  {
+    "id": "dev-36",
+    "description": "Checked the BBC home page for headlines",
+    "signals": {
+      "url": "https://www.bbc.com/",
+      "activeSeconds": 47,
+      "scrollDepth": 0.5,
+      "visits7d": 7,
+      "wordCount": 1300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.71
+    },
+    "label": "ignore",
+    "reason": "A daily habit they type from memory; the page has no lasting content."
+  },
+  {
+    "id": "dev-37",
+    "description": "React hooks docs open through the working day",
+    "signals": {
+      "url": "https://react.dev/reference/react/useEffect",
+      "activeSeconds": 430,
+      "scrollDepth": 0.71,
+      "visits7d": 8,
+      "wordCount": 5600,
+      "selections": 2,
+      "copies": 2,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.2
+    },
+    "label": "ignore",
+    "reason": "A tool of the trade they have open every day, not something they discovered or would forget."
+  },
+  {
+    "id": "dev-38",
+    "description": "Read a long investigation on a news site whose header contains a sign-in form",
+    "signals": {
+      "url": "https://www.propublica.org/article/how-a-pump-supplier-hid-years-of-complaints",
+      "activeSeconds": 566,
+      "scrollDepth": 0.93,
+      "visits7d": 1,
+      "wordCount": 5300,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": true,
+      "hasVideo": false,
+      "linkDensity": 0.07
+    },
+    "label": "save",
+    "reason": "The login box has nothing to do with the article, which they read closely and quoted."
+  },
+  {
+    "id": "dev-39",
+    "description": "Left the X timeline open in a side window",
+    "signals": {
+      "url": "https://x.com/home",
+      "activeSeconds": 1540,
+      "scrollDepth": 0.4,
+      "visits7d": 7,
+      "wordCount": 2600,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.49
+    },
+    "label": "ignore",
+    "reason": "A feed; nothing on it was singled out."
+  },
+  {
+    "id": "dev-40",
+    "description": "Played the daily word puzzle",
+    "signals": {
+      "url": "https://www.nytimes.com/games/wordle/index.html",
+      "activeSeconds": 290,
+      "scrollDepth": 0.1,
+      "visits7d": 7,
+      "wordCount": 120,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.15
+    },
+    "label": "ignore",
+    "reason": "A daily game with nothing to recall."
+  },
+  {
+    "id": "dev-41",
+    "description": "Team Jira board refreshed all week",
+    "signals": {
+      "url": "https://acme-example.atlassian.net/jira/software/projects/WEB/boards/12",
+      "activeSeconds": 640,
+      "scrollDepth": 0.35,
+      "visits7d": 24,
+      "wordCount": 900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.55
+    },
+    "label": "ignore",
+    "reason": "Work software, always one bookmark away."
+  },
+  {
+    "id": "dev-42",
+    "description": "Glanced at a jacket a colleague mentioned",
+    "signals": {
+      "url": "https://www.patagonia.com/product/mens-nano-puff-jacket/84212.html",
+      "activeSeconds": 11,
+      "scrollDepth": 0.12,
+      "visits7d": 1,
+      "wordCount": 940,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 23900,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "ignore",
+    "reason": "Looked once out of politeness, not shopping for one."
+  },
+  {
+    "id": "dev-43",
+    "description": "Read a live blog of a football match",
+    "signals": {
+      "url": "https://www.espn.com/soccer/commentary/_/gameId/671218",
+      "activeSeconds": 905,
+      "scrollDepth": 0.88,
+      "visits7d": 3,
+      "wordCount": 4200,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": true,
+      "linkDensity": 0.24
+    },
+    "label": "ignore",
+    "reason": "Absorbing for ninety minutes and worthless the next day."
+  },
+  {
+    "id": "dev-44",
+    "description": "Looked quickly at a job posting between meetings",
+    "signals": {
+      "url": "https://boards.greenhouse.io/oxide/jobs/5078221",
+      "activeSeconds": 26,
+      "scrollDepth": 0.35,
+      "visits7d": 1,
+      "wordCount": 1250,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.08
+    },
+    "label": "save",
+    "reason": "Interested, with no time to read it now; they meant to come back tonight."
+  },
+  {
+    "id": "dev-45",
+    "description": "Tailwind class reference opened for the ninth time at work",
+    "signals": {
+      "url": "https://tailwindcss.com/docs/padding",
+      "activeSeconds": 22,
+      "scrollDepth": 0.25,
+      "visits7d": 9,
+      "wordCount": 1700,
+      "selections": 0,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.42
+    },
+    "label": "ignore",
+    "reason": "Routine lookup they reach in two keystrokes; saving it adds nothing."
+  },
+  {
+    "id": "dev-46",
+    "description": "Read a magazine profile of a violin maker over two sittings",
+    "signals": {
+      "url": "https://www.newyorker.com/magazine/2024/03/11/the-last-violin-maker-of-cremona",
+      "activeSeconds": 610,
+      "scrollDepth": 0.88,
+      "visits7d": 2,
+      "wordCount": 6200,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.05
+    },
+    "label": "save",
+    "reason": "Returned to finish it, which nobody does with an article they do not care about."
+  },
+  {
+    "id": "dev-47",
+    "description": "Added toothpaste and washing powder to a grocery order",
+    "signals": {
+      "url": "https://www.target.com/p/tide-original-liquid-detergent/-/A-12992697",
+      "activeSeconds": 24,
+      "scrollDepth": 0.18,
+      "visits7d": 1,
+      "wordCount": 1100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 1299,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.45
+    },
+    "label": "ignore",
+    "reason": "Weekly shopping; being in a cart does not make it worth remembering."
+  },
+  {
+    "id": "dev-48",
+    "description": "Opened a listicle, scrolled fast to the bottom, left",
+    "signals": {
+      "url": "https://www.buzzfeed.com/kitchen-gadgets-people-regret-buying",
+      "activeSeconds": 41,
+      "scrollDepth": 0.92,
+      "visits7d": 1,
+      "wordCount": 1200,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "article",
+      "schemaTypes": [
+        "Article"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.34
+    },
+    "label": "ignore",
+    "reason": "High scroll came from skipping through slides, not from interest."
+  },
+  {
+    "id": "dev-49",
+    "description": "Read reviews of a phone case, then bought it",
+    "signals": {
+      "url": "https://www.spigen.com/products/iphone-15-case-tough-armor",
+      "activeSeconds": 132,
+      "scrollDepth": 0.81,
+      "visits7d": 2,
+      "wordCount": 1500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": true,
+      "setPriceAlert": false,
+      "priceMinor": 1799,
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.3
+    },
+    "label": "ignore",
+    "reason": "Bought and finished with; the order confirmation covers anything they need."
+  },
+  {
+    "id": "dev-50",
+    "description": "Read a GitHub issue thread that explained a crash in their build, copied the workaround",
+    "signals": {
+      "url": "https://github.com/evanw/esbuild/issues/1921",
+      "activeSeconds": 118,
+      "scrollDepth": 0.63,
+      "visits7d": 1,
+      "wordCount": 1400,
+      "selections": 2,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "ogType": "object",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.26
+    },
+    "label": "save",
+    "reason": "The workaround is obscure and they will want to know where it came from."
+  }
+]
