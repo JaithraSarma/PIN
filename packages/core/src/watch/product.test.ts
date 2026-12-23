@@ -106,7 +106,9 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
   })
 
   it('reads the address where Firefox hides the iterators of its parameters', () => {
-    onTestFinished(() => vi.restoreAllMocks())
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
     for (const name of ['values', 'keys'] as const) {
       vi.spyOn(URLSearchParams.prototype, name).mockReturnValue(
         {} as URLSearchParamsIterator<string>,
