@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   type BrowserContext,
@@ -17,6 +20,8 @@ const isOnboarding = (page: Page) => page.url().endsWith('/onboarding.html')
 
 interface Fixtures {
   site: TestSite
+  /** An empty folder for a profile. Its path is short, or Chromium cannot store data on Windows. */
+  profile: string
   /** Starts Chromium with the extension. A folder that was used before is a restart. */
   launch: (profile?: string) => Promise<BrowserContext>
   context: BrowserContext
@@ -42,6 +47,12 @@ export const test = base.extend<Fixtures>({
     await site.start()
     await use(site)
     site.stop()
+  },
+  // biome-ignore lint/correctness/noEmptyPattern: as above.
+  profile: async ({}, use) => {
+    const folder = await mkdtemp(join(tmpdir(), 'pin-'))
+    await use(folder)
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   },
   launch: async ({ site }, use) => {
     const contexts: BrowserContext[] = []

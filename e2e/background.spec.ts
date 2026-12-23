@@ -101,11 +101,11 @@ test('a watch pings once, even when the worker is stopped before it can', async 
 })
 
 test('a watch that pinged stays silent, through more drops and a restart of the browser', async ({
+  profile,
   launch,
   site,
-}, testInfo) => {
+}) => {
   test.slow() // two browsers, one after the other
-  const profile = testInfo.outputPath('profile')
   const before = await launch(profile)
   const worker = await findWorker(before)
   const popupUrl = new URL('/popup.html', worker.url()).href
