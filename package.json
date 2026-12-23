@@ -23,6 +23,8 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "eval:capture": "node evals/capture/run.ts",
+    "eval:search": "node evals/search/live.ts",
+    "bench:search": "node evals/search/bench.ts",
     "eval:summary": "node evals/summary/run.ts",
     "eval:watch": "node evals/watch/run.ts"
   },

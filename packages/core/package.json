@@ -8,6 +8,7 @@
     "./types": "./src/types.ts",
     "./db": "./src/db.ts",
     "./extract": "./src/extract.ts",
+    "./search/embed": "./src/search/embed.ts",
     "./*": "./src/*/index.ts"
   },
   "dependencies": {

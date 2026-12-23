@@ -1,0 +1,19 @@
+import type { Pin } from '../types.ts'
+
+const WORDS = 220 // about 300 tokens; the model reads no more than 512
+const MAX_PASSAGES = 15
+
+/** The pin's words in reading order, with the selection first because the user chose it. */
+export function chunks(pin: Pin): string[] {
+  const body = `${pin.selection ?? ''} ${pin.text || pin.summary}`.trim()
+  const words = body.split(/\s+/, WORDS * MAX_PASSAGES)
+  const result: string[] = []
+  for (let i = 0; i < words.length; i += WORDS) result.push(words.slice(i, i + WORDS).join(' '))
+  return result
+}
+
+/** The texts to embed. `Pin.vectors` holds one vector for each, in this order. */
+export function passages(pin: Pin): string[] {
+  const [first, ...rest] = chunks(pin)
+  return [`${pin.title}\n${first}`.trim(), ...rest]
+}

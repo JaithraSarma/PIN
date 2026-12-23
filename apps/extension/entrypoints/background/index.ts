@@ -1,7 +1,8 @@
 import { PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
-import type { PinResult, PinTabMessage } from '../../utils/messages'
+import type { EmbedMessage, PinResult, PinTabMessage } from '../../utils/messages'
+import { embed } from './embedder'
 import { type PinRequest, pinTab } from './pin-tab'
 
 export default defineBackground(() => {
@@ -27,7 +28,21 @@ export default defineBackground(() => {
   })
 
   browser.runtime.onMessage.addListener(
-    (message: PinTabMessage, _sender, sendResponse: (result: PinResult) => void) => {
+    (
+      message: PinTabMessage | EmbedMessage,
+      _sender,
+      sendResponse: (result: PinResult | number[] | null) => void,
+    ) => {
+      if (message.type === 'embed') {
+        embed(message.texts, message.kind).then(
+          (vectors) => sendResponse(Array.from(vectors)),
+          (error) => {
+            console.error('Text could not be embedded', error)
+            sendResponse(null)
+          },
+        )
+        return true
+      }
       if (message.type !== 'pin-tab') return
       pinTab(db, message.tabId, { source: 'page' }).then(sendResponse)
       return true // keeps the channel open for the answer
