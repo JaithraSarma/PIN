@@ -14,7 +14,10 @@ import {
   createVault,
   deleteCloudAccount,
   deleteShare,
+  deleteShareById,
   getShare,
+  listShares,
+  ShareLimitError,
   syncOnce,
   unlockVault,
 } from './index.ts'
@@ -23,7 +26,7 @@ import { testPin, testWatch, uuid } from './testing.ts'
 const ANN = uuid(901)
 const BEN = uuid(902)
 const PASSPHRASE = 'correct horse battery'
-const SYNCED = { state: 'synced', unreadable: 0, rejected: 0 }
+const SYNCED = { state: 'synced', unreadable: 0, rejected: 0, full: false }
 
 interface Device {
   db: PinDb
@@ -167,6 +170,20 @@ describe('state', () => {
     expect(await sync(b)).toEqual(SYNCED)
   })
 
+  it('gives up on a server that keeps sending the same page', async () => {
+    const [a] = await pair()
+    await savePin(a.db, testPin())
+    await sync(a)
+    const [row] = await rows()
+    let pages = 0
+    a.server.before = ({ path }) => {
+      if (path !== 'pins') return undefined
+      if (++pages > 5) throw new Error('still pulling')
+      return Response.json(Array(100).fill(row))
+    }
+    await expect(sync(a)).rejects.toThrow('did not move forward')
+  })
+
   it('throws when the server fails', async () => {
     const [a] = await pair()
     a.server.before = () => Response.json({ message: 'down', code: 'X' }, { status: 500 })
@@ -273,6 +290,23 @@ describe('syncOnce', () => {
     expect(await a.db.outbox.toCollection().primaryKeys()).toEqual([uuid(1)])
     expect(await rows()).toHaveLength(1)
   })
+})
+
+it('says when the account is full, and sends the rest once there is room', async () => {
+  const [a] = await pair()
+  await database.exec(`
+    insert into pins select '${ANN}', gen_random_uuid(), 1, n, 'iv', repeat('x', 262144)
+      from generate_series(1, 200) n;
+    update vaults set rev = 200;
+  `)
+  // As if this device had them already, so that it does not read 200 made-up rows.
+  await a.db.settings.put({ ...connection, value: { ...(connection.value as object), rev: 200 } })
+  await savePin(a.db, testPin())
+  expect(await sync(a)).toEqual({ ...SYNCED, rejected: 1, full: true })
+  expect(await a.db.outbox.count()).toBe(1)
+  await database.exec('delete from pins where rev = 1')
+  expect(await sync(a)).toEqual(SYNCED)
+  expect(await a.db.outbox.count()).toBe(0)
 })
 
 describe('an interrupted sync', () => {
@@ -518,6 +552,24 @@ describe('conflicts', () => {
     expect(await b.db.checks.count()).toBe(0)
   })
 
+  it('keeps a page pinned again when the server brings back its deleted pin', async () => {
+    const [a, b] = await pair()
+    await savePin(a.db, testPin({ id: uuid(1), title: 'Old' }))
+    await sync(a)
+    const [old] = (await database.query('select * from pins')).rows as Record<string, unknown>[]
+    await deletePin(a.db, uuid(1))
+    await savePin(a.db, testPin({ id: uuid(2), title: 'New', pinnedAt: 2 }))
+    await sync(a)
+    await database.query(
+      'update pins set updated_at = $1, iv = $2, ciphertext = $3 where pin_id = $4',
+      [old?.updated_at, old?.iv, old?.ciphertext, uuid(1)],
+    )
+    for (const each of [b, a, b]) await sync(each)
+    for (const each of [a, b]) {
+      expect(await only(each)).toMatchObject({ id: uuid(2), title: 'New' })
+    }
+  })
+
   it('does not merge a page pinned again into its deleted pin', async () => {
     const [a, b] = await pair()
     await savePin(a.db, testPin({ id: uuid(1) }))
@@ -560,12 +612,14 @@ type Step = {
   on: 0 | 1 | 2
   do: 'save' | 'edit' | 'delete' | 'arm' | 'fire' | 'sync'
   page: number
+  at: number
 }
 const steps: fc.Arbitrary<Step[]> = fc.array(
   fc.record({
     on: fc.constantFrom(0 as const, 1 as const, 2 as const),
     do: fc.constantFrom('save', 'edit', 'delete', 'arm', 'fire', 'sync', 'sync'),
     page: fc.integer({ min: 1, max: 2 }),
+    at: fc.integer({ min: 1, max: 3 }),
   }),
   { maxLength: 25 },
 )
@@ -595,7 +649,7 @@ it('brings three devices to the same pins after any history, with requests lost 
         const pin = await each.db.pins.get({ url })
         if (step.do === 'sync') await settle(sync(each))
         else if (step.do === 'save')
-          await savePin(each.db, testPin({ id: crypto.randomUUID(), url }))
+          await savePin(each.db, testPin({ id: crypto.randomUUID(), url, pinnedAt: step.at }))
         else if (!pin) continue
         else if (step.do === 'edit')
           await updatePin(each.db, pin.id, { title: crypto.randomUUID() })
@@ -699,6 +753,51 @@ describe('shares', () => {
     expect((await only(a)).shareId).toBeNull()
     expect(await getShare(guest.supabase, id)).toBeNull()
     await deleteShare(a.supabase, a.db, uuid(1))
+  })
+
+  it('can be found and deleted after an edit elsewhere made the pin forget them', async () => {
+    const [a, b] = await pair()
+    await savePin(a.db, testPin())
+    await sync(a)
+    await sync(b)
+    const id = await createShare(a.supabase, a.db, uuid(1))
+    await sync(a)
+    await updatePin(b.db, uuid(1), { title: 'Edited later' })
+    await sync(b)
+    await sync(a)
+    expect((await only(a)).shareId).toBeNull()
+
+    expect(await listShares(b.supabase)).toEqual([
+      {
+        id,
+        title: 'Title',
+        summary: '',
+        url: 'https://example.com/1',
+        createdAt: expect.any(String),
+      },
+    ])
+    await deleteShareById(b.supabase, b.db, id)
+    expect(await listShares(b.supabase)).toEqual([])
+    expect(await getShare(a.supabase, id)).toBeNull()
+  })
+
+  it('are cleared from the pin when deleted by id', async () => {
+    const a = await device()
+    await savePin(a.db, testPin())
+    await deleteShareById(a.supabase, a.db, await createShare(a.supabase, a.db, uuid(1)))
+    expect((await only(a)).shareId).toBeNull()
+  })
+
+  it('stop at the limit with an error of their own', async () => {
+    const a = await device()
+    await savePin(a.db, testPin())
+    await database.query(
+      `insert into shares (user_id, title, summary, url)
+        select $1, '', '', 'https://a.com' from generate_series(1, 100)`,
+      [ANN],
+    )
+    await expect(createShare(a.supabase, a.db, uuid(1))).rejects.toBeInstanceOf(ShareLimitError)
+    expect((await only(a)).shareId).toBeNull()
   })
 
   it('stay deletable when the answer to creating one was lost', async () => {

@@ -46,8 +46,8 @@ export function extractPage(doc: Document, url: string): PageExtract {
 
   return {
     url,
-    title: collapse(article?.title || doc.title) || new URL(url).hostname,
-    description: meta(doc, 'description', 'og:description'),
+    title: collapse(article?.title || doc.title).slice(0, 300) || new URL(url).hostname,
+    description: meta(doc, 'description', 'og:description').slice(0, 1_000),
     siteName: meta(doc, 'og:site_name') || null,
     text: text.slice(0, MAX_TEXT_CHARS),
     wordCount: text.split(/\s+/).filter(Boolean).length,

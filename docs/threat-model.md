@@ -16,7 +16,7 @@ It does not see titles, text, addresses, watches or your passphrase.
 
 ## What a hostile server could still do
 
-- Hold back pins, delete them, or give a device an older copy. Pin does not detect this. The pins on your devices are not affected by missing rows.
+- Hold back pins, delete its copies, or send an older copy. Pin does not detect this. A new device may then show an old version, or a pin you had deleted. Missing or old copies do not remove or replace newer pins on your devices.
 - It cannot read a pin, change one, or forge a deletion. Altered rows fail to decrypt, and Pin reports how many.
 
 ## If you lose your passphrase
@@ -25,7 +25,9 @@ The cloud copy is lost. Nobody can reset it. Pins on your devices stay, and you 
 
 ## Shared pins are public
 
-Sharing publishes the title, the summary and the address of a pin, unencrypted. Anyone with the link can read it, and so can the server. Parts of the address that look like secrets are removed, but this is a guess, so check the page before you send it. Deleting the share removes it from the server, not from people who already saw it.
+Sharing publishes the title, the summary and the address of a pin, unencrypted. Anyone with the link can read it, and so can the server. Parameters in the address that look like secrets are removed, but this is a guess. A secret in the path, as in `/reset/8f14e45f`, stays. Check the page before you send it.
+
+Deleting the share takes the page down. It does not reach people who already saw it. When you delete a shared pin in the extension, its page is taken down too, as soon as you are online and signed in. Until then it stays public.
 
 ## What Pin does not protect against
 

@@ -12,67 +12,173 @@ const PRIVATE_SUFFIXES = new Set([
   'test',
 ])
 
-const AUTH = [
+// Names are compared without separators, so my-account, my_account and myAccount are one name.
+
+/** Private wherever they are in a path. Hardly any article has these as a whole segment. */
+const PRIVATE = [
   '2fa',
-  'auth',
-  'login',
-  'log-in',
-  'logon',
-  'logout',
-  'mfa',
-  'oauth',
-  'oauth2',
-  'saml',
-  'signin',
-  'sign-in',
-  'sign_in',
-  'signup',
-  'sign-up',
-  'sign_up',
-  'sso',
-]
-const PRIVATE_AREAS = [
-  ...AUTH,
-  'account',
-  'accounts',
   'admin',
-  'banking',
+  'administrator',
+  'authenticate',
+  'authentication',
+  'authorize',
   'billing',
+  'billinginfo',
+  'cart',
+  'changepassword',
   'checkout',
+  'checkoutnow',
+  'checkouts',
+  'confirmemail',
+  'cpanel',
+  'createaccount',
   'dashboard',
   'ebanking',
+  'emailpreferences',
+  'emailverify',
+  'forgotpassword',
+  'forgottenpassword',
   'inbox',
-  'internet-banking',
-  'mail',
-  'my-account',
+  'internetbanking',
+  'invoices',
+  'login',
+  'loginactions',
+  'logoff',
+  'logon',
+  'logout',
+  'lostpassword',
+  'magiclink',
+  'medicalrecords',
+  'mfa',
   'myaccount',
   'mychart',
+  'myorders',
   'netbanking',
-  'online-banking',
+  'newpassword',
+  'oauth',
+  'oauth2',
+  'onepagecheckout',
+  'onestepcheckout',
   'onlinebanking',
-  'patient-portal',
+  'openidconnect',
+  'orderconfirmation',
+  'orderdetails',
+  'orderhistory',
+  'orderreceived',
+  'orderstatus',
+  'ordertracking',
+  'passwordchange',
+  'passwordforgot',
+  'passwordrecovery',
+  'passwordreset',
   'patientportal',
-  'payment',
-  'payments',
-  'wallet',
+  'paymentinfo',
+  'paymentmethods',
+  'phpmyadmin',
+  'placeorder',
+  'preferences',
+  'recoverpassword',
+  'resetpassword',
+  'saml',
+  'saml2',
+  'securecheckout',
+  'settings',
+  'shoppingbag',
+  'shoppingcart',
+  'signin',
+  'signout',
+  'signup',
+  'sso',
+  'trackorder',
+  'twofactor',
+  'twofactorauth',
+  'twofactorchallenge',
+  'twostepverification',
+  'ucp',
+  'unsubscribe',
+  'usercp',
+  'userlogin',
+  'userpreferences',
+  'userprofile',
+  'verifyemail',
+  'viewcart',
   'webmail',
+  'wpadmin',
+  'wplogin',
+  'youraccount',
+  'yourorders',
+  'yourpayments',
 ]
 
+/** Private only at the start of a path. Further in, they are as likely the subject of an article. */
+const PRIVATE_FIRST = new Set([
+  'account',
+  'accounts',
+  'activate',
+  'auth',
+  'bag',
+  'banking',
+  'basket',
+  'checkpoint',
+  'confirm',
+  'direct',
+  'emailverification',
+  'identity',
+  'invitation',
+  'invitations',
+  'invite',
+  'invoice',
+  'mail',
+  'messages',
+  'messaging',
+  'my',
+  'order',
+  'orders',
+  'owa',
+  'password',
+  'payment',
+  'payments',
+  'profile',
+  'recover',
+  'recovery',
+  'register',
+  'registration',
+  'session',
+  'sessions',
+  'verify',
+  'wallet',
+])
+
+/** Come before the part that matters: /en/order, /shop/account, /users/password, /12345678/orders */
+const PREFIX =
+  /^(?:[a-z]{2}(?:[-_][a-z]{2,4})?|index\.php|api|app|com_users|customer|email|gp|member|members|portal|sales|secure|shop|store|user|users|\d{5,})$/
+
+const PRIVATE_ANYWHERE = new Set(PRIVATE)
 const PRIVATE_LABELS = new Set([
-  ...PRIVATE_AREAS,
+  ...PRIVATE,
+  'account',
+  'accounts',
+  'auth',
   'bank',
-  'cpanel',
+  'banking',
   'email',
   'identity',
   'idp',
   'intranet',
+  'mail',
+  'orders',
   'owa',
   'patient',
   'patients',
   'pay',
+  'payment',
+  'payments',
   'portal',
+  'register',
   'secure',
+  'session',
   'vpn',
+  'wallet',
   // Mail
   'fastmail',
   'gmail',
@@ -92,7 +198,7 @@ const PRIVATE_LABELS = new Set([
   'citibank',
   'coinbase',
   'commbank',
-  'deutsche-bank',
+  'deutschebank',
   'fidelity',
   'hdfcbank',
   'hsbc',
@@ -119,23 +225,19 @@ const PRIVATE_LABELS = new Set([
   'myhealthrecord',
 ])
 
-const PRIVATE_SEGMENTS = new Set([
-  ...PRIVATE_AREAS,
-  'administrator',
-  'basket',
-  'cart',
-  'forgot-password',
-  'invoice',
-  'invoices',
-  'messages',
-  'order',
-  'orders',
-  'password',
-  'reset-password',
-  'settings',
-  'wp-admin',
-  'wp-login',
-])
+// Shop and forum software that serves every page from one file names the page in here.
+const ROUTE_PARAMS = [
+  'route',
+  'r',
+  'controller',
+  'view',
+  'action',
+  'act',
+  'do',
+  'mode',
+  'page',
+  'title',
+]
 
 function isPrivateHost(hostname: string): boolean {
   // Global IPv6 addresses start with 2 or 3. The rest are loopback, link-local or site-local.
@@ -150,19 +252,36 @@ function isPrivateHost(hostname: string): boolean {
   return (
     labels.length === 0 ||
     PRIVATE_SUFFIXES.has(suffix) ||
-    labels.some((label) => PRIVATE_LABELS.has(label)) ||
+    labels.some((label) => PRIVATE_LABELS.has(squash(label))) ||
     hostname.endsWith('.home.arpa')
   )
+}
+
+function squash(name: string): string {
+  return name.replace(/[-_]/g, '')
+}
+
+function isPrivateRoute(route: string): boolean {
+  // One escape at a time: decodeURIComponent refuses the whole path if any of it is malformed.
+  const segments = route
+    .replace(/%([2-7][\da-f])/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
+    .toLowerCase()
+    .split(/[/!?;:]/)
+    .filter(Boolean)
+  const names = segments.map((segment) => squash(segment.replace(/\.[a-z]{2,6}$/, '')))
+  const first = segments.findIndex((segment) => !PREFIX.test(segment))
+  return names.some((name) => PRIVATE_ANYWHERE.has(name)) || PRIVATE_FIRST.has(names[first] ?? '')
 }
 
 /** Pages that automatic capture must never read. Anything that is not a web page counts as private. */
 export function isPrivatePage(raw: string): boolean {
   const url = URL.parse(raw)
   if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) return true
-  if (isPrivateHost(url.hostname)) return true
-  const route = /^#[/!]/.test(url.hash) ? url.hash.slice(1) : ''
-  return `${url.pathname}/${route}`
-    .toLowerCase()
-    .split(/[/!?;]/)
-    .some((segment) => PRIVATE_SEGMENTS.has(segment.replace(/\.[a-z]{2,5}$/, '')))
+  if (isPrivateHost(url.hostname) || isPrivateRoute(url.pathname)) return true
+  if (/^#[/!]/.test(url.hash) && isPrivateRoute(url.hash.slice(1))) return true
+  return ROUTE_PARAMS.some((name) => {
+    const value = url.searchParams.get(name)
+    // A title such as "Order" is an article. The other names always point at a page of the site.
+    return value && isPrivateRoute(name === 'title' ? `title/${value}` : value)
+  })
 }

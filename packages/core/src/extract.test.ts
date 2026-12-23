@@ -71,6 +71,14 @@ describe('extractPage', () => {
     expect(page.wordCount).toBe(400 * sentence.split(' ').length)
   })
 
+  it('caps the title and description, which a page can make any length', () => {
+    const long = 'word '.repeat(1_000)
+    const head = `<title>${long}</title><meta name="description" content="${long}">`
+    const page = extractPage(dom('', head), url)
+    expect(page.title.length).toBeLessThanOrEqual(300)
+    expect(page.description).toHaveLength(1_000)
+  })
+
   it('uses the hostname when the page has no title', () => {
     expect(extractPage(dom(''), url)).toMatchObject({
       title: 'example.com',

@@ -69,6 +69,7 @@ const versions = fc
     title: fc.constantFrom('a', 'b', 'c'),
     updatedAt: fc.integer({ min: 1, max: 4 }),
     watch: watches,
+    shareId: fc.constantFrom(null, 's1', 's2'),
   })
   .map(testPin)
 const content = ({ updatedAt: _, ...rest }: Pin) => rest
@@ -94,7 +95,31 @@ describe('merging in any order', () => {
 })
 
 describe('collapsePins', () => {
-  it('keeps the smaller id, whichever side it is on', () => {
+  it('ends with the same pin in whatever order three are merged', async () => {
+    const made = fc.integer({ min: 1, max: 3 })
+    await fc.assert(
+      fc.property(fc.tuple(made, made, made), ([x, y, z]) => {
+        const [a, b, c] = [x, y, z].map((pinnedAt, n) => testPin({ id: uuid(n), pinnedAt })) as [
+          Pin,
+          Pin,
+          Pin,
+        ]
+        const left = collapsePins(collapsePins(a, b).keep, c).keep
+        const right = collapsePins(a, collapsePins(b, c).keep).keep
+        expect(left).toEqual(right)
+        expect(left.pinnedAt).toBe(Math.max(x, y, z))
+      }),
+    )
+  })
+
+  it('keeps the pin made later, whichever side it is on and however often the other was edited', () => {
+    const a = testPin({ id: uuid(1), title: 'A', updatedAt: 99 })
+    const b = testPin({ id: uuid(2), title: 'B', pinnedAt: 2 })
+    expect(collapsePins(a, b)).toEqual({ keep: b, drop: a })
+    expect(collapsePins(b, a).keep).toBe(b)
+  })
+
+  it('keeps the smaller id of two pins made at the same time', () => {
     const a = testPin({ id: uuid(1), title: 'A' })
     const b = testPin({ id: uuid(2), title: 'B', updatedAt: 99 })
     expect(collapsePins(a, b)).toEqual({ keep: a, drop: b })

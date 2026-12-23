@@ -25,11 +25,11 @@ const row = (pin_id: string, updated_at: number, ciphertext = 'data') => ({
   ciphertext,
 })
 
-async function push(user: string | null, ...rows: unknown[]): Promise<string[]> {
-  const [result] = await as<{ rejected: string[] }>(user, 'select push_pins($1) as rejected', [
-    JSON.stringify(rows),
-  ])
-  return result?.rejected ?? []
+const STORED = { rejected: [], full: false }
+
+async function push(user: string | null, ...rows: unknown[]): Promise<unknown> {
+  const [row] = await as(user, 'select push_pins($1) as result', [JSON.stringify(rows)])
+  return row?.result
 }
 
 const pins = (user: string) =>
@@ -121,7 +121,7 @@ describe('push_pins', () => {
 
   it('ignores stale and repeated rows', async () => {
     await push(ANN, row(PIN, 5, 'new'))
-    expect(await push(ANN, row(PIN, 5, 'repeat'), row(PIN, 4, 'stale'))).toEqual([])
+    expect(await push(ANN, row(PIN, 5, 'repeat'), row(PIN, 4, 'stale'))).toEqual(STORED)
     expect(await pins(ANN)).toEqual([{ pin_id: PIN, updated_at: 5, rev: 1, ciphertext: 'new' }])
   })
 
@@ -133,7 +133,10 @@ describe('push_pins', () => {
   it('rejects an oversized row but stores the rest', async () => {
     await push(ANN, row(PIN, 1, 'before'))
     const tooLarge = 'x'.repeat(262_145)
-    expect(await push(ANN, row(PIN, 2, tooLarge), row(OTHER, 1))).toEqual([PIN])
+    expect(await push(ANN, row(PIN, 2, tooLarge), row(OTHER, 1))).toEqual({
+      rejected: [PIN],
+      full: false,
+    })
     expect(await pins(ANN)).toMatchObject([
       { pin_id: PIN, ciphertext: 'before' },
       { pin_id: OTHER, ciphertext: 'data' },
@@ -147,9 +150,33 @@ describe('push_pins', () => {
         from generate_series(2, 10000) n;
       update vaults set rev = 10000 where user_id = '${ANN}';
     `)
-    expect(await push(ANN, row(OTHER, 1), row(PIN, 2))).toEqual([OTHER])
+    expect(await push(ANN, row(OTHER, 1), row(PIN, 2))).toEqual({
+      rejected: [OTHER],
+      full: true,
+    })
     expect(await as(ANN, 'select rev from pins where pin_id = $1', [PIN])).toEqual([{ rev: 10001 }])
-    expect(await push(BEN, row(OTHER, 1))).toEqual([])
+    expect(await push(BEN, row(OTHER, 1))).toEqual(STORED)
+  })
+
+  it('counts bytes, not characters', async () => {
+    expect(await push(ANN, row(PIN, 1, '\u00e9'.repeat(200_000)))).toMatchObject({
+      rejected: [PIN],
+    })
+  })
+
+  it('stops at 50 MB but still takes rows that need no more room', async () => {
+    const large = 'x'.repeat(262_144)
+    await push(ANN, row(PIN, 1, large))
+    await database.exec(`
+      insert into pins select '${ANN}', gen_random_uuid(), 1, n, 'iv', repeat('x', 262144)
+        from generate_series(2, 200) n;
+      update vaults set rev = 200 where user_id = '${ANN}';
+    `)
+    expect(await push(ANN, row(OTHER, 1))).toEqual({ rejected: [OTHER], full: true })
+    expect(await push(ANN, row(PIN, 2, large))).toEqual(STORED)
+    // A deletion frees the room that the next row in the same push needs.
+    expect(await push(ANN, row(PIN, 3), row(OTHER, 1))).toEqual(STORED)
+    expect(await push(BEN, row(PIN, 1, large))).toEqual(STORED)
   })
 
   it('refuses malformed input, too many rows, no vault and no user', async () => {
@@ -207,6 +234,18 @@ describe('shares', () => {
     expect(await as(null, 'select * from get_share($1)', [SHARE])).toHaveLength(1)
     await as(ANN, 'delete from shares where id = $1', [SHARE])
     expect(await as(null, 'select * from get_share($1)', [SHARE])).toEqual([])
+  })
+
+  it('stop at 100 for one user, also when sent together', async () => {
+    const many = (n: number) =>
+      `insert into shares (title, summary, url)
+        select '', '', 'https://a.com' from generate_series(1, ${n})`
+    await expect(as(ANN, many(101))).rejects.toMatchObject({ code: 'PIN01' })
+    await as(ANN, many(100))
+    await expect(share(ANN)).rejects.toMatchObject({ code: 'PIN01' })
+    await share(BEN)
+    await as(ANN, 'delete from shares where id = (select id from shares limit 1)')
+    await as(ANN, many(1))
   })
 
   it('needs a signed-in user, their own name and a web address', async () => {

@@ -1,11 +1,17 @@
 const PEM = /-----BEGIN [A-Z\d ]{1,40}-----[\s\S]*?(?:-----END [A-Z\d ]{1,40}-----|$)/g
 
 const URL_WITH_SCHEME = /([a-z][a-z\d+.-]{0,20}:\/\/)([^\s<>"`]+)/gi
+// Matches URLs without a query too. Stepping over them keeps the time linear.
 const URL_WITHOUT_SCHEME =
-  /(?<![\w.@/-])((?:[a-z\d-]{1,63}\.){1,8}[a-z]{2,24}(?::\d{1,5})?)(\/[^\s<>"`?#]*)?[?#][^\s<>"`]+/gi
+  /(?<![\w.@/-])((?:[a-z\d-]{1,63}\.){1,8}[a-z]{2,24}(?::\d{1,5})?(?:\/[^\s<>"`?#]*)?)(?:[?#][^\s<>"`]+)?/gi
+
+// A password may hold # or ?, so the login goes before the query does. "host:8080" is not a login.
+const LOGIN = /^(?:[^/?#@:]*:(?!\d{1,5}(?:[/?#]|$))|[^/?#@:.]+:(?=\d)|[^/?#:]*(?=@))\S*@/
+
+// Without a dot it is not a JWT, but matching it anyway keeps the time linear.
+const JWT = /\beyJ[\w-]{5,}(\.[\w-]+(?:\.[\w-]*)*)?/g
 
 const TOKENS = [
-  /\beyJ[\w-]{5,}\.[\w-]+(?:\.[\w-]*)*/g, // JWT
   /\b(?:sk|pk|rk|gsk|hf|npm|whsec|sbp|sb_secret|dop_v1|shp(?:at|ca|pa|ss)|gh[opusr]|github_pat)_\w{16,}/g,
   /\b(?:sk|glpat|pypi|key|xox[a-z]|xapp)-[\w-]{16,}/g,
   /\b(?:AKIA|ASIA)[A-Z\d]{16}\b/g, // AWS
@@ -18,11 +24,45 @@ const TOKENS = [
   /(?<=\bBearer\s{1,4})[\w.+/=~-]{16,}/gi,
 ]
 
-// The value is a quoted string or one word. A phrase runs to the end of its line.
-const PAIR =
-  /\b([\w-]{0,40}(?:password|passwd|passcode|pwd|secret|token|credentials?|authorization|jwt|otp|(?:api|access|private|secret|encryption)[_ -]?key|session(?:[_ -]?id|(?=["']?\s?=))|sessid|(?:security|verification|access|one[_ -]time|login|confirmation|reset|backup|recovery)[_ -]code)s?\d{0,3}(?:[_-][\w-]{0,20})?["']?)(\s{0,4}[:=]\s{0,4}|\s{1,4}is:?\s{1,4}(?=\S{0,40}\d))((?:(?:Bearer|Basic|Token)\s{1,4})?(?:"[^"\n]*"|'[^'\n]*'|[^\s"'][^\s,;]*))/gi
-const PHRASE =
-  /\b((?:pass|seed|recovery|secret|mnemonic)[_ -]?phrase["']?\s{0,4}[:=]\s{0,4})[^\n]+/gi
+const SECRET_NAME = [
+  'password|passwd|passcode|pwd|secret|token|credentials?|authorization|jwt|otp|sessid',
+  '(?:api|access|private|secret|encryption)[_ -]?key',
+  'session(?:[_ -]?id|(?=["\']?\\s?=))',
+  '(?:security|verification|access|one[_ -]time|login|confirmation|reset|backup|recovery)[_ -]code',
+].join('|')
+const ASSIGN = '\\s{0,4}(?:<-|->|→|=>|[?+:!|]{0,2}={1,3}|[:：]{1,2})\\s{0,4}'
+const QUOTE = '(?=["\'`“])'
+const SEPARATOR = [
+  ASSIGN,
+  '\\s{1,4}is:?\\s{1,4}(?=\\S{0,40}\\d)',
+  '>(?=[^\\s<>])', // <password>x
+  `\\s{0,4}[(,]\\s{0,4}${QUOTE}`, // setPassword("x")
+  `\\s{1,4}[\\w.*[\\]]{1,20}\\s{0,4}:?=\\s{0,4}${QUOTE}`, // password string = "x"
+  '(?<=\\s--[\\w-]{1,60})\\s{1,4}(?=[^\\s-])', // --password x
+].join('|')
+// Goes with the value: in "password: abc=" the part before = is no type.
+const TYPE =
+  "(?:&'\\w{1,20}\\s)?[\\w.&?<>[\\]]{1,40}(?:\\s?\\|\\s?[\\w.]{1,20}){0,3}\\s{0,4}=\\s{0,4}"
+const VALUE = [
+  '"{3}[\\s\\S]*?(?:"{3}|$)',
+  "'{3}[\\s\\S]*?(?:'{3}|$)",
+  '\\\\"[^"\\n]*"',
+  '"(?:\\\\.|[^"\\\\\\n])*"',
+  "'(?:\\\\.|[^'\\\\\\n])*'",
+  '`[^`\\n]*`',
+  '“[^“”\\n]*”',
+  '\\S+',
+].join('|')
+const PAIR = new RegExp(
+  `\\b([\\w-]{0,40}(?:${SECRET_NAME})s?\\d{0,3}(?:[_-][\\w-]{0,20})?\\\\{0,2}["'\`]?(?:${SEPARATOR}))` +
+    `(?:(?:Bearer|Basic|Token)\\s{1,4})?(?:${TYPE})?(${VALUE})`,
+  'gi',
+)
+// Several words, so everything to the end of the line.
+const PHRASE = new RegExp(
+  `\\b((?:pass|seed|recovery|secret|mnemonic)[_ -]?phrase["']?${ASSIGN})[^\\n]+`,
+  'gi',
+)
 
 // The top-level domain has to be letters: react@19.3.1 is a package version.
 const EMAIL =
@@ -40,9 +80,10 @@ const CARDS = [
   (rest) => new RegExp(`(?<!\\d|\\d[.,])(?:2[2-7]|3[04-9]|4\\d|5[0-8]|6\\d)${rest}(?!\\d)`, 'g'),
 )
 
+// The lookahead leaves out "+12.5 2024-2025".
+const INTERNATIONAL_PHONE =
+  /(?<![\w+])(?:\+|00(?=[1-9]))(?!\d+[.,]\d{1,2}(?![.\d]))\d{1,15}(?:(?:[ .\u00a0/-]?\(\d{1,5}\)[ .\u00a0/-]?|[ .\u00a0/-])\d{1,15}){0,6}(?!\d)/g
 const PHONES = [
-  // International. The first lookahead leaves out "+12.5 2024-2025".
-  /(?<![\w+])(?:\+|00(?=[1-9]))(?!\d+[.,]\d{1,2}(?![.\d]))\d{1,3}(?:[ .\u00a0/-]?\(?\d{1,5}\)?){2,6}(?!\d)/g,
   // North America: 3-3-4
   /(?<![\w.,$€£¥₹-])(?:1[ .\u00a0-])?(?:\([2-9]\d{2}\)[ .\u00a0-]?|[2-9]\d{2}[ .\u00a0-])\d{3}[ .\u00a0-]\d{4}(?![.-]?\d)/g,
   // National numbers with a leading zero
@@ -87,6 +128,13 @@ function ibanLength(candidate: string): number {
   return 0
 }
 
+/** Length of the phone number at the start of the text, which may run into the next number. */
+function phoneLength(candidate: string): number {
+  let phone = candidate
+  while (digits(phone).length > 15) phone = phone.replace(/\D+\d+$/, '')
+  return digits(phone).length >= 8 ? phone.length : 0
+}
+
 /** Like replace, but a rejected match is retried from its next character, not skipped over. */
 function replaceMeasured(
   text: string,
@@ -114,21 +162,23 @@ export function redact(text: string): string {
     .replace(PEM, '[secret]')
     .replace(
       URL_WITH_SCHEME,
-      (_, scheme: string, rest: string) =>
-        scheme + rest.replace(/[?#].*/, '').replace(/^[^/]*@/, ''),
+      (_, scheme: string, rest: string) => scheme + rest.replace(LOGIN, '').replace(/[?#].*/, ''),
     )
-    .replace(URL_WITHOUT_SCHEME, (_, host: string, path = '') => host + path)
+    .replace(URL_WITHOUT_SCHEME, '$1')
+    .replace(JWT, (match, rest?: string) => (rest ? '[secret]' : match))
   for (const token of TOKENS) safe = safe.replace(token, '[secret]')
-  safe = safe.replace(PHRASE, '$1[secret]').replace(PAIR, '$1$2[secret]').replace(EMAIL, '[email]')
+  safe = safe
+    .replace(PHRASE, '$1[secret]')
+    .replace(PAIR, (_, name: string, value: string) => {
+      // The comma after a value belongs to the sentence.
+      return `${name}[secret]${/(?<![,;])[,;]+$/.exec(value)?.[0] ?? ''}`
+    })
+    .replace(EMAIL, '[email]')
   safe = replaceMeasured(safe, IBAN, ibanLength, '[iban]')
   for (const card of CARDS) {
     safe = replaceMeasured(safe, card, (match) => (passesLuhn(match) ? match.length : 0), '[card]')
   }
-  for (const phone of PHONES) {
-    safe = safe.replace(phone, (match) => {
-      const count = digits(match).length
-      return count >= 8 && count <= 15 ? '[phone]' : match
-    })
-  }
+  safe = replaceMeasured(safe, INTERNATIONAL_PHONE, phoneLength, '[phone]')
+  for (const phone of PHONES) safe = safe.replace(phone, '[phone]')
   return safe.replace(LABELLED_PHONE, '$1[phone]')
 }

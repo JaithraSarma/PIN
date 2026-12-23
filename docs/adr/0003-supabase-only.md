@@ -12,7 +12,7 @@ There is no application server. The extension and the PWA call Supabase Auth and
 
 - Row level security on every table. A user reads only their own rows.
 - Pins are written only through `push_pins`. It gives each row a `rev` under a lock on the vault row, so revs become visible in order and a reader cannot skip one. It ignores rows that are not newer, so a push can be repeated.
-- A row may hold 256 KB of ciphertext and an account 10,000 pins, deleted ones included. `push_pins` stores what fits and returns the ids it refused. One bad row cannot block the others.
+- A row may hold 256 KB of ciphertext, and an account 10,000 pins (deleted ones included), 50 MB and 100 shares. `push_pins` stores what fits, and returns the ids it refused and whether the account is full. One bad row cannot block the others. The limits are counted under a lock, so parallel requests cannot pass them.
 - A vault can be created but not changed or deleted by the client. Replacing its wrapped key would destroy the cloud copy.
 - Shares are read through `get_share(id)`. Without the random id there is nothing to list.
 
@@ -20,6 +20,6 @@ Sign-in is by a six-digit code sent by email. A link would open in a browser tab
 
 ## Consequences
 
-- A mistake in a policy is a leak, so the migration is tested in PGlite with two users and an anonymous caller. PGlite has one connection, so the lock itself is not tested.
+- A mistake in a policy is a leak, so the migration is tested in PGlite with two users and an anonymous caller. PGlite has one connection, so it cannot test the locks. They were checked once by hand, with parallel clients on Postgres in Docker.
 - On a hosted project, `supabase/templates/code.html` must be pasted into both the "Confirm sign up" and "Magic link" templates. The default emails contain a link and no code.
-- There is no place to rate-limit by content. Supabase limits sign-in emails, and shares have no per-account cap.
+- The limits are per account. The free database holds 500 MB, so ten full accounts fill it.

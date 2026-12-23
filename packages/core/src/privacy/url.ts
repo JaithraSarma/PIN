@@ -32,7 +32,7 @@ const TRACKING = new Set([
 ])
 
 const SECRET_NAME =
-  /token|session|sess?id|passw|passcode|pwd|secret|signature|credential|api-?key|auth(?!or(?!iz))|jwt|saml|csrf|xsrf|email/
+  /token|session|sess?id|passw|passcode|passphrase|pwd|secret|signature|credential|(?:api|access|private|auth|sign)-?key|auth(?!or(?!iz))|jwt|saml|csrf|xsrf|email|user-?id|phone/
 const SECRET_WORDS = new Set([
   'assertion',
   'code',
@@ -41,21 +41,25 @@ const SECRET_WORDS = new Set([
   'invite',
   'key',
   'mail',
+  'mobile',
   'nonce',
   'otp',
   'pass',
   'pin',
+  'pw',
   'sid',
   'sig',
   'state',
+  'tel',
   'ticket',
+  'uid',
   'user',
   'username',
 ])
 
 /** Filters raw `name=value` parts, because re-encoding them could change which page the URL opens. */
 function filterParams(search: string, keep: (name: string, value: string) => boolean): string {
-  return search
+  const kept = search
     .replace(/^\?/, '')
     .split('&')
     .filter((part) => {
@@ -63,6 +67,8 @@ function filterParams(search: string, keep: (name: string, value: string) => boo
       return !entry || keep(...entry)
     })
     .join('&')
+  // Without its own ?, the URL would take the first character of a query like ??a=1 for it.
+  return kept && `?${kept}`
 }
 
 function isTracking(name: string): boolean {

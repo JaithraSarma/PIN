@@ -4,9 +4,9 @@
 create table public.vaults (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   v smallint not null,
-  salt text not null check (length(salt) <= 64),
-  wrapped_key text not null check (length(wrapped_key) <= 256),
-  wrap_iv text not null check (length(wrap_iv) <= 64),
+  salt text not null check (octet_length(salt) <= 64),
+  wrapped_key text not null check (octet_length(wrapped_key) <= 256),
+  wrap_iv text not null check (octet_length(wrap_iv) <= 64),
   rev bigint not null default 0
 );
 
@@ -15,8 +15,8 @@ create table public.pins (
   pin_id uuid not null,
   updated_at bigint not null,
   rev bigint not null,
-  iv text not null check (length(iv) <= 64),
-  ciphertext text not null check (length(ciphertext) <= 262144),
+  iv text not null check (octet_length(iv) <= 64),
+  ciphertext text not null check (octet_length(ciphertext) <= 262144),
   primary key (user_id, pin_id),
   unique (user_id, rev)
 );
@@ -24,9 +24,9 @@ create table public.pins (
 create table public.shares (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  title text not null check (length(title) <= 500),
-  summary text not null check (length(summary) <= 2000),
-  url text not null check (length(url) <= 4000 and url ~ '^https?://'),
+  title text not null check (octet_length(title) <= 2000),
+  summary text not null check (octet_length(summary) <= 8000),
+  url text not null check (octet_length(url) <= 4000 and url ~ '^https?://'),
   created_at timestamptz not null default now()
 );
 create index shares_user_id on public.shares (user_id);
@@ -58,42 +58,69 @@ grant insert (v, salt, wrapped_key, wrap_iv) on public.vaults to authenticated;
 grant insert (id, title, summary, url) on public.shares to authenticated;
 grant delete on public.shares to authenticated;
 
--- Stores the rows that are newer than what is there and returns the ids it had no room for.
+create function public.limit_shares() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  -- One insert at a time for each user. Two at once would not count each other's row.
+  perform pg_advisory_xact_lock(hashtextextended('shares ' || new.user_id, 0));
+  if (select count(*) from public.shares where user_id = new.user_id) >= 100 then
+    raise exception 'At most 100 shares' using errcode = 'PIN01';
+  end if;
+  return new;
+end;
+$$;
+create trigger limit_shares before insert on public.shares
+  for each row execute function public.limit_shares();
+
+-- Stores the rows that are newer than what is there. Returns the ids it refused, and whether that
+-- was because the account is full: 10,000 pins or 50 MB. If not, those rows are too large.
 -- Older and repeated rows are ignored, so a push can be retried safely.
-create function public.push_pins(rows jsonb) returns uuid[]
+create function public.push_pins(rows jsonb) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   me constant uuid := auth.uid();
   last_rev bigint;
   total bigint;
+  used bigint;
   item record;
+  size bigint;
   stored bigint;
+  stored_size bigint;
+  is_full boolean;
   rejected uuid[] := '{}';
+  is_any_full boolean := false;
 begin
   if jsonb_typeof(rows) is distinct from 'array' or jsonb_array_length(rows) > 100 then
     raise exception 'Expected an array of at most 100 pins' using errcode = '22023';
   end if;
 
-  -- The lock makes revs commit in order. Otherwise a reader could see rev 6 before rev 5 exists,
+  -- The lock keeps the limits exact and makes revs commit in order. Otherwise a reader could see rev 6 before rev 5 exists,
   -- move its cursor to 6 and never fetch 5.
   select vaults.rev into last_rev from public.vaults where user_id = me for update;
   if not found then
     raise exception 'No vault' using errcode = 'P0002';
   end if;
-  select count(*) into total from public.pins where user_id = me;
+  select count(*), coalesce(sum(octet_length(ciphertext)), 0) into total, used
+    from public.pins where user_id = me;
 
   for item in
     select * from jsonb_to_recordset(rows)
       as r (pin_id uuid, updated_at bigint, iv text, ciphertext text)
   loop
     stored := null;
-    select pins.updated_at into stored
+    stored_size := null;
+    select pins.updated_at, octet_length(pins.ciphertext) into stored, stored_size
       from public.pins where user_id = me and pin_id = item.pin_id;
     continue when stored >= item.updated_at;
 
-    if length(item.ciphertext) > 262144 or (stored is null and total >= 10000) then
+    size := octet_length(item.ciphertext);
+    is_full := (stored is null and total >= 10000)
+      or (size > coalesce(stored_size, 0) and used - coalesce(stored_size, 0) + size > 52428800);
+    if size > 262144 or is_full then
       rejected := rejected || item.pin_id;
+      is_any_full := is_any_full or (is_full and size <= 262144);
       continue;
     end if;
 
@@ -101,6 +128,7 @@ begin
     if stored is null then
       total := total + 1;
     end if;
+    used := used - coalesce(stored_size, 0) + size;
     insert into public.pins (user_id, pin_id, updated_at, rev, iv, ciphertext)
       values (me, item.pin_id, item.updated_at, last_rev, item.iv, item.ciphertext)
       on conflict (user_id, pin_id) do update set
@@ -111,7 +139,7 @@ begin
   end loop;
 
   update public.vaults set rev = last_rev where user_id = me;
-  return rejected;
+  return jsonb_build_object('rejected', rejected, 'full', is_any_full);
 end;
 $$;
 
@@ -129,7 +157,8 @@ as $$
   delete from auth.users where id = auth.uid();
 $$;
 
-revoke all on function public.push_pins(jsonb), public.get_share(uuid), public.delete_me()
+revoke all on function
+  public.push_pins(jsonb), public.get_share(uuid), public.delete_me(), public.limit_shares()
   from public, anon, authenticated;
 grant execute on function public.push_pins(jsonb), public.delete_me() to authenticated;
 grant execute on function public.get_share(uuid) to anon, authenticated;

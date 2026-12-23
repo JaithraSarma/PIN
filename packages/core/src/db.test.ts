@@ -84,6 +84,12 @@ describe('savePin', () => {
     expect(await db.outbox.toCollection().primaryKeys()).toEqual(['a'])
   })
 
+  // Sync keeps the later of two pins of one page, and every device has to agree on which that is.
+  it('never changes when a pin was pinned', async () => {
+    await savePin(db, pin())
+    expect((await savePin(db, pin({ pinnedAt: 9_000 }))).pinnedAt).toBe(1_000)
+  })
+
   it('keeps one pin when the same URL is saved twice at once', async () => {
     await Promise.all([savePin(db, pin({ id: 'a' })), savePin(db, pin({ id: 'b' }))])
     expect(await db.pins.count()).toBe(1)

@@ -61,8 +61,11 @@ export class TombstonedPinError extends Error {
   }
 }
 
-/** Fields that identify a pin. A different URL is a different pin. */
-type Fixed = 'id' | 'url' | 'hostname' | 'updatedAt'
+/**
+ * Fields that identify a pin. A different URL is a different pin. Sync keeps the pin that was made
+ * later when two share a URL, so `pinnedAt` must never change either.
+ */
+type Fixed = 'id' | 'url' | 'hostname' | 'pinnedAt' | 'updatedAt'
 
 // Always moves forward, so an edit wins over the version it replaced even if the clock went back.
 function nextUpdatedAt(previous: Pin | undefined): number {
@@ -83,10 +86,13 @@ export function savePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<Pin> {
     if (await db.tombstones.get(pin.id)) throw new TombstonedPinError(pin.id)
     const sameUrl = await db.pins.get({ url: pin.url })
     const existing = sameUrl ?? (await db.pins.get(pin.id))
-    const saved: Pin = { ...pin, updatedAt: nextUpdatedAt(existing) }
+    const saved: Pin = {
+      ...pin,
+      pinnedAt: existing?.pinnedAt ?? pin.pinnedAt,
+      updatedAt: nextUpdatedAt(existing),
+    }
     if (sameUrl && sameUrl.id !== pin.id) {
       saved.id = sameUrl.id
-      saved.pinnedAt = sameUrl.pinnedAt
       saved.watch = sameUrl.watch
       saved.shareId = sameUrl.shareId
       saved.selection = pin.selection ?? sameUrl.selection

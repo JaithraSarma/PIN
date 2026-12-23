@@ -1,6 +1,15 @@
 export { authStorage } from './auth-storage.ts'
 export { MIN_PASSPHRASE_LENGTH, VaultError, type VaultProblem } from './crypto.ts'
-export { createShare, deleteShare, getShare, type Share } from './share.ts'
+export {
+  createShare,
+  deleteShare,
+  deleteShareById,
+  getShare,
+  listShares,
+  type OwnShare,
+  type Share,
+  ShareLimitError,
+} from './share.ts'
 export {
   createVault,
   deleteCloudAccount,

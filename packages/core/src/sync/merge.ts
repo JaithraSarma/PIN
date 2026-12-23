@@ -33,9 +33,13 @@ export function mergePin(local: Pin, remote: Pin): Pin {
   return { ...merged, updatedAt: Math.max(local.updatedAt, remote.updatedAt) + 1 }
 }
 
-/** Two devices pinned one URL. Both choose the same survivor, so they do not delete each other's. */
+/**
+ * Two pins of one URL. Every device keeps the same one, or they would delete each other's. It is the
+ * one made later: a server that brings back a deleted pin must not replace the pin that followed it.
+ */
 export function collapsePins(a: Pin, b: Pin): { keep: Pin; drop: Pin } {
-  const [first, drop] = a.id < b.id ? [a, b] : [b, a]
+  const aIsLater = a.pinnedAt === b.pinnedAt ? a.id < b.id : a.pinnedAt > b.pinnedAt
+  const [first, drop] = aIsLater ? [a, b] : [b, a]
   const keep: Pin = {
     ...first,
     watch:

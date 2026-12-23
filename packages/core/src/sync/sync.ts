@@ -26,8 +26,9 @@ export type SyncResult =
       state: 'synced'
       /** Rows in the cloud that this device cannot decrypt or understand. */
       unreadable: number
-      /** Pins the server refused, because one is too large or the account is full. */
+      /** Pins that are only on this device: the account is full, or if not, they are too large. */
       rejected: number
+      full: boolean
     }
   /** `no-vault`: nothing in the cloud yet, or deleted. `locked`: ask for the passphrase. */
   | { state: 'signed-out' | 'no-vault' | 'locked' }
@@ -44,6 +45,7 @@ interface Connection {
 
 const CONNECTION = 'sync'
 const pulledSchema = z.array(rowSchema.extend({ rev: z.number() }))
+const pushedSchema = z.object({ rejected: z.array(z.string()), full: z.boolean() })
 
 async function getConnection(db: PinDb): Promise<Connection | undefined> {
   return (await db.settings.get(CONNECTION))?.value as Connection | undefined
@@ -165,8 +167,13 @@ async function pull(supabase: SupabaseClient, db: PinDb, connection: Connection)
       .limit(PULL_SIZE)
       .throwOnError()
     const rows = pulledSchema.parse(data)
-    rev = rows.at(-1)?.rev ?? rev
-    if (rows.length) unreadable = await receive(db, connection, rows, rev)
+    const last = rows.at(-1)
+    if (last) {
+      // Otherwise a faulty server could keep this loop going forever.
+      if (last.rev <= rev) throw new Error('The server did not move forward')
+      rev = last.rev
+      unreadable = await receive(db, connection, rows, rev)
+    }
     more = rows.length === PULL_SIZE
   }
   return unreadable.length
@@ -179,20 +186,22 @@ async function encryptEntry(db: PinDb, key: CryptoKey, entry: OutboxEntry): Prom
   return pin ? encryptPin(key, pin.id, pin.updatedAt, pin) : null
 }
 
-async function push(supabase: SupabaseClient, db: PinDb, key: CryptoKey): Promise<number> {
+async function push(supabase: SupabaseClient, db: PinDb, key: CryptoKey) {
   // Deletions first, so other devices free a URL before they receive the pin that replaced it.
   const entries = await db.outbox.toArray()
   entries.sort((a, b) => Number(b.deleted) - Number(a.deleted))
 
-  let rejectedCount = 0
+  const refused = { rejected: 0, full: false }
   for (let start = 0; start < entries.length; start += PUSH_SIZE) {
     const batch = entries.slice(start, start + PUSH_SIZE)
     const rows = (await Promise.all(batch.map((entry) => encryptEntry(db, key, entry)))).filter(
       (row) => row !== null,
     )
     const { data } = await supabase.rpc('push_pins', { rows }).throwOnError()
-    const rejected = new Set(z.array(z.string()).parse(data))
-    rejectedCount += rejected.size
+    const result = pushedSchema.parse(data)
+    const rejected = new Set(result.rejected)
+    refused.rejected += rejected.size
+    refused.full ||= result.full
 
     await db.transaction('rw', db.outbox, async () => {
       for (const { pin_id, updated_at } of rows) {
@@ -203,7 +212,7 @@ async function push(supabase: SupabaseClient, db: PinDb, key: CryptoKey): Promis
       }
     })
   }
-  return rejectedCount
+  return refused
 }
 
 /** Safe to run at any time, to interrupt and to repeat. Throws on network and server errors. */
@@ -218,8 +227,7 @@ export async function syncOnce(supabase: SupabaseClient, db: PinDb): Promise<Syn
   if (connection?.vaultId !== vaultId(vault)) return { state: 'locked' }
 
   const unreadable = await pull(supabase, db, connection)
-  const rejected = await push(supabase, db, connection.key)
-  return { state: 'synced', unreadable, rejected }
+  return { state: 'synced', unreadable, ...(await push(supabase, db, connection.key)) }
 }
 
 /** Deletes the account, the cloud copy and every shared page. Pins on this device stay. */
