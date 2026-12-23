@@ -16,7 +16,7 @@ The browser checks its own watches, with an alarm and `fetch`.
 - A price counts only when the page is clear about it. Ranges, "from" prices, several variants with different prices, a changed currency, a different product or a drop over 90% never fire.
 - Prices come from JSON-LD, then microdata, then product meta tags. A page with none of these is used only if every price beside its single heading is the same and it has a buy button.
 
-There are no per-shop templates. The blueprint asked for the top 50 shops. One request was made to a product page at 36 shops on 2026-12-23, without any attempt to get past a block. Every page that did load as a product page was read correctly by the general rules, so a template would have added nothing:
+There are no per-shop templates. The blueprint asked for the top 50 shops. On 2026-12-23 one request was sent to a product page at each of 36 shop sites, with no attempt to get past a block. The general rules handled every shop page that loaded except Bandcamp, so templates would have added almost nothing:
 
 - Price read: Adafruit, GOG, IKEA, itch.io, Nintendo, PlayStation Store, SparkFun, Steam, The Pi Hut, Thomann.
 - Correctly no price: Apple (AirPods 5, two versions at different prices).

@@ -1,0 +1,134 @@
+[
+  {
+    "url": "https://materials.example/glass",
+    "title": "How glass works | Materials Weekly",
+    "siteName": "Materials Weekly",
+    "description": "Glass is a solid whose atoms never form a crystal. That disorder explains why it is clear and why it shatters.",
+    "text": "How glass works\nBy Nora Lind\nMelt sand and cool it slowly and you get quartz, a crystal. Cool it quickly and the atoms freeze where they are. The result is glass, a solid with the structure of a liquid.\nBecause there are no crystal borders to scatter light, glass is clear. For the same reason nothing stops a crack once it starts, so glass shatters.",
+    "gold": {
+      "title": "How glass works",
+      "summary": "Glass is a solid whose atoms freeze before they form a crystal. This disorder makes it clear, and also lets cracks run through it."
+    }
+  },
+  {
+    "url": "https://blog.example/postgres-queue",
+    "title": "You may not need a message queue - Harbour Engineering",
+    "siteName": "Harbour Engineering",
+    "description": "",
+    "text": "You may not need a message queue\nWe replaced our message broker with one Postgres table and SKIP LOCKED. Workers claim rows in a transaction, so a crashed worker releases its job automatically. The table handles 3,000 jobs a second on a small server.\nThe broker had caused four outages in a year. Each one came from the two systems disagreeing about what had been done. With one database there is nothing to disagree with.\nWe would go back to a broker if we needed fan-out to many consumers.",
+    "gold": {
+      "title": "You may not need a message queue",
+      "summary": "A team replaced its message broker with a Postgres table and SKIP LOCKED. It handles 3,000 jobs a second and removed a cause of four outages."
+    }
+  },
+  {
+    "url": "https://kitchen.example/recipes/lentil-soup",
+    "title": "Red lentil soup with lemon | Plain Kitchen",
+    "siteName": "Plain Kitchen",
+    "description": "A 30-minute red lentil soup with cumin and lemon. Serves four.",
+    "text": "Red lentil soup with lemon\nThis soup takes 30 minutes and one pot.\nFry an onion in olive oil until soft. Add cumin, 300 g of red lentils and 1.2 litres of stock. Simmer for 20 minutes. Blend half of it, then stir in the juice of a lemon.\nIt keeps for three days in the fridge.",
+    "gold": {
+      "title": "Red lentil soup with lemon",
+      "summary": "A one-pot red lentil soup with cumin and lemon that takes 30 minutes and serves four."
+    }
+  },
+  {
+    "url": "https://shop.example/kettles/k17",
+    "title": "Brauer K17 kettle, 1.7 l, steel – Hearth & Home",
+    "siteName": "Hearth & Home",
+    "description": "Steel kettle with five temperatures from 60 to 100 °C. Holds 1.7 litres and keeps water warm for 30 minutes.",
+    "text": "Brauer K17 kettle\nFive temperatures, from 60 °C for green tea to a full boil.\nThe 2,400 W element boils a litre in under three minutes. The kettle keeps water at the chosen temperature for 30 minutes.\nTwo-year guarantee.",
+    "gold": {
+      "title": "Brauer K17 kettle, 1.7 l, steel",
+      "summary": "A 1.7 litre steel kettle with five temperatures from 60 to 100 °C that keeps water warm for 30 minutes."
+    }
+  },
+  {
+    "url": "https://city.example/news/bridge",
+    "title": "East Bridge to close for eight months",
+    "siteName": "City News",
+    "description": "",
+    "text": "East Bridge to close for eight months\nThe East Bridge will close to cars from 3 March until November while its steel cables are replaced. Cyclists and pedestrians can still cross on the north side.\nEngineers found rust in 14 of the 96 cables last autumn. The council says the bridge is safe today but would need a weight limit within two years.\nBuses 4 and 11 will use the ring road.",
+    "gold": {
+      "title": "East Bridge to close for eight months",
+      "summary": "The East Bridge closes to cars from 3 March until November to replace rusting cables. Cyclists and pedestrians can still cross."
+    }
+  },
+  {
+    "url": "https://papers.example/sleep-memory",
+    "title": "Short naps and word recall in older adults: a randomised trial",
+    "siteName": null,
+    "description": "",
+    "text": "Abstract\nWe tested whether a 30-minute nap improves word recall in 212 adults over 65. Participants who napped recalled 11% more words the next morning than those who rested awake. The effect was gone after one week.\nNaps longer than an hour gave no extra benefit and made it harder to fall asleep at night.",
+    "gold": {
+      "title": "Short naps and word recall in older adults: a randomised trial",
+      "summary": "In 212 adults over 65, a 30-minute nap improved word recall by 11% the next morning. The effect was gone after a week."
+    }
+  },
+  {
+    "url": "https://docs.example/cli/deploy",
+    "title": "deploy command :: Skiff documentation",
+    "siteName": null,
+    "description": "Reference for skiff deploy: flags, exit codes and examples.",
+    "text": "skiff deploy\nUploads the current folder and starts a new release.\n--dry-run prints what would change and uploads nothing. --region selects where the release runs and can be given more than once.\nExit code 2 means the build failed. Exit code 3 means the health check failed, and the previous release is still running.",
+    "gold": {
+      "title": "skiff deploy command",
+      "summary": "Reference for skiff deploy, which uploads the current folder and starts a new release: flags, exit codes and examples."
+    }
+  },
+  {
+    "url": "https://events.example/2027/type-day",
+    "title": "Type Day 2027: a day about letters | Type Day",
+    "siteName": "Type Day",
+    "description": "One day of talks on type design in Antwerp, 14 May 2027. Tickets cost 90 euros, or 40 for students.",
+    "text": "Type Day 2027\nEight designers talk about drawing, spacing and selling typefaces.\nThe day starts at 9:30 in the old printing museum in Antwerp. Lunch is included. Talks are in English and will be recorded.",
+    "gold": {
+      "title": "Type Day 2027: a day about letters",
+      "summary": "One day of talks on type design in Antwerp on 14 May 2027. Tickets cost 90 euros, or 40 for students."
+    }
+  },
+  {
+    "url": "https://garden.example/tomatoes",
+    "title": "Why tomato leaves curl",
+    "siteName": "The Patient Gardener",
+    "description": "Garden tips, tools and seeds for every season.",
+    "text": "Why tomato leaves curl\nLeaves that curl upwards in hot weather are saving water and need no treatment. They flatten again when the evenings cool down.\nLeaves that curl down and turn yellow point to too much water. Let the top five centimetres of soil dry out before watering again.\nTwisted new growth is often weedkiller drift, and the plant rarely recovers.",
+    "gold": {
+      "title": "Why tomato leaves curl",
+      "summary": "Tomato leaves curl upwards to save water in heat. Curling down and yellowing means too much water, and twisted new growth is often weedkiller."
+    }
+  },
+  {
+    "url": "https://travel.example/night-train",
+    "title": "Travel Notes - Berlin to Stockholm by night train",
+    "siteName": "Travel Notes",
+    "description": "The night train from Berlin to Stockholm takes 16 hours and costs from 75 euros in a couchette.",
+    "text": "Berlin to Stockholm by night train\nThe train leaves Berlin at 21:00 and reaches Stockholm at 13:00 the next day.\nBook the couchette early, because the cheap ones sell out about two months ahead. There is no restaurant car, so bring dinner. Breakfast is sold on board after Malmö.",
+    "gold": {
+      "title": "Berlin to Stockholm by night train",
+      "summary": "The night train from Berlin to Stockholm takes 16 hours and costs from 75 euros. Couchettes sell out about two months ahead."
+    }
+  },
+  {
+    "url": "https://money.example/guides/index-funds",
+    "title": "What an index fund costs over 30 years • Clear Money",
+    "siteName": "Clear Money",
+    "description": "",
+    "text": "What an index fund costs over 30 years\nLast updated in June\nA yearly fee of 1% takes about a quarter of your final savings over 30 years. A fee of 0.1% takes about 3%. The difference comes from growth on the money that the fee removes.\nThe calculation assumes a return of 5% after inflation and no withdrawals.\nCheck the total expense ratio, not the entry fee, when you compare funds.",
+    "gold": {
+      "title": "What an index fund costs over 30 years",
+      "summary": "Over 30 years a yearly fee of 1% takes about a quarter of your savings, while 0.1% takes about 3%. Compare funds by total expense ratio."
+    }
+  },
+  {
+    "url": "https://zeitung.example/wissen/bienen",
+    "title": "Warum Bienen im Winter nicht schlafen | Die Zeitung",
+    "siteName": "Die Zeitung",
+    "description": "Honigbienen halten keinen Winterschlaf. Sie bilden eine Traube und wärmen die Königin mit ihren Flugmuskeln.",
+    "text": "Warum Bienen im Winter nicht schlafen\nIm Winter rückt das Volk zu einer Traube zusammen. Die Bienen zittern mit den Flugmuskeln und halten die Mitte bei etwa 25 Grad.\nDafür brauchen sie bis zum Frühling rund 15 Kilogramm Honig.",
+    "gold": {
+      "title": "Warum Bienen im Winter nicht schlafen",
+      "summary": "Honigbienen halten keinen Winterschlaf. Sie bilden eine Traube und wärmen sich mit den Flugmuskeln, wofür sie rund 15 Kilogramm Honig brauchen."
+    }
+  }
+]
