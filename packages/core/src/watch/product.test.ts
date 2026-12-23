@@ -222,8 +222,7 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     ['one that is like new', { ...offer, itemCondition: 'LikeNew' }],
     ['used ones from several sellers', { itemCondition: 'UsedCondition', offers: [offer, offer] }],
     ['a price that starts later', { ...offer, validFrom: '2999-01-01' }],
-    ['a price that has ended', { ...offer, priceValidUntil: '2020-01-01' }],
-    ['an end date it cannot read', { ...offer, priceValidUntil: 'soon' }],
+    ['a start date it cannot read', { ...offer, validFrom: 'soon' }],
     [
       'a member price further in',
       { ...offer, priceSpecification: { price: 49.9, validForMemberTier: { name: 'Plus' } } },
@@ -238,8 +237,8 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
 
   it.each([
     ['a price without tax', { priceSpecification: { ...offer, valueAddedTaxIncluded: false } }],
-    ['dates around today', { ...offer, validFrom: '2020-01-01', priceValidUntil: '2999-01-01' }],
-    ['a price that ends today', { ...offer, priceValidUntil: new Date().toLocaleDateString('sv') }],
+    ['a price that has started', { ...offer, validFrom: '2020-01-01' }],
+    ['an old end date', { ...offer, priceValidUntil: '2020-01-01' }],
     [
       'a lower member price beside it',
       { ...offer, priceSpecification: { price: 40, validForMemberTier: { name: 'Plus' } } },

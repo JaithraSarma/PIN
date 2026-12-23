@@ -345,6 +345,13 @@ export const cases: WatchCase[] = [
     expected: 'quiet',
   },
   {
+    id: 'drop-with-old-end-date',
+    kind: 'price',
+    before: jsonLd({ price: 120, extra: { priceValidUntil: '2020-12-31' } }),
+    after: jsonLd({ price: 72, extra: { priceValidUntil: '2020-12-31' } }),
+    expected: 'ping',
+  },
+  {
     id: 'product-now-used',
     kind: 'price',
     before: jsonLd({ price: 120 }),

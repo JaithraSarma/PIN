@@ -12,7 +12,6 @@ const MAX_OFFERS = 300
 const MAX_VALUES = 10
 const MAX_NAME_CHARS = 300
 const MAX_URL_CHARS = 500
-const DAY = 24 * 60 * 60 * 1000
 
 export interface Reading {
   product: Product
@@ -178,21 +177,7 @@ function stockOf(value: unknown): boolean | null {
 
 /** A date alone would be read as midnight in London. The visitor's own midnight is closer. */
 function timeOf(date: string): number {
-  return Date.parse(isDay(date) ? `${date}T00:00` : date)
-}
-
-function isDay(date: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date)
-}
-
-/** A date that cannot be read counts as out of force. */
-function isInForce(terms: Json, now: number): boolean {
-  const from = string(terms.validFrom)
-  const ends = [terms.priceValidUntil, terms.validThrough].map(string)
-  return (
-    (from === null || timeOf(from) <= now) &&
-    ends.every((end) => end === null || timeOf(end) + (isDay(end) ? DAY : 0) > now)
-  )
+  return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00` : date)
 }
 
 // Any of these makes a price one that a visitor cannot simply pay for this product.
@@ -216,13 +201,15 @@ const PLAIN_TYPE =
 function isNormal(terms: Json, now: number): boolean {
   const unit = string(terms.unitCode) ?? string(terms.unitText)
   const priceType = string(terms.priceType)
+  const from = string(terms.validFrom)
   return (
     CONDITIONS.every((name) => terms[name] === undefined || terms[name] === null) &&
     (terms['@type'] === undefined || hasType(terms, PLAIN_TYPE)) &&
     (priceType === null || /SalePrice$/.test(priceType)) &&
     // C62 and EA are the codes for one piece.
     (unit === null || /^(?:C62|EA)$/i.test(unit)) &&
-    isInForce(terms, now)
+    // Many shops leave an old end date in place, so only the start counts.
+    (from === null || timeOf(from) <= now)
   )
 }
 

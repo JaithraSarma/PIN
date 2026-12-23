@@ -16,7 +16,7 @@ The browser checks its own watches, with an alarm and `fetch`.
 - Prices, stock and SKUs come only from markup made for machines: JSON-LD, then microdata, then product meta tags. The first kind that describes the product is used alone; fields are never combined. Visible text is not read. An earlier version did, guarded by lists of words, and review kept finding layouts that fooled it. A wrong ping uses up the only one a watch has, while a missed one costs little.
 - Arming stores the kind of markup and which offer was read (its SKU, address and name) on the device. A later read counts only if both are the same, along with the currency and the product: its SKU, or its exact name when either side has no SKU. Anything else is a failed check, never a ping.
 - If the address names a variant, only that variant's offer counts. Otherwise all offers must have one price. A range has no price.
-- An offer is skipped if the standard fields say it is not the normal price: second-hand, leased, for members, per unit or period, not yet valid or expired. A price without tax is fine, because the baseline is read the same way.
+- An offer is skipped if the standard fields say it is not the normal price: second-hand, leased, for members, per unit or period, or not yet valid. A past end date is ignored, because many shops leave an old one in place. A price without tax is fine, because the baseline is read the same way.
 - A drop over 90% never fires.
 - Pages over 5 MB, 30,000 tags or 100,000 markup characters are refused, because the HTML parser slows down with the square of the nesting depth.
 
