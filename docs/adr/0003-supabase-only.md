@@ -21,5 +21,5 @@ Sign-in is by a six-digit code sent by email. A link would open in a browser tab
 ## Consequences
 
 - A mistake in a policy is a leak, so the migration is tested in PGlite with two users and an anonymous caller. PGlite has one connection, so it cannot test the locks. They were checked once by hand, with parallel clients on Postgres in Docker.
-- On a hosted project, `supabase/templates/code.html` must be pasted into both the "Confirm sign up" and "Magic link" templates. The default emails contain a link and no code.
+- On a hosted project, `supabase/templates/code.html` must be pasted into both the "Confirm sign up" and "Magic link" templates. The default emails contain a link and no code. New free projects can change these templates only after they have set up their own SMTP server.
 - The limits are per account. The free database holds 500 MB, so ten full accounts fill it.

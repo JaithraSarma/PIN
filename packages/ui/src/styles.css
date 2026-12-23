@@ -1,5 +1,8 @@
-@import "tailwindcss";
+/* Named folders only, so that a build from the source archive gives the same style sheet. */
+@import "tailwindcss" source(none);
 @source ".";
+@source "../../../apps/extension/{entrypoints,utils}";
+@source not "../../../**/*.test.{ts,tsx}";
 
 @font-face {
   font-family: "Atkinson Hyperlegible Next";

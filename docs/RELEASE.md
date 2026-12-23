@@ -55,13 +55,4 @@ PIN.md asks for this before a launch.
 
 ## Known problems
 
-- **The source archive does not give the same style sheet.** Firefox reviewers compare a build from `pin-0.1.0-sources.zip` with the published one. Now the CSS file differs, and so do the names of several files. The background script is the same. The cause: Tailwind looks for class names in every file it finds, and the archive leaves some out. This change to the top of `packages/ui/src/styles.css` made both builds identical in a trial. The web app has not been tried with it.
-
-  ```css
-  @import "tailwindcss" source(none);
-  @source ".";
-  @source "../../../apps/extension/{entrypoints,utils}";
-  @source not "../../../**/*.test.{ts,tsx}";
-  ```
-
-- **The keep-alive workflow runs twice a week.** Supabase says that a few requests a day are typical for a project that stays awake. Watch for its warning email.
+- **The keep-alive workflow may not be enough.** It asks Supabase twice a day. Supabase says that a few requests a day are typical for a project that stays awake. Watch for its warning email.
