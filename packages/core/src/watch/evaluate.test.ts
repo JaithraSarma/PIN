@@ -53,6 +53,16 @@ describe('evaluateWatch', () => {
     expect(evaluateWatch(price, { ...lamp, ...observed }, now).changed).toBe(changed)
   })
 
+  it('stays fast on hostile names', () => {
+    const start = performance.now()
+    const numbers = Array.from({ length: 50_000 }, (_, index) => index).join(' ')
+    for (const name of ['1'.repeat(100_000), numbers]) {
+      const hostile = { ...lamp, sku: null, name }
+      evaluateWatch({ ...price, baseline: hostile }, hostile, now)
+    }
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   it('never fires on a zero drop', () => {
     expect(evaluateWatch({ ...price, dropPercent: 0 }, lamp, now).changed).toBe(false)
   })

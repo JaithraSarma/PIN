@@ -6,6 +6,7 @@ export const DEFAULT_DROP_PERCENT = 5
 // Nobody sells at a tenth of the price. A page that seems to is being misread.
 const BELIEVABLE_DROP_PERCENT = 90
 const SAME_NAME = 0.8
+export const MAX_NAME_CHARS = 300
 
 export interface Verdict {
   changed: boolean
@@ -26,7 +27,10 @@ export function suggestWatch(
 
 function nameWords(name: string): Set<string> {
   // "60% off" comes and goes with the sale.
-  const text = name.toLowerCase().replace(/\d+\s?%(?:\s?off)?/g, ' ')
+  const text = name
+    .slice(0, MAX_NAME_CHARS)
+    .toLowerCase()
+    .replace(/\d+\s?%(?:\s?off)?/g, ' ')
   return new Set(text.match(/[\p{L}\p{N}]+/gu) ?? [])
 }
 
@@ -34,11 +38,12 @@ export function isSameProduct(a: Product, b: Product): boolean {
   if (a.sku && b.sku) return a.sku === b.sku
   const left = nameWords(a.name)
   const right = nameWords(b.name)
-  const all = [...new Set([...left, ...right])]
-  const shared = all.filter((word) => left.has(word) && right.has(word))
+  const shared = [...left].filter((word) => right.has(word))
   // A different number is a different model or size, however alike the rest is.
-  if (all.some((word) => /\d/.test(word) && !shared.includes(word))) return false
-  return (2 * shared.length) / (left.size + right.size) >= SAME_NAME
+  const differs = [...left, ...right].some(
+    (word) => /\d/.test(word) && !(left.has(word) && right.has(word)),
+  )
+  return !differs && (2 * shared.length) / (left.size + right.size) >= SAME_NAME
 }
 
 /** Whether the page answered the question the watch asks, whatever the answer. */

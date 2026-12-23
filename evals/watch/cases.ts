@@ -14,6 +14,7 @@ interface Offer {
   price?: string | number
   currency?: string
   stock?: string
+  extra?: Record<string, string>
 }
 
 /** Schema.org JSON-LD, the way most shops publish it. */
@@ -23,12 +24,14 @@ function jsonLd({
   price,
   currency = 'EUR',
   stock = 'InStock',
+  extra,
 }: Offer) {
   const offers = {
     '@type': 'Offer',
     price,
     priceCurrency: currency,
     availability: `https://schema.org/${stock}`,
+    ...extra,
   }
   const data = { '@context': 'https://schema.org', '@type': 'Product', name, sku, offers }
   return `<title>${name}</title><script type="application/ld+json">${JSON.stringify(data)}</script><h1>${name}</h1>`
@@ -58,6 +61,15 @@ function group(...prices: number[]) {
   const offers = prices.map((price) => ({ '@type': 'Offer', price, priceCurrency: 'USD' }))
   const data = { '@graph': [{ '@type': 'Product', name: 'Desk', sku: 'D1', offers }] }
   return `<script type="application/ld+json">${JSON.stringify(data)}</script><h1>Desk</h1>`
+}
+
+/** JSON-LD for the lamp, with a related bulb in microdata that keeps its price. */
+function lampPage(withOffer: boolean) {
+  const offers = withOffer ? { price: 120, priceCurrency: 'EUR' } : undefined
+  const data = { '@type': 'Product', name: 'Arc lamp', sku: 'A1', offers }
+  return `<script type="application/ld+json">${JSON.stringify(data)}</script><h1>Arc lamp</h1>
+    <div itemscope itemtype="http://schema.org/Product"><b itemprop="name">Bulb</b><div itemprop="offers" itemscope>
+    <meta itemprop="price" content="30"><meta itemprop="priceCurrency" content="EUR"></div></div>`
 }
 
 const soldOut = { price: 90, stock: 'OutOfStock' }
@@ -203,5 +215,64 @@ export const cases: WatchCase[] = [
     before: microdata('49,00 €', 'OutOfStock'),
     after: microdata('49,00 €'),
     changed: true,
+  },
+  {
+    id: 'instalments-added',
+    kind: 'price',
+    before: visible('<p class="price">£80.00</p>'),
+    after: visible('<p class="price">£80.00 or 3 payments of £26.67</p>'),
+    changed: false,
+  },
+  {
+    id: 'delivery-added',
+    kind: 'price',
+    before: visible('<p class="price">£80.00</p>'),
+    after: visible('<p class="price">£80.00 + £5.00 delivery</p>'),
+    changed: false,
+  },
+  {
+    id: 'unit-price-added',
+    kind: 'price',
+    before: visible('<p class="price">£80.00</p>'),
+    after: visible('<p class="price">£80.00 (£4.00/100g)</p>'),
+    changed: false,
+  },
+  {
+    id: 'member-price-added',
+    kind: 'price',
+    before: visible('<p class="price">£80.00</p>'),
+    after: visible('<p class="price">£80.00 £60.00 with Prime</p>'),
+    changed: false,
+  },
+  {
+    id: 'deposit-only',
+    kind: 'price',
+    before: visible('<p class="price">£80.00</p>'),
+    after: visible('<p>Deposit</p><p class="price">£20.00</p>'),
+    changed: false,
+  },
+  {
+    id: 'other-product-left',
+    kind: 'price',
+    before: lampPage(true),
+    after: lampPage(false),
+    changed: false,
+  },
+  {
+    id: 'lease-price',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: jsonLd({
+      price: 40,
+      extra: { businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut' },
+    }),
+    changed: false,
+  },
+  {
+    id: 'used-one-left',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: jsonLd({ price: 40, extra: { itemCondition: 'https://schema.org/UsedCondition' } }),
+    changed: false,
   },
 ]

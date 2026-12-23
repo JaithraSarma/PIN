@@ -64,6 +64,16 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
         },
       },
     ],
+    [
+      'an offer whose list price is the same',
+      {
+        ...lamp,
+        offers: {
+          ...offer,
+          priceSpecification: { price: 49.9, priceType: 'https://schema.org/ListPrice' },
+        },
+      },
+    ],
   ])('finds the price in %s', (_, data) => {
     expect(extract(ld(data))).toMatchObject({ name: 'Arc lamp', priceMinor: 4990, currency: 'EUR' })
   })
@@ -140,6 +150,99 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     })
   })
 
+  it.each([
+    ['a monthly price', { ...offer, priceSpecification: { price: 49.9, billingDuration: 'P1M' } }],
+    [
+      'a price per kilo',
+      {
+        priceSpecification: { price: 49.9, priceCurrency: 'EUR', referenceQuantity: { value: 1 } },
+      },
+    ],
+    [
+      'a delivery charge',
+      {
+        priceSpecification: {
+          '@type': 'DeliveryChargeSpecification',
+          price: 49.9,
+          priceCurrency: 'EUR',
+        },
+      },
+    ],
+    [
+      'a price without tax',
+      { priceSpecification: { price: 49.9, priceCurrency: 'EUR', valueAddedTaxIncluded: false } },
+    ],
+    ['a member price', { ...offer, validForMemberTier: { name: 'Plus' } }],
+    ['a price for ten', { ...offer, eligibleQuantity: { minValue: 10 } }],
+    ['a lease', { ...offer, businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut' }],
+    ['a price per litre', { ...offer, unitCode: 'LTR' }],
+    ['a price described as rent', { ...offer, description: 'Rental, three days' }],
+    ['a used one', { ...offer, itemCondition: 'https://schema.org/UsedCondition' }],
+    ['a bundle', { ...offer, includesObject: { name: 'Bulb' } }],
+    ['another item', { ...offer, itemOffered: { name: 'Bulb' } }],
+    ['a deposit', { ...offer, name: 'Deposit' }],
+    ['a trade-in', { ...offer, name: 'Price with trade-in' }],
+    ['a list price', { ...offer, priceType: 'https://schema.org/ListPrice' }],
+    ['an instalment in words', { ...offer, price: '49.90 per month' }],
+  ])('JSON-LD: gives no price for %s', (_, offers) => {
+    expect(extract(ld({ ...lamp, offers }))).toMatchObject({ name: 'Arc lamp', priceMinor: null })
+  })
+
+  it.each([
+    '<b itemprop="price" content="9.90">£9.90</b> per month',
+    '<b itemprop="price">£9.90</b> deposit',
+    'From <b itemprop="price" content="9.90">£9.90</b>',
+  ])('microdata: gives no price for %s', (price) => {
+    const body = `<div itemscope itemtype="https://schema.org/Product"><h1 itemprop="name">Arc lamp</h1>
+      <div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="GBP"><p>${price}</p></div></div>`
+    expect(extract(html(body))).toMatchObject({ name: 'Arc lamp', priceMinor: null })
+  })
+
+  it('meta tags: gives no price when variants differ', () => {
+    const tag = (price: string) => `<meta property="og:price:amount" content="${price}">`
+    const head = `<meta property="og:title" content="Arc lamp"><meta property="og:price:currency" content="EUR">`
+    expect(extract(html('', head + tag('10') + tag('20')))?.priceMinor).toBeNull()
+    expect(extract(html('', head + tag('10') + tag('10')))?.priceMinor).toBe(1000)
+  })
+
+  it('never puts the price of one product under the name of another', () => {
+    const bare = { ...lamp, offers: undefined }
+    const bulb = `<div itemscope itemtype="https://schema.org/Product"><b itemprop="name">Bulb</b>
+      <div itemprop="offers" itemscope><meta itemprop="price" content="30"><meta itemprop="priceCurrency" content="EUR"></div></div>`
+    for (const heading of ['', '<h1>Arc lamp</h1>']) {
+      expect(extract(ld(bare, heading + bulb))).toMatchObject({
+        name: 'Arc lamp',
+        priceMinor: null,
+      })
+    }
+    expect(extract(html(`<h1>Arc lamp</h1>${bulb}`))).toBeNull()
+    expect(extract(ld({ ...lamp, name: 'Arc lamp bulb' }, '<h1>Arc lamp</h1>'))).toBeNull()
+  })
+
+  it('stays fast on hostile pages', () => {
+    const many = (count: number, item: string) => item.repeat(count)
+    const pages = [
+      ld({ ...lamp, name: '1'.repeat(100_000), sku: 'x'.repeat(100_000) }),
+      ld({ ...lamp, offers: Array(20_000).fill(offer) }),
+      ld({ ...lamp, offers: { ...offer, price: Array(50_000).fill('£1') } }),
+      ld(Array(50_000).fill(lamp)),
+      html(
+        `<div itemscope itemtype="https://schema.org/Product">${many(20_000, '<i itemprop="price">1</i>')}</div>`,
+      ),
+      html(
+        `<h1>A</h1>${many(3000, '<div class="price">')}£1${many(3000, '</div>')}<button>Buy now</button>`,
+      ),
+      html(`${many(3000, '<div>')}<h1>A</h1><p class="price">£1</p><button>Buy now</button>`),
+    ]
+    for (const page of pages) {
+      const doc = parse(page)
+      const start = performance.now()
+      extractProduct(doc, url)
+      extractEventAt(doc)
+      expect(performance.now() - start).toBeLessThan(1000)
+    }
+  })
+
   describe('without markup', () => {
     const buy = '<button> Add to basket </button>'
     const product = (price: string, rest = buy) =>
@@ -154,8 +257,7 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
         inStock: null,
         sku: null,
       })
-      const sale =
-        '<p class="price"><del class="price-was">£80.00</del></p><p class="price">£49.90</p>'
+      const sale = '<p class="price"><del>£80.00</del> <ins>£49.90</ins></p>'
       expect(extract(product(sale))?.priceMinor).toBe(4990)
     })
 
@@ -163,6 +265,18 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
       ['no currency', product('<p class="price">49.90</p>')],
       ['two prices', product('<p class="price">£49.90</p><p class="price">£59.90</p>')],
       ['a "from" price', product('<p class="price">From £49.90</p>')],
+      [
+        'an instalment beside it',
+        product('<p class="price">£49.90</p><p>or 3 payments of £16.63</p>'),
+      ],
+      ['a unit after the price', product('<span class="price">£16.63</span> per month')],
+      [
+        'a unit on the next line',
+        product('<p class="price">£16.63</p><p>per month for 3 months</p>'),
+      ],
+      ['"from" on the line before', product('<p>From</p><p class="price">£16.63</p>')],
+      ['a deposit', product('<p>Deposit</p><p class="price">£16.63</p>')],
+      ['cents in their own element', product('<p class="price">£49<span>90</span></p>')],
       ['raised cents', product('<p class="price">£49<sup>90</sup></p>')],
       ['nothing to buy', product('<p class="price">£49.90</p>', '')],
       ['a dollar sign from an unknown country', product('<p class="price">$49.90</p>')],

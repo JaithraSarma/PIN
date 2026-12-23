@@ -16,7 +16,8 @@ interface RunOptions {
   fetchPage: FetchPage
   /** Gets only the id, so no pin content can end up in the notification. */
   notify: (pinId: string) => void | Promise<void>
-  now: number
+  /** Read again for every check, because a run can take minutes. */
+  now: () => number
 }
 
 type ArmedPin = Pin & { watch: Watch }
@@ -83,20 +84,21 @@ async function observe(pin: Pin, fetchPage: FetchPage): Promise<Product | null> 
 /** Safe to call at any time, also while another run is going. */
 export async function runDueWatches({ db, fetchPage, notify, now }: RunOptions): Promise<void> {
   const checks = await db.checks.toArray()
+  const startedAt = now()
   const due = checks
-    .filter((check) => check.nextCheckAt <= now)
+    .filter((check) => check.nextCheckAt <= startedAt)
     .sort((a, b) => a.nextCheckAt - b.nextCheckAt)
 
   let started = 0
   for (const check of due) {
     if (started === MAX_CHECKS_PER_RUN) return
-    const pin = await claim(db, check, now)
+    const pin = await claim(db, check, now())
     if (!pin) continue
     started++
 
     const isEvent = pin.watch.kind === 'event'
     const observed = isEvent ? null : await observe(pin, fetchPage)
-    const verdict = evaluateWatch(pin.watch, observed, now)
+    const verdict = evaluateWatch(pin.watch, observed, now())
     if (!verdict.changed) {
       await recordResult(db, check, isEvent || isReadable(pin.watch, observed))
       continue

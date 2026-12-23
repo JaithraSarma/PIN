@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deletePin, PinDb, savePin, updatePin } from '../../db.ts'
 import type { Pin, Product } from '../../types.ts'
+import { parsePage } from './fetch-page.ts'
 import { armWatch, type FetchPage, fetchPage as realFetchPage, runDueWatches } from './index.ts'
 
 const HOUR = 60 * 60 * 1000
@@ -75,7 +76,7 @@ async function arm(id: string, fetchPage = shop(120), at = now): Promise<Pin> {
 
 function run(fetchPage: FetchPage, at = now + 2 * DAY) {
   const notify = vi.fn()
-  return { notify, done: runDueWatches({ db, fetchPage, notify, now: at }) }
+  return { notify, done: runDueWatches({ db, fetchPage, notify, now: () => at }) }
 }
 
 describe('armWatch', () => {
@@ -161,9 +162,9 @@ describe('runDueWatches', () => {
       })
       expect(await db.checks.count()).toBe(0)
     })
-    const options = { db, fetchPage: shop(72), notify, now: now + 2 * DAY }
+    const options = { db, fetchPage: shop(72), notify, now: () => now + 2 * DAY }
     await runDueWatches(options)
-    await runDueWatches({ ...options, fetchPage: shop(50), now: now + 9 * DAY })
+    await runDueWatches({ ...options, fetchPage: shop(50), now: () => now + 9 * DAY })
     expect(notify).toHaveBeenCalledExactlyOnceWith('a')
   })
 
@@ -175,6 +176,20 @@ describe('runDueWatches', () => {
     await Promise.all([first.done, second.done])
     expect(fetchPage).toHaveBeenCalledTimes(1)
     expect(first.notify.mock.calls.length + second.notify.mock.calls.length).toBe(1)
+  })
+
+  it('does not ping for an event that began during the run', async () => {
+    let clock = now + 5 * DAY - 1000
+    await arm('a')
+    const event = await pin('b', { eventAt: now + 5 * DAY })
+    await armWatch(event, 'event', { db, fetchPage: down, deviceId: 'd1', now })
+    const slow: FetchPage = async (url) => {
+      clock += 15_000
+      return shop(120)(url)
+    }
+    const notify = vi.fn()
+    await runDueWatches({ db, fetchPage: slow, notify, now: () => clock })
+    expect(notify).not.toHaveBeenCalled()
   })
 
   it('checks a pin at most once a day', async () => {
@@ -257,7 +272,7 @@ describe('runDueWatches', () => {
     await arm('b')
     const logged = vi.spyOn(console, 'error').mockReturnValue()
     const notify = vi.fn().mockRejectedValue(new Error('blocked'))
-    await runDueWatches({ db, fetchPage: shop(72), notify, now: now + 2 * DAY })
+    await runDueWatches({ db, fetchPage: shop(72), notify, now: () => now + 2 * DAY })
     expect(notify).toHaveBeenCalledTimes(2)
     expect(logged).toHaveBeenCalledTimes(2)
   })
@@ -295,6 +310,15 @@ describe('fetchPage', () => {
     expect((await realFetchPage('https://shop.example/a')).html).toContain('£5')
     respond('<p>€', { headers: { 'content-type': 'text/html; charset=nonsense' } })
     expect((await realFetchPage('https://shop.example/a')).html).toBe('<p>€')
+  })
+
+  it('does not hang on a page of endless tags', () => {
+    const start = performance.now()
+    for (const markup of ['<b>', '<', '&amp;']) {
+      expect(() => parsePage(markup.repeat(1_000_000))).toThrow('too much markup')
+    }
+    parsePage('<b>'.repeat(29_000))
+    expect(performance.now() - start).toBeLessThan(3000)
   })
 
   it('refuses errors, other files, huge pages and other protocols', async () => {

@@ -8,6 +8,9 @@ export type FetchPage = (url: string) => Promise<FetchedPage>
 
 const TIMEOUT_MS = 15_000
 const MAX_BYTES = 5_000_000
+// The largest of 36 shop pages had 6,000 tags.
+const MAX_TAGS = 30_000
+const MAX_MARKS = 100_000 // every < and &, since each can become a node of its own
 
 async function readBody(response: Response): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Uint8Array<ArrayBuffer>[] = []
@@ -54,5 +57,13 @@ export const fetchPage: FetchPage = async (url) => {
 
 /** Service workers have no DOMParser. */
 export function parsePage(html: string): Document {
+  // The parser's time grows with the square of the nesting depth: a hostile megabyte took 49 seconds.
+  let tags = 0
+  let marks = 0
+  for (const [mark] of html.matchAll(/<[a-z]?|&/gi)) {
+    marks++
+    if (mark.length === 2) tags++
+    if (tags > MAX_TAGS || marks > MAX_MARKS) throw new Error('Page has too much markup to read')
+  }
   return parseHTML(html).document
 }

@@ -58,6 +58,10 @@ interface GroqOptions {
   signal?: AbortSignal
 }
 
+const ADDRESS = /\b[a-z][a-z\d+.-]{0,20}:\/\/([^\s/:<>"'`]+)[^\s<>"'`]*/gi
+const BARE_ADDRESS =
+  /(?<![\p{L}\p{N}_.@/-])((?:[\p{L}\p{N}-]{1,63}\.){1,8}\p{L}{2,24})(?::\d{1,5})?\/[^\s<>"'`]*/giu
+
 function describePage(page: PageExtract): string {
   const lines = [
     `Site: ${new URL(page.url).hostname}`,
@@ -67,13 +71,26 @@ function describePage(page: PageExtract): string {
     page.text,
   ]
   // Redacted before it is cut, because half a secret no longer looks like one.
-  return redact(lines.join('\n')).slice(0, MAX_PROMPT_TEXT)
+  // Paths can name people and private documents, so only the hostname of a link is kept.
+  return redact(lines.join('\n'))
+    .replace(ADDRESS, '$1')
+    .replace(BARE_ADDRESS, '$1')
+    .slice(0, MAX_PROMPT_TEXT)
 }
 
+const QUOTED = /"[^"]*"|“[^”]*”|«[^»]*»|„[^“”]*[“”]/g
+
 function isFirstPerson(text: string): boolean {
+  const own = text.replace(QUOTED, '')
+  // "we" and "my" are ordinary words in other languages, such as Polish.
+  const isEnglish = /\b(?:the|a|of|is|are|was|to|in)\b/i.test(own)
   return (
-    /(?:^|[.!?]\s+)(?:I|We|My|Our|Here(?:'s|’s| is| are))\b/.test(text) ||
-    /\b(?:I|we)['’](?:m|ve|ll|d|re)\b/i.test(text)
+    // A capital after "My" makes it a name, as in "My Neighbor Totoro".
+    /(?:^|[.!?]\s+)(?:(?:We|My|Our) [^\p{Lu}]|I\s|Here(?:'s|’s| is| are)\b)/u.test(own) ||
+    /\b(?:I|we)['’](?:m|ve|ll|d|re)\b/i.test(own) ||
+    // Not after a capitalised word: "Elizabeth I began", "World War I ended".
+    /(?<!\p{Lu}\p{L}*\s+)\bI\s+\p{Ll}/u.test(own) ||
+    (isEnglish && /\b(?:we|my|our)\b/.test(own))
   )
 }
 
@@ -97,8 +114,11 @@ function readAnswer(content: string, page: PageExtract, prompt: string): Structu
   if (!title || title.length > MAX_TITLE_CHARS) return null
   if (!summary || summary.length > MAX_SUMMARY_CHARS) return null
   if (hasEmoji(title + summary)) return null
-  // A page may be called "Why I left", but the summary is never written in that voice.
-  if (isFirstPerson(summary) || (isFirstPerson(title) && !isFirstPerson(page.title))) return null
+  const pageTitle = squash(page.title).toLowerCase()
+  const isPageTitle = pageTitle.includes(title.toLowerCase())
+  if (isFirstPerson(summary) || /[!！]/.test(summary.replace(QUOTED, ''))) return null
+  // A page may be called "Why I left!", but the model does not get to invent that.
+  if (!isPageTitle && (isFirstPerson(title) || /[!！]/.test(title))) return null
 
   const source = squash(prompt).toLowerCase()
   const entities = new Map<string, Entity>()

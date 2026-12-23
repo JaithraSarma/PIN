@@ -14,7 +14,9 @@ The browser checks its own watches, with an alarm and `fetch`.
 - Only the device that armed a watch checks it, at most once a day, at most ten pages a run.
 - A watch is marked fired in the database before the notification is shown. If the browser stops in between, the ping is lost. That is better than sending it twice.
 - A price counts only when the page is clear about it. Ranges, "from" prices, several variants with different prices, a changed currency, a different product or a drop over 90% never fire.
-- Prices come from JSON-LD, then microdata, then product meta tags. A page with none of these is used only if every price beside its single heading is the same and it has a buy button.
+- Text beside an amount is only accepted if every word of it is understood. Deposits, instalments, unit prices, delivery and member prices have too many names to list, so an unknown word means no price. In markup, any stated condition does the same.
+- Prices come from JSON-LD, then microdata, then product meta tags. Sources are combined only when they name the same product. A page with none of these is used only if every amount around its single heading is the same full price and it has a buy button.
+- Pages over 5 MB, 30,000 tags or 100,000 markup characters are refused, because the HTML parser slows down with the square of the nesting depth.
 
 There are no per-shop templates. The blueprint asked for the top 50 shops. On 2026-12-23 one request was sent to a product page at each of 36 shop sites, with no attempt to get past a block. The general rules handled every shop page that loaded except Bandcamp, so templates would have added almost nothing:
 

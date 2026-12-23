@@ -74,6 +74,16 @@ describe('the request', () => {
     expect(body).not.toMatch(/abc123|\/glass|ada@example/)
   })
 
+  it('cuts every address in the text down to its hostname', async () => {
+    const { fetch, run } = groq(completion(good))
+    const text =
+      'See https://docs.example/team/plan-2027?x=1, http://a.example:8080/private and intra.example/users/ada.'
+    await run({ text })
+    const content: string = sent(fetch).messages[1].content
+    expect(content).toMatch(/See docs\.example,? a\.example and intra\.example/)
+    expect(content).not.toMatch(/plan-2027|8080|private|users/)
+  })
+
   it('asks for strict JSON with every field required', async () => {
     const { fetch, run } = groq(completion(good))
     await run()
@@ -122,6 +132,10 @@ describe('validation', () => {
     ['emoji', { ...good, summary: 'Glass is a solid 🔥' }],
     ['a first-person summary', { ...good, summary: 'I noticed that glass is a solid.' }],
     ['a contraction', { ...good, summary: "Glass, which we've read about, is a solid." }],
+    ['a later I', { ...good, summary: 'After a test, I found that glass is hard.' }],
+    ['a lowercase we', { ...good, summary: 'In the lab we melted the sand.' }],
+    ['a lowercase my', { ...good, summary: 'A story of my time with the glass trade.' }],
+    ['an exclamation mark', { ...good, summary: 'Glass is a solid!' }],
     ['a first-person title', { ...good, title: 'My notes on glass' }],
   ])('asks once more after %s', async (_, bad) => {
     const { fetch, run } = groq(completion(bad), completion(good))
@@ -140,6 +154,14 @@ describe('validation', () => {
   it('accepts words that only look like the first person', async () => {
     const answer = { ...good, summary: 'Glass was rationed in World War I. The US made more.' }
     expect(await groq(completion(answer)).run()).toEqual(answer)
+    for (const summary of [
+      'My Neighbor Totoro is a film by Hayao Miyazaki.',
+      'The essay “What we owe the sea” is about the coast.',
+      'The reign of Elizabeth I began in 1558.',
+      'Festiwal odbywa się we Wrocławiu.',
+    ]) {
+      expect(await groq(completion({ ...good, summary })).run()).toMatchObject({ summary })
+    }
     const title = 'Why I left the glass trade'
     expect(await groq(completion({ ...good, title })).run({ title })).toMatchObject({ title })
   })
