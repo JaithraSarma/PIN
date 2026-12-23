@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./styles.css": "./src/styles.css",
+    "./format": "./src/format.ts",
     "./*": "./src/*.tsx"
   },
   "dependencies": {

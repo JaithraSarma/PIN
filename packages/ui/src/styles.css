@@ -1,2 +1,317 @@
 @import "tailwindcss";
 @source ".";
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 200 800;
+  font-display: block;
+  src: url("./fonts/atkinson-next-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 200 800;
+  font-display: block;
+  src: url("./fonts/atkinson-next-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/*
+ * Every surface hangs from one vertical line, like a printed concordance. What you type starts on
+ * it, and so does the matching word in each result. Labels and dates end on its left.
+ * The marker colour has one meaning: this is what you were looking for.
+ */
+:root {
+  color-scheme: light dark;
+  --font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --side: 112px;
+  --gap: 12px;
+
+  --paper: #fbfcfc;
+  --ink: #14242c;
+  --quiet: #52646d;
+  --line: #b9c6cb;
+  --hover: #edf2f3;
+  --cloth: #0f4358;
+  --on-cloth: #ffffff;
+  --quiet-on-cloth: #bfd6df;
+  --link: #0f5a78;
+  --marker: #ffdd66;
+  --danger: #a3261f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17242b;
+    --ink: #e4ebed;
+    --quiet: #a3b4bb;
+    --line: #50646d;
+    --hover: #20313a;
+    --cloth: #1c566e;
+    --link: #93cce3;
+    --marker: #f3cb52;
+    --danger: #ffa198;
+  }
+}
+@media (min-width: 640px) {
+  :root {
+    --side: 190px;
+    --gap: 16px;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-family);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-line: var(--line);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
+}
+
+/* Outside the layers and this specific, because Chrome adds a style of its own to extension pages. */
+html body {
+  font-family: var(--font-family);
+  font-size: 14.5px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+/* Hidden ones would not be read out when their first message arrives. */
+[role="status"]:empty,
+[role="alert"]:empty {
+  margin: 0;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 16px;
+  }
+  /* The toolbar popup takes its size from the page. A fixed height keeps it still while typing. */
+  body.popup {
+    min-width: 460px;
+    min-height: 580px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  a {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2.5px;
+  }
+  mark {
+    background: var(--marker);
+    color: #14242c;
+    border-radius: 2px;
+    /* Wider than the word without moving it off the line. */
+    padding-inline: 2px;
+    margin-inline: -2px;
+  }
+}
+
+@layer components {
+  .page {
+    width: 100%;
+    max-width: 780px;
+    margin-inline: auto;
+    padding-inline: 14px;
+  }
+  .axis {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    column-gap: var(--gap);
+  }
+  .axis > * {
+    grid-column: 2;
+  }
+  .axis > .side {
+    grid-column: 1;
+    text-align: right;
+    color: var(--quiet);
+    font-size: 13px;
+    line-height: 21px;
+  }
+
+  .cloth {
+    background: var(--cloth);
+    color: var(--on-cloth);
+    color-scheme: dark;
+  }
+  .cloth .side {
+    color: var(--quiet-on-cloth);
+  }
+  .cloth a,
+  .cloth button {
+    color: inherit;
+  }
+  .cloth :focus-visible {
+    outline-color: var(--marker);
+  }
+  .axis > .wordmark {
+    color: var(--on-cloth);
+    font-weight: 750;
+    font-size: 20px;
+    line-height: 32px;
+  }
+  .query {
+    width: 100%;
+    height: 32px;
+    font-size: 20px;
+    background: none;
+    caret-color: var(--marker);
+  }
+  .query::placeholder {
+    color: var(--quiet-on-cloth);
+    opacity: 1;
+  }
+  /* The caret shows where you are. The line shows that this is a field. */
+  .query:focus-visible {
+    outline: none;
+  }
+  .query-field {
+    border-bottom: 2px solid var(--quiet-on-cloth);
+  }
+  .query-field:focus-within {
+    border-color: var(--marker);
+  }
+  .filter {
+    height: 28px;
+    max-width: 150px;
+    margin-left: -4px;
+    field-sizing: content;
+    font-size: 13px;
+    color: var(--quiet-on-cloth);
+    text-overflow: ellipsis;
+  }
+  .filter option {
+    color: #14242c;
+    background: #ffffff;
+  }
+
+  .entry {
+    grid-template-columns: var(--side) minmax(0, 1fr) 28px;
+    padding-block: 9px;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 92px;
+  }
+  .entry:hover {
+    background: var(--hover);
+  }
+  .entry-title {
+    justify-self: start;
+    font-size: 15.5px;
+    line-height: 21px;
+    font-weight: 650;
+    text-decoration-color: transparent;
+  }
+  .entry-title:hover,
+  .entry-title:focus-visible {
+    text-decoration-color: currentColor;
+  }
+  .entry > .open-details {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    color: var(--quiet);
+  }
+  .open-details:hover {
+    color: var(--ink);
+  }
+  /* The end of what comes before the match. Its start may be cut off. */
+  .before {
+    display: flex;
+    justify-content: flex-end;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 14.5px;
+    color: var(--quiet);
+    mask-image: linear-gradient(to right, transparent, #000 28px);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--quiet);
+    border-radius: 4px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .button:hover {
+    background: var(--hover);
+  }
+  .button.main-action {
+    background: var(--cloth);
+    border-color: var(--cloth);
+    color: var(--on-cloth);
+  }
+  .button.main-action:hover {
+    filter: brightness(1.15);
+  }
+  .button.danger {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .button:disabled,
+  .button[aria-disabled="true"] {
+    opacity: 0.6;
+  }
+  .text-button {
+    min-height: 24px;
+    color: var(--link);
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2.5px;
+  }
+  .field {
+    width: 100%;
+    max-width: 380px;
+    min-height: 34px;
+    padding: 5px 9px;
+    border: 1px solid var(--quiet);
+    border-radius: 4px;
+    background: var(--paper);
+  }
+  .field::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+  }
+  /* Quick answers should not flash a message first. */
+  .if-slow {
+    animation: show 1ms 700ms both;
+  }
+  @keyframes show {
+    from {
+      visibility: hidden;
+    }
+  }
+}
+
+/* On a phone the settings labels go above their text. */
+@media (max-width: 520px) {
+  .axis.tight {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .axis.stack > *,
+  .axis.stack > .side {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

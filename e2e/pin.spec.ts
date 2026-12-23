@@ -83,7 +83,7 @@ test('the popup button pins the tab behind it', async ({ context, popupUrl }) =>
   const popup = await context.newPage()
   await popup.goto(popupUrl)
   await page.bringToFront()
-  await popup.evaluate(() => document.querySelector('button')?.click())
+  await popup.getByRole('button', { name: 'Pin this page' }).dispatchEvent('click')
   await expect(popup.getByRole('status')).toHaveText('Pinned.')
   await expect(popup.getByRole('listitem')).toHaveCount(1)
 })

@@ -91,7 +91,7 @@ function passes(pin: Pin, { hostname, from, to, watch }: Filters): boolean {
  * One pattern per word. Each matches the start of a word, so results appear while typing. A single
  * letter, such as what is left of "C++", would match far too much that way and must stand alone.
  */
-function keywords(query: string): RegExp[] {
+export function keywords(query: string): RegExp[] {
   const all = [
     ...new Set(
       query

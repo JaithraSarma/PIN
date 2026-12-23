@@ -1,70 +1,104 @@
-import { PinDb } from '@pin/core/db'
-import type { Pin } from '@pin/core/types'
+import type { PinDb } from '@pin/core/db'
+import { moment } from '@pin/ui/format'
+import { Recall } from '@pin/ui/recall'
+import type { Sharing } from '@pin/ui/share-section'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
-import { noteOpened, pinActiveTab } from '../../utils/client'
+import { useMemo, useState } from 'react'
+import {
+  armWatch,
+  cancelWatch,
+  deletePin,
+  embedQuery,
+  noteOpened,
+  pinActiveTab,
+  sharePin,
+  unsharePin,
+} from '../../utils/client'
 import { pinIdFromHash } from '../../utils/pin-page'
-import { readStatus } from '../../utils/settings'
+import { getSetting, type LastPin, readStatus, type Status } from '../../utils/settings'
 
-const db = new PinDb()
-// Set when a notification opened this page.
-const onlyPinId = pinIdFromHash(location.hash)
+const SETTINGS = '/options.html'
+const HOUR = 60 * 60 * 1000
+const watchActions = { arm: armWatch, cancel: cancelWatch }
 
-function matches(pin: Pin, query: string): boolean {
-  return [pin.title, pin.hostname, pin.summary, pin.selection ?? '', pin.text].some((field) =>
-    field.toLowerCase().includes(query),
+function toSharing(sync: Status['sync']): Sharing | null {
+  if (sync.state === 'unavailable') return null
+  if (sync.state === 'signed-out') return { state: 'signed-out' }
+  return { state: 'ready', share: sharePin, unshare: unsharePin }
+}
+
+export function App({ db }: { db: PinDb }) {
+  const pins = useLiveQuery(() => db.pins.orderBy('pinnedAt').reverse().toArray(), [db])
+  const checks = useLiveQuery(() => db.checks.toArray(), [db])
+  const status = useLiveQuery(() => readStatus(db), [db])
+  const deviceId = useLiveQuery(async () => (await getSetting(db, 'deviceId')) ?? '', [db])
+  const syncState = status?.sync
+  const sharing = useMemo(() => (syncState ? toSharing(syncState) : null), [syncState])
+  if (!pins || !checks || !status || deviceId === undefined) return null
+
+  return (
+    <Recall
+      pins={pins}
+      embed={embedQuery}
+      settingsUrl={SETTINGS}
+      firstPinId={pinIdFromHash(location.hash)}
+      deviceId={deviceId}
+      checks={checks}
+      watchRequests={status.watchRequests}
+      watchActions={watchActions}
+      sharing={sharing}
+      groq={status.groq}
+      onOpen={noteOpened}
+      deletePin={deletePin}
+      empty={
+        <div>
+          <h2 className="font-semibold">No pins yet.</h2>
+          <p className="mt-1">
+            Open a page worth keeping and pin it here, or right-click it and choose "Pin this page".
+            To keep one passage, select it first.
+          </p>
+          <p className="mt-2">
+            <a href="/onboarding.html" target="_blank" rel="noopener">
+              Let Pin save pages by itself
+            </a>
+          </p>
+        </div>
+      }
+    >
+      <PinThisPage lastPin={status.lastPin} />
+    </Recall>
   )
 }
 
-export function App() {
-  const [query, setQuery] = useState('')
+/** The context menu has no window to answer in, so its last result is shown here. */
+function describe({ ok, reason, at }: LastPin): string | null {
+  if (Date.now() - at > HOUR) return null
+  return ok ? `Pinned ${moment(at)}.` : `Not pinned ${moment(at)}. ${reason}`
+}
+
+function PinThisPage({ lastPin }: { lastPin: LastPin | null }) {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const status = useLiveQuery(() => readStatus(db))
-  const pins = useLiveQuery(() => db.pins.orderBy('pinnedAt').reverse().toArray())
-  const needle = query.trim().toLowerCase()
-  const shown = pins?.filter((pin) => (onlyPinId ? pin.id === onlyPinId : matches(pin, needle)))
 
   async function pin() {
+    if (busy) return
     setBusy(true)
+    setMessage('')
     const result = await pinActiveTab()
     setMessage(result.ok ? 'Pinned.' : result.reason)
     setBusy(false)
   }
 
   return (
-    <main className="flex w-96 flex-col gap-3 p-4 text-sm">
-      <button type="button" className="border p-2" onClick={pin} disabled={busy}>
-        Pin this page
-      </button>
-      <p role="status">{message ?? status?.lastPin?.reason}</p>
-      <input
-        type="search"
-        className="border p-2"
-        aria-label="Search pins"
-        placeholder="Search pins"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {pins?.length === 0 && <p>No pins yet.</p>}
-      {pins && pins.length > 0 && shown?.length === 0 && <p>No pins match.</p>}
-      <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
-        {shown?.map((item) => (
-          <li key={item.id}>
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
-              className="block"
-              onClick={() => noteOpened(item.id)}
-            >
-              <span className="block underline">{item.title}</span>
-              <span className="block">{item.hostname}</span>
-              {item.watch?.change && <span className="block">{item.watch.change}</span>}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <div className="page axis pt-3">
+      <div>
+        <button type="button" className="button main-action" onClick={pin} aria-disabled={busy}>
+          Pin this page
+        </button>
+        <p role="status" className="mt-1.5">
+          {message ?? (lastPin && describe(lastPin))}
+        </p>
+      </div>
+    </div>
   )
 }

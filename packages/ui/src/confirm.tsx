@@ -1,0 +1,80 @@
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+
+interface Choice {
+  label: string
+  run: () => void
+}
+
+/** A button that asks once more, in place, before it does something that cannot be undone. */
+export function Confirm({
+  label,
+  question,
+  choices,
+  keep,
+  busy = false,
+}: {
+  label: string
+  question: ReactNode
+  choices: Choice[]
+  keep: string
+  busy?: boolean
+}) {
+  const [asking, setAsking] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const way = useRef<HTMLButtonElement>(null)
+  const wasAsking = useRef(false)
+
+  useEffect(() => {
+    if (asking) way.current?.focus()
+    else if (wasAsking.current) trigger.current?.focus()
+    wasAsking.current = asking
+  }, [asking])
+
+  if (!asking) {
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        className="button danger"
+        aria-disabled={busy}
+        onClick={() => setAsking(true)}
+      >
+        {label}
+      </button>
+    )
+  }
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields, and here are none.
+    <div
+      role="group"
+      aria-label={label}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        // The browser would close the popup, and the page behind this would go back.
+        event.preventDefault()
+        event.stopPropagation()
+        setAsking(false)
+      }}
+    >
+      <div>{question}</div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {choices.map((choice) => (
+          <button
+            key={choice.label}
+            type="button"
+            className="button danger"
+            onClick={() => {
+              setAsking(false)
+              choice.run()
+            }}
+          >
+            {choice.label}
+          </button>
+        ))}
+        <button ref={way} type="button" className="button" onClick={() => setAsking(false)}>
+          {keep}
+        </button>
+      </div>
+    </div>
+  )
+}
