@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { parseHTML } from 'linkedom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { cpuTime } from '../../testing/cpu-time.ts'
 import { extractPage } from '../extract.ts'
 import { extractEventAt, extractProduct, readProduct } from './product.ts'
 
@@ -102,6 +103,17 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     for (const query of ['?variant=3', '?variant=3&page=1']) {
       expect(extract(page, url + query)).toMatchObject({ priceMinor: null, inStock: null })
     }
+  })
+
+  it('reads the address where Firefox hides the iterators of its parameters', () => {
+    onTestFinished(() => vi.restoreAllMocks())
+    for (const name of ['values', 'keys'] as const) {
+      vi.spyOn(URLSearchParams.prototype, name).mockReturnValue(
+        {} as URLSearchParamsIterator<string>,
+      )
+    }
+    const page = ld({ ...lamp, offers: { ...offer, url: '/lamp?variant=1' } })
+    expect(extract(page, `${url}?variant=1`)?.priceMinor).toBe(4990)
   })
 
   it('knows a variant by any parameter of the offers, or by SKU', () => {
@@ -411,10 +423,11 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     ]
     for (const page of pages) {
       const doc = parse(page)
-      const start = performance.now()
-      extractProduct(doc, `${url}?${many(1000, 'a&')}`)
-      extractEventAt(doc)
-      expect(performance.now() - start).toBeLessThan(1000)
+      const time = cpuTime(() => {
+        extractProduct(doc, `${url}?${many(1000, 'a&')}`)
+        extractEventAt(doc)
+      })
+      expect(time).toBeLessThan(1000)
     }
   })
 

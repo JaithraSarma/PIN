@@ -357,13 +357,14 @@ function listOffer(offer: Json, around: Container, product: Json, page: URL, now
 /** The offers for this address: one variant if it names one, otherwise all. */
 function offersFor(page: URL, offers: Listed[]): Listed[] {
   const query = page.searchParams
-  const values = [...query.values()].filter(Boolean)
+  // Content scripts in Firefox cannot iterate over what values() and keys() return.
+  const values = [...query].map(([, value]) => value).filter(Boolean)
   const matching: Listed[] = []
   let isVariant = query.has('variant')
   for (const offer of offers) {
     const url = parseUrl(offer.url, page.href)
     const own = url?.pathname === page.pathname ? url.searchParams : null
-    const names = own ? [...own.keys()] : []
+    const names = own ? [...own].map(([name]) => name) : []
     if (names.some((name) => query.has(name))) isVariant = true
     const isAddress =
       own !== null &&
