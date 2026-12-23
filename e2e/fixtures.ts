@@ -1,10 +1,19 @@
 import { fileURLToPath } from 'node:url'
-import { type BrowserContext, test as base, chromium, type Worker } from '@playwright/test'
+import {
+  type BrowserContext,
+  test as base,
+  chromium,
+  expect,
+  type Page,
+  type Worker,
+} from '@playwright/test'
 import { TestSite } from './server.ts'
 
 const extensionPath = fileURLToPath(
   new URL('../apps/extension/.output/chrome-mv3-e2e', import.meta.url),
 )
+
+const isOnboarding = (page: Page) => page.url().endsWith('/onboarding.html')
 
 interface Fixtures {
   site: TestSite
@@ -35,11 +44,15 @@ export const test = base.extend<Fixtures>({
     await context.close()
   },
   background: async ({ context }, use) => {
-    await use(context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker')))
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+    // Installing opens onboarding. Closed here, or it would take the focus from the test's own page.
+    await expect.poll(() => context.pages().some(isOnboarding)).toBe(true)
+    await context.pages().find(isOnboarding)?.close()
+    await use(worker)
   },
   popupUrl: async ({ background }, use) => {
     await use(new URL('/popup.html', background.url()).href)
   },
 })
 
-export { expect } from '@playwright/test'
+export { expect }

@@ -24,7 +24,7 @@ export default defineBackground(() => {
   cloud.syncAfterChanges(db)
 
   // Every listener is added before anything is awaited, or the event that started the worker is lost.
-  browser.runtime.onInstalled.addListener(async () => {
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
     await browser.contextMenus.removeAll()
     browser.contextMenus.create({
       id: 'pin-page',
@@ -36,6 +36,7 @@ export default defineBackground(() => {
       title: 'Pin selection',
       contexts: ['selection'],
     })
+    if (reason === 'install') await browser.tabs.create({ url: '/onboarding.html' })
     await resume(db)
   })
   browser.runtime.onStartup.addListener(() => resume(db))
