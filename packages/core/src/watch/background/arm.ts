@@ -1,7 +1,7 @@
 import { type PinDb, updatePin } from '../../db.ts'
-import type { Check, Pin, Product, Watch, WatchKind } from '../../types.ts'
+import type { Check, Pin, Watch, WatchKind } from '../../types.ts'
 import { DAY, DEFAULT_DROP_PERCENT, isSameProduct } from '../evaluate.ts'
-import { extractProduct } from '../product.ts'
+import { type Reading, readProduct } from '../product.ts'
 import { type FetchPage, parsePage } from './fetch-page.ts'
 import { nextDailyCheck } from './run.ts'
 
@@ -25,16 +25,19 @@ async function readBaseline(
   pin: Pin,
   kind: 'price' | 'availability',
   fetchPage: FetchPage,
-): Promise<Product | string> {
-  let product: Product | null
+  now: number,
+): Promise<Reading | string> {
+  let reading: Reading | null
   try {
     const page = await fetchPage(pin.url)
-    product = extractProduct(parsePage(page.html), page.url)
+    reading = readProduct(parsePage(page.html), page.url, now)
   } catch (error) {
     console.warn('Page could not be read for a watch', error)
     return 'This site does not let Pin check the page in the background.'
   }
-  if (!product || (pin.product && !isSameProduct(pin.product, product))) {
+  if (!reading) return 'This page does not state its product in a way that Pin can check.'
+  const { product } = reading
+  if (pin.product && !isSameProduct(pin.product, product)) {
     return 'Pin could not find this product on the signed-out page.'
   }
   if (kind === 'price' && product.priceMinor === null) {
@@ -45,7 +48,7 @@ async function readBaseline(
       ? 'This is in stock now.'
       : 'Pin could not tell from the signed-out page whether this is in stock.'
   }
-  return product
+  return reading
 }
 
 export async function armWatch(
@@ -53,7 +56,7 @@ export async function armWatch(
   kind: WatchKind,
   { db, fetchPage, deviceId, now, dropPercent = DEFAULT_DROP_PERCENT }: ArmOptions,
 ): Promise<ArmResult> {
-  let baseline: Product | null = null
+  let reading: Reading | null = null
   let nextCheckAt = nextDailyCheck(now)
   if (kind === 'event') {
     if (pin.eventAt === null) return { ok: false, reason: 'Pin found no event date on this page.' }
@@ -62,9 +65,9 @@ export async function armWatch(
     }
     nextCheckAt = pin.eventAt - DAY
   } else {
-    const read = await readBaseline(pin, kind, fetchPage)
+    const read = await readBaseline(pin, kind, fetchPage, now)
     if (typeof read === 'string') return { ok: false, reason: read }
-    baseline = read
+    reading = read
   }
 
   const watch: Watch = {
@@ -72,7 +75,7 @@ export async function armWatch(
     kind,
     deviceId,
     armedAt: now,
-    baseline,
+    baseline: reading?.product ?? null,
     dropPercent,
     eventAt: kind === 'event' ? pin.eventAt : null,
     state: 'armed',
@@ -85,6 +88,7 @@ export async function armWatch(
     nextCheckAt,
     failures: 0,
     unreachable: false,
+    ...(reading && { source: reading.source, offerKey: reading.offerKey }),
   }
   return db.transaction('rw', db.pins, db.outbox, db.checks, async (): Promise<ArmResult> => {
     const armed = await updatePin(db, pin.id, { watch })

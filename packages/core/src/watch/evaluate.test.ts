@@ -43,24 +43,14 @@ describe('evaluateWatch', () => {
     ['another SKU', { priceMinor: 7200, sku: 'L2' }, false],
     ['something that is sold out', { priceMinor: 7200, inStock: false }, false],
     [
-      'a slightly reworded name without a SKU',
-      { priceMinor: 7200, sku: null, name: 'Arc lamp brushed steel floor stand – 40% off' },
+      'the same name in other case and spacing, without a SKU',
+      { priceMinor: 7200, sku: null, name: 'ARC lamp,  brushed steel floor stand ' },
       true,
     ],
-    ['another name without a SKU', { priceMinor: 7200, sku: null, name: 'Desk lamp' }, false],
-    ['another model number', { priceMinor: 7200, sku: null, name: `${lamp.name} 2` }, false],
+    ['another name with the same SKU', { priceMinor: 7200, name: 'Arc lamp' }, true],
+    ['one more word without a SKU', { priceMinor: 7200, sku: null, name: `${lamp.name} 2` }, false],
   ])('price: %s', (_, observed, changed) => {
     expect(evaluateWatch(price, { ...lamp, ...observed }, now).changed).toBe(changed)
-  })
-
-  it('stays fast on hostile names', () => {
-    const start = performance.now()
-    const numbers = Array.from({ length: 50_000 }, (_, index) => index).join(' ')
-    for (const name of ['1'.repeat(100_000), numbers]) {
-      const hostile = { ...lamp, sku: null, name }
-      evaluateWatch({ ...price, baseline: hostile }, hostile, now)
-    }
-    expect(performance.now() - start).toBeLessThan(500)
   })
 
   it('never fires on a zero drop', () => {
@@ -74,6 +64,9 @@ describe('evaluateWatch', () => {
     })
     expect(evaluateWatch(stock, { ...lamp, inStock: null }, now).changed).toBe(false)
     expect(evaluateWatch(stock, { ...lamp, sku: 'L2' }, now).changed).toBe(false)
+    expect(evaluateWatch(stock, { ...lamp, currency: 'USD' }, now).changed).toBe(false)
+    const unpriced = { ...lamp, priceMinor: null, currency: null, inStock: false }
+    expect(evaluateWatch({ ...stock, baseline: unpriced }, lamp, now).changed).toBe(true)
     expect(evaluateWatch(stock, null, now).changed).toBe(false)
   })
 

@@ -65,10 +65,16 @@ export interface PageExtract {
   eventAt: number | null
 }
 
+/** The kind of markup that a product was read from. */
+export type ProductSource = 'json-ld' | 'microdata' | 'meta'
+
 export interface Check {
   pinId: string
   watchId: string
   nextCheckAt: number
   failures: number
   unreachable: boolean
+  // What the baseline was read from. Absent for events.
+  source?: ProductSource
+  offerKey?: string
 }

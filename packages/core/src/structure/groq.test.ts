@@ -77,11 +77,11 @@ describe('the request', () => {
   it('cuts every address in the text down to its hostname', async () => {
     const { fetch, run } = groq(completion(good))
     const text =
-      'See https://docs.example/team/plan-2027?x=1, http://a.example:8080/private and intra.example/users/ada.'
+      'See https://docs.example/team/plan-2027?x=1, http://a.example:8080/private, //news.example/private/two and intra.example/users/ada.'
     await run({ text })
     const content: string = sent(fetch).messages[1].content
-    expect(content).toMatch(/See docs\.example,? a\.example and intra\.example/)
-    expect(content).not.toMatch(/plan-2027|8080|private|users/)
+    expect(content).toMatch(/See docs\.example,? a\.example,? news\.example and intra\.example/)
+    expect(content).not.toMatch(/plan-2027|8080|private|two|users/)
   })
 
   it('asks for strict JSON with every field required', async () => {

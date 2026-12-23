@@ -58,7 +58,7 @@ interface GroqOptions {
   signal?: AbortSignal
 }
 
-const ADDRESS = /\b[a-z][a-z\d+.-]{0,20}:\/\/([^\s/:<>"'`]+)[^\s<>"'`]*/gi
+const ADDRESS = /(?:\b[a-z][a-z\d+.-]{0,20}:|(?<![\p{L}\p{N}]))\/\/([^\s/:<>"'`]+)[^\s<>"'`]*/giu
 const BARE_ADDRESS =
   /(?<![\p{L}\p{N}_.@/-])((?:[\p{L}\p{N}-]{1,63}\.){1,8}\p{L}{2,24})(?::\d{1,5})?\/[^\s<>"'`]*/giu
 

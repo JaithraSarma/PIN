@@ -5,8 +5,6 @@ export const DAY = 24 * 60 * 60 * 1000
 export const DEFAULT_DROP_PERCENT = 5
 // Nobody sells at a tenth of the price. A page that seems to is being misread.
 const BELIEVABLE_DROP_PERCENT = 90
-const SAME_NAME = 0.8
-export const MAX_NAME_CHARS = 300
 
 export interface Verdict {
   changed: boolean
@@ -25,36 +23,24 @@ export function suggestWatch(
   return page.product && page.product.priceMinor !== null ? 'price' : null
 }
 
-function nameWords(name: string): Set<string> {
-  // "60% off" comes and goes with the sale.
-  const text = name
-    .slice(0, MAX_NAME_CHARS)
-    .toLowerCase()
-    .replace(/\d+\s?%(?:\s?off)?/g, ' ')
-  return new Set(text.match(/[\p{L}\p{N}]+/gu) ?? [])
+function plainName({ name }: Product): string {
+  return name.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
 export function isSameProduct(a: Product, b: Product): boolean {
-  if (a.sku && b.sku) return a.sku === b.sku
-  const left = nameWords(a.name)
-  const right = nameWords(b.name)
-  const shared = [...left].filter((word) => right.has(word))
-  // A different number is a different model or size, however alike the rest is.
-  const differs = [...left, ...right].some(
-    (word) => /\d/.test(word) && !(left.has(word) && right.has(word)),
-  )
-  return !differs && (2 * shared.length) / (left.size + right.size) >= SAME_NAME
+  return a.sku && b.sku ? a.sku === b.sku : plainName(a) === plainName(b)
 }
 
 /** Whether the page answered the question the watch asks, whatever the answer. */
 export function isReadable(watch: Watch, observed: Product | null): observed is Product {
   if (!observed || !watch.baseline || !isSameProduct(watch.baseline, observed)) return false
+  // Something sold out often has no price, and then no currency either.
+  const { currency } = watch.baseline
+  if (currency && observed.currency && currency !== observed.currency) return false
   if (watch.kind === 'availability') return observed.inStock !== null
   if (observed.inStock === false) return true
   return (
-    observed.priceMinor !== null &&
-    observed.currency === watch.baseline.currency &&
-    dropPercent(watch.baseline, observed) <= BELIEVABLE_DROP_PERCENT
+    observed.priceMinor !== null && dropPercent(watch.baseline, observed) <= BELIEVABLE_DROP_PERCENT
   )
 }
 

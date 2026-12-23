@@ -2,7 +2,7 @@
 import { parseHTML } from 'linkedom'
 import { describe, expect, it } from 'vitest'
 import { extractPage } from '../extract.ts'
-import { extractEventAt, extractProduct } from './product.ts'
+import { extractEventAt, extractProduct, readProduct } from './product.ts'
 
 const url = 'https://shop.example/lamp'
 const parsers = [
@@ -26,6 +26,7 @@ function ld(data: unknown, body = ''): string {
 
 describe.each(parsers)('extractProduct with $name', ({ parse }) => {
   const extract = (page: string, at = url) => extractProduct(parse(page), at)
+  const read = (page: string, at = url) => readProduct(parse(page), at)
 
   it('reads JSON-LD', () => {
     const offers = { ...offer, availability: 'https://schema.org/InStock' }
@@ -94,14 +95,50 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
       { ...offer, url: '/lamp?variant=1' },
       { ...offer, price: 60, url: '/lamp?variant=2' },
     ]
-    expect(extract(ld({ ...lamp, offers }), `${url}?variant=2`)?.priceMinor).toBe(6000)
-    expect(extract(ld({ ...lamp, offers }))?.priceMinor).toBeNull()
+    const page = ld({ ...lamp, offers })
+    expect(extract(page, `${url}?variant=2`)?.priceMinor).toBe(6000)
+    expect(extract(page, `${url}?variant=2&page=3`)?.priceMinor).toBe(6000)
+    expect(extract(page)?.priceMinor).toBeNull()
+    for (const query of ['?variant=3', '?variant=3&page=1']) {
+      expect(extract(page, url + query)).toMatchObject({ priceMinor: null, inStock: null })
+    }
+  })
+
+  it('knows a variant by any parameter of the offers, or by SKU', () => {
+    const red = { ...offer, url: '/lamp?color=red', availability: 'InStock' }
+    expect(extract(ld({ ...lamp, offers: red }), `${url}?color=red`)?.priceMinor).toBe(4990)
+    expect(extract(ld({ ...lamp, offers: red }), `${url}?color=blue`)).toMatchObject({
+      priceMinor: null,
+      inStock: null,
+    })
+    const offers = [
+      { ...offer, sku: 'A' },
+      { ...offer, sku: 'B', price: 60 },
+    ]
+    expect(extract(ld({ ...lamp, offers }), `${url}?item=B`)?.priceMinor).toBe(6000)
+  })
+
+  it('reads the variants of a product group', () => {
+    const hasVariant = [
+      { '@type': 'Product', sku: 'A', url: '/lamp?size=s', offers: offer },
+      { '@type': 'Product', sku: 'B', url: '/lamp?size=l', offers: { ...offer, price: 60 } },
+    ]
+    const page = ld({ '@type': 'ProductGroup', name: 'Arc lamp', hasVariant })
+    expect(read(page, `${url}?size=l`)).toEqual({
+      source: 'json-ld',
+      offerKey: '["B","/lamp?size=l",null]',
+      product: { name: 'Arc lamp', priceMinor: 6000, currency: 'EUR', inStock: null, sku: null },
+    })
+    expect(extract(page)?.priceMinor).toBeNull()
   })
 
   it('picks the product in the heading and ignores related ones', () => {
     const other = { ...lamp, name: 'Desk lamp', offers: { ...offer, price: 5 } }
     expect(extract(ld([other, lamp], '<h1>Arc lamp</h1>'))?.priceMinor).toBe(4990)
     expect(extract(ld([other, lamp], '<h1>Lamps</h1>'))).toBeNull()
+    expect(extract(ld([other, lamp], '<h1>Lamp</h1>'))).toBeNull()
+    const shoe = { ...lamp, name: 'Nike Air Max 90' }
+    expect(extract(ld([other, shoe], '<h1>Air Max 90</h1>'))?.name).toBe('Nike Air Max 90')
   })
 
   it.each([
@@ -138,16 +175,25 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     })
   })
 
-  it('reads product meta tags, and fills a gap in JSON-LD from them', () => {
+  it('reads product meta tags', () => {
     const tags = `<meta property="og:title" content="Arc lamp | Shop"><meta property="product:price:amount" content="49.90">
       <meta property="product:price:currency" content="EUR"><meta property="product:availability" content="out of stock">`
-    expect(extract(html('', tags))).toMatchObject({ priceMinor: 4990, inStock: false })
-    const bare = `<script type="application/ld+json">{"@type":"Product","name":"Arc lamp","sku":"L1"}</script>`
-    expect(extract(html('', tags + bare))).toMatchObject({
-      name: 'Arc lamp',
-      sku: 'L1',
-      priceMinor: 4990,
+    expect(read(html('', tags))).toMatchObject({
+      source: 'meta',
+      product: { name: 'Arc lamp | Shop', priceMinor: 4990, inStock: false },
     })
+    const used = '<meta property="product:condition" content="used">'
+    expect(extract(html('', tags + used))?.priceMinor).toBeNull()
+  })
+
+  it('never fills a gap in one source from another', () => {
+    const page = html(
+      '',
+      `<meta property="og:title" content="Arc lamp"><meta property="product:price:amount" content="49.90">
+      <meta property="product:price:currency" content="EUR">
+      <script type="application/ld+json">{"@type":"Product","name":"Arc lamp"}</script>`,
+    )
+    expect(read(page)).toMatchObject({ source: 'json-ld', product: { priceMinor: null } })
   })
 
   it.each([
@@ -168,20 +214,22 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
         },
       },
     ],
-    [
-      'a price without tax',
-      { priceSpecification: { price: 49.9, priceCurrency: 'EUR', valueAddedTaxIncluded: false } },
-    ],
     ['a member price', { ...offer, validForMemberTier: { name: 'Plus' } }],
     ['a price for ten', { ...offer, eligibleQuantity: { minValue: 10 } }],
     ['a lease', { ...offer, businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut' }],
     ['a price per litre', { ...offer, unitCode: 'LTR' }],
-    ['a price described as rent', { ...offer, description: 'Rental, three days' }],
     ['a used one', { ...offer, itemCondition: 'https://schema.org/UsedCondition' }],
+    ['one that is like new', { ...offer, itemCondition: 'LikeNew' }],
+    ['used ones from several sellers', { itemCondition: 'UsedCondition', offers: [offer, offer] }],
+    ['a price that starts later', { ...offer, validFrom: '2999-01-01' }],
+    ['a price that has ended', { ...offer, priceValidUntil: '2020-01-01' }],
+    ['an end date it cannot read', { ...offer, priceValidUntil: 'soon' }],
+    [
+      'a member price further in',
+      { ...offer, priceSpecification: { price: 49.9, validForMemberTier: { name: 'Plus' } } },
+    ],
     ['a bundle', { ...offer, includesObject: { name: 'Bulb' } }],
     ['another item', { ...offer, itemOffered: { name: 'Bulb' } }],
-    ['a deposit', { ...offer, name: 'Deposit' }],
-    ['a trade-in', { ...offer, name: 'Price with trade-in' }],
     ['a list price', { ...offer, priceType: 'https://schema.org/ListPrice' }],
     ['an instalment in words', { ...offer, price: '49.90 per month' }],
   ])('JSON-LD: gives no price for %s', (_, offers) => {
@@ -189,13 +237,29 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
   })
 
   it.each([
-    '<b itemprop="price" content="9.90">£9.90</b> per month',
-    '<b itemprop="price">£9.90</b> deposit',
-    'From <b itemprop="price" content="9.90">£9.90</b>',
-  ])('microdata: gives no price for %s', (price) => {
-    const body = `<div itemscope itemtype="https://schema.org/Product"><h1 itemprop="name">Arc lamp</h1>
-      <div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="priceCurrency" content="GBP"><p>${price}</p></div></div>`
-    expect(extract(html(body))).toMatchObject({ name: 'Arc lamp', priceMinor: null })
+    ['a price without tax', { priceSpecification: { ...offer, valueAddedTaxIncluded: false } }],
+    ['dates around today', { ...offer, validFrom: '2020-01-01', priceValidUntil: '2999-01-01' }],
+    ['a price that ends today', { ...offer, priceValidUntil: new Date().toLocaleDateString('sv') }],
+    [
+      'a lower member price beside it',
+      { ...offer, priceSpecification: { price: 40, validForMemberTier: { name: 'Plus' } } },
+    ],
+    ['a used one beside it', [offer, { ...offer, price: 20, itemCondition: 'UsedCondition' }]],
+  ])('JSON-LD: gives the price for %s', (_, offers) => {
+    expect(extract(ld({ ...lamp, offers }))?.priceMinor).toBe(4990)
+  })
+
+  it('gives no price or stock for a product that is itself used', () => {
+    const offers = { ...offer, availability: 'InStock', itemCondition: 'NewCondition' }
+    const used = { ...lamp, itemCondition: 'https://schema.org/UsedCondition', offers }
+    expect(extract(ld(used))).toMatchObject({ priceMinor: null, inStock: null })
+  })
+
+  it('tells offers apart by their own SKU, address and name', () => {
+    const keyOf = (own: object) => read(ld({ ...lamp, offers: { ...offer, ...own } }))?.offerKey
+    const others = [{ sku: 'X' }, { url: '/x' }, { url: '/x?variant=2' }, { name: 'Fabric sample' }]
+    expect(new Set([{}, ...others].map(keyOf)).size).toBe(5)
+    expect(keyOf({ price: 1 })).toBe(keyOf({}))
   })
 
   it('meta tags: gives no price when variants differ', () => {
@@ -216,7 +280,6 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
       })
     }
     expect(extract(html(`<h1>Arc lamp</h1>${bulb}`))).toBeNull()
-    expect(extract(ld({ ...lamp, name: 'Arc lamp bulb' }, '<h1>Arc lamp</h1>'))).toBeNull()
   })
 
   it('stays fast on hostile pages', () => {
@@ -229,66 +292,26 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
       html(
         `<div itemscope itemtype="https://schema.org/Product">${many(20_000, '<i itemprop="price">1</i>')}</div>`,
       ),
-      html(
-        `<h1>A</h1>${many(3000, '<div class="price">')}£1${many(3000, '</div>')}<button>Buy now</button>`,
-      ),
-      html(`${many(3000, '<div>')}<h1>A</h1><p class="price">£1</p><button>Buy now</button>`),
+      html(`${many(3000, '<div>')}<h1>A</h1><b itemscope itemprop="offers">£1</b>`),
+      ld({
+        ...lamp,
+        itemCondition: Array(50_000).fill('New'),
+        offers: Array(20_000).fill(offer),
+      }),
+      ld({ ...lamp, offers: Array(300).fill({ ...offer, url: `/lamp?${many(200, 'a&')}` }) }),
     ]
     for (const page of pages) {
       const doc = parse(page)
       const start = performance.now()
-      extractProduct(doc, url)
+      extractProduct(doc, `${url}?${many(1000, 'a&')}`)
       extractEventAt(doc)
       expect(performance.now() - start).toBeLessThan(1000)
     }
   })
 
-  describe('without markup', () => {
-    const buy = '<button> Add to basket </button>'
-    const product = (price: string, rest = buy) =>
-      html(`<main><div><h1>Arc lamp</h1>${price}${rest}</div>
-        <section><p class="price">£5.00</p></section></main>`)
-
-    it('reads the one price beside the heading', () => {
-      expect(extract(product('<p class="price font-bold">£49.90</p>'))).toEqual({
-        name: 'Arc lamp',
-        priceMinor: 4990,
-        currency: 'GBP',
-        inStock: null,
-        sku: null,
-      })
-      const sale = '<p class="price"><del>£80.00</del> <ins>£49.90</ins></p>'
-      expect(extract(product(sale))?.priceMinor).toBe(4990)
-    })
-
-    it.each([
-      ['no currency', product('<p class="price">49.90</p>')],
-      ['two prices', product('<p class="price">£49.90</p><p class="price">£59.90</p>')],
-      ['a "from" price', product('<p class="price">From £49.90</p>')],
-      [
-        'an instalment beside it',
-        product('<p class="price">£49.90</p><p>or 3 payments of £16.63</p>'),
-      ],
-      ['a unit after the price', product('<span class="price">£16.63</span> per month')],
-      [
-        'a unit on the next line',
-        product('<p class="price">£16.63</p><p>per month for 3 months</p>'),
-      ],
-      ['"from" on the line before', product('<p>From</p><p class="price">£16.63</p>')],
-      ['a deposit', product('<p>Deposit</p><p class="price">£16.63</p>')],
-      ['cents in their own element', product('<p class="price">£49<span>90</span></p>')],
-      ['raised cents', product('<p class="price">£49<sup>90</sup></p>')],
-      ['nothing to buy', product('<p class="price">£49.90</p>', '')],
-      ['a dollar sign from an unknown country', product('<p class="price">$49.90</p>')],
-      ['a second heading', product('<h1>Also</h1><p class="price">£49.90</p>')],
-    ])('gives up on %s', (_, page) => {
-      expect(extract(page)).toBeNull()
-    })
-
-    it('uses the language region to read a dollar sign', () => {
-      const page = html(`<h1>Arc lamp</h1><p class="price">$49.90</p>${buy}`, '', 'en-CA')
-      expect(extract(page)?.currency).toBe('CAD')
-    })
+  it('does not read a price from visible text', () => {
+    const page = html('<h1>Arc lamp</h1><p class="price">£49.90</p><button>Add to basket</button>')
+    expect(extract(page)).toBeNull()
   })
 
   it('finds nothing on an article', () => {

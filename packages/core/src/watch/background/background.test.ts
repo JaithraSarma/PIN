@@ -29,6 +29,10 @@ afterEach(async () => {
   await db.delete()
 })
 
+function page(html: string): FetchPage {
+  return vi.fn(async (url: string) => ({ url, html }))
+}
+
 function shop(price: number, availability = 'InStock', sku = 'L1'): FetchPage {
   const data = {
     '@type': 'Product',
@@ -36,8 +40,9 @@ function shop(price: number, availability = 'InStock', sku = 'L1'): FetchPage {
     sku,
     offers: { price, priceCurrency: 'EUR', availability },
   }
-  const html = `<html><head><script type="application/ld+json">${JSON.stringify(data)}</script></head></html>`
-  return vi.fn(async (url: string) => ({ url, html }))
+  return page(
+    `<html><head><script type="application/ld+json">${JSON.stringify(data)}</script></head></html>`,
+  )
 }
 const down: FetchPage = async () => {
   throw new Error('down')
@@ -92,12 +97,14 @@ describe('armWatch', () => {
     })
     const check = await db.checks.get('a')
     expect(check).toMatchObject({ watchId: armed.watch?.id, failures: 0, unreachable: false })
+    expect(check).toMatchObject({ source: 'json-ld', offerKey: '["L1",null,null]' })
     expect(check?.nextCheckAt).toBeGreaterThanOrEqual(now + DAY)
     expect(await db.outbox.get('a')).toMatchObject({ updatedAt: armed.updatedAt })
   })
 
   it.each<[string, 'price' | 'availability', FetchPage, RegExp]>([
     ['the site refuses', 'price', down, /does not let Pin check/],
+    ['there is no markup', 'price', page('<h1>Arc lamp</h1><b>£120</b>'), /does not state/],
     ['there is no price', 'price', shop(0), /one clear price/],
     ['it is another product', 'price', shop(120, 'InStock', 'L2'), /could not find this product/],
     ['it is in stock', 'availability', shop(120), /in stock now/],
@@ -265,6 +272,21 @@ describe('runDueWatches', () => {
     }
     expect(await checkWith(shop(0))).toMatchObject({ failures: 14, unreachable: true })
     expect(await checkWith(shop(120))).toMatchObject({ failures: 0, unreachable: false })
+  })
+
+  it('counts another kind of markup, or another offer, as a failure', async () => {
+    await arm('a')
+    const tags = `<meta property="og:title" content="Arc lamp"><meta property="product:retailer_item_id" content="L1">
+      <meta property="product:price:amount" content="72"><meta property="product:price:currency" content="EUR">`
+    const sample = { '@type': 'Product', name: 'Arc lamp', sku: 'L1' }
+    const offers = { name: 'Fabric sample', price: 72, priceCurrency: 'EUR' }
+    const other = `<script type="application/ld+json">${JSON.stringify({ ...sample, offers })}</script>`
+    for (const [index, html] of [tags, other].entries()) {
+      const { notify, done } = run(page(html), now + (index + 1) * 2 * DAY)
+      await done
+      expect(notify).not.toHaveBeenCalled()
+      expect(await db.checks.get('a')).toMatchObject({ failures: index + 1 })
+    }
   })
 
   it('goes on when a notification fails', async () => {

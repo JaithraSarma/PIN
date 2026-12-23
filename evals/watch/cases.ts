@@ -1,20 +1,30 @@
-import type { WatchKind } from '@pin/core/types'
-
 export interface WatchCase {
   id: string
-  kind: Exclude<WatchKind, 'event'>
+  kind: 'price' | 'availability'
   before: string
   after: string
-  changed: boolean
+  expected: 'ping' | 'quiet' | 'cannot be watched'
+  /** What the watched address ends in. */
+  query?: string
+}
+
+type Json = Record<string, unknown>
+
+function script(data: Json, body = ''): string {
+  return `<script type="application/ld+json">${JSON.stringify(data)}</script>${body}`
 }
 
 interface Offer {
   name?: string
-  sku?: string
+  sku?: string | null
   price?: string | number
   currency?: string
   stock?: string
-  extra?: Record<string, string>
+  /** More fields of the offer. */
+  extra?: Json
+  /** More fields of the product. */
+  product?: Json
+  body?: string
 }
 
 /** Schema.org JSON-LD, the way most shops publish it. */
@@ -25,6 +35,8 @@ function jsonLd({
   currency = 'EUR',
   stock = 'InStock',
   extra,
+  product,
+  body = '',
 }: Offer) {
   const offers = {
     '@type': 'Offer',
@@ -33,45 +45,67 @@ function jsonLd({
     availability: `https://schema.org/${stock}`,
     ...extra,
   }
-  const data = { '@context': 'https://schema.org', '@type': 'Product', name, sku, offers }
-  return `<title>${name}</title><script type="application/ld+json">${JSON.stringify(data)}</script><h1>${name}</h1>`
+  const data = { '@type': 'Product', name, sku: sku ?? undefined, offers, ...product }
+  return script(data, `<title>${name}</title><h1>${name}</h1>${body}`)
 }
 
 /** Microdata with a visible local price, as older European shops have it. */
-function microdata(price: string, stock = 'InStock') {
+function microdata(price: string, stock = 'InStock', old = '') {
   return `<div itemscope itemtype="http://schema.org/Product"><h1 itemprop="name">Kettle 1.7 l</h1>
     <div itemprop="offers" itemscope itemtype="http://schema.org/Offer"><meta itemprop="priceCurrency" content="EUR">
-    <span itemprop="price">${price}</span><link itemprop="availability" href="http://schema.org/${stock}"></div></div>`
+    ${old}<span itemprop="price">${price}</span><link itemprop="availability" href="http://schema.org/${stock}"></div></div>`
 }
 
 /** Hosted shop themes that only fill in the social tags. */
-function metaTags(price: string, currency = 'GBP') {
-  return `<meta property="og:type" content="product"><meta property="og:title" content="Board game">
+function metaTags(price: string, currency = 'GBP', name = 'Board game', body = '') {
+  return `<meta property="og:type" content="product"><meta property="og:title" content="${name}">
     <meta property="product:price:amount" content="${price}"><meta property="product:price:currency" content="${currency}">
-    <h1>Board game</h1>`
-}
-
-/** No markup at all, with related items further down. */
-function visible(price: string, related = '£4.00') {
-  return `<html lang="en-GB"><main><section><h1>Wool blanket</h1>${price}<button>Add to basket</button></section>
-    <section class="more"><h2>Goes well with</h2><p class="price">${related}</p></section></main></html>`
+    <h1>${name}</h1>${body}`
 }
 
 function group(...prices: number[]) {
   const offers = prices.map((price) => ({ '@type': 'Offer', price, priceCurrency: 'USD' }))
   const data = { '@graph': [{ '@type': 'Product', name: 'Desk', sku: 'D1', offers }] }
-  return `<script type="application/ld+json">${JSON.stringify(data)}</script><h1>Desk</h1>`
+  return script(data, '<h1>Desk</h1>')
 }
 
 /** JSON-LD for the lamp, with a related bulb in microdata that keeps its price. */
 function lampPage(withOffer: boolean) {
   const offers = withOffer ? { price: 120, priceCurrency: 'EUR' } : undefined
   const data = { '@type': 'Product', name: 'Arc lamp', sku: 'A1', offers }
-  return `<script type="application/ld+json">${JSON.stringify(data)}</script><h1>Arc lamp</h1>
+  return `${script(data)}<h1>Arc lamp</h1>
     <div itemscope itemtype="http://schema.org/Product"><b itemprop="name">Bulb</b><div itemprop="offers" itemscope>
     <meta itemprop="price" content="30"><meta itemprop="priceCurrency" content="EUR"></div></div>`
 }
 
+/** Shopify's way: one offer for each variant, with its own address. */
+function variants(...offers: { id: number; price: number; stock?: string }[]) {
+  return jsonLd({
+    product: {
+      offers: offers.map(({ id, price, stock = 'InStock' }) => ({
+        '@type': 'Offer',
+        url: `/item?variant=${id}`,
+        price,
+        priceCurrency: 'EUR',
+        availability: `https://schema.org/${stock}`,
+      })),
+    },
+  })
+}
+
+/** The price is gone, and the visible text now holds the price of something else. */
+function onRequest(label: string): WatchCase {
+  return {
+    id: `price-on-request-${label.toLowerCase().replace(' ', '-')}`,
+    kind: 'price',
+    before: jsonLd({ price: 12, currency: 'GBP' }),
+    after: `<h1>Trail shoe</h1><p class="price">Price on request</p><p>${label}</p>
+      <p class="price">£9.99</p><button>Add to basket</button>`,
+    expected: 'quiet',
+  }
+}
+
+const was = '<del>120.00</del>'
 const soldOut = { price: 90, stock: 'OutOfStock' }
 const blocked = '<title>Just a moment</title><h1>Checking your browser</h1>'
 
@@ -81,182 +115,126 @@ export const cases: WatchCase[] = [
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: jsonLd({ price: 72 }),
-    changed: true,
+    expected: 'ping',
   },
   {
     id: 'small-drop',
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: jsonLd({ price: 117 }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'price-rise',
     kind: 'price',
     before: jsonLd({ price: 72 }),
     after: jsonLd({ price: 120 }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'format-only',
     kind: 'price',
     before: jsonLd({ price: '1299.00' }),
     after: jsonLd({ price: '1.299,00' }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'cents-read-as-units',
     kind: 'price',
     before: jsonLd({ price: 12900 }),
     after: jsonLd({ price: '129.00' }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'currency-switch',
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: jsonLd({ price: 100, currency: 'GBP' }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'replaced-product',
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: jsonLd({ name: 'Trail sock', sku: 'SK-1', price: 12.5 }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'yen-drop',
     kind: 'price',
     before: jsonLd({ price: '12800', currency: 'JPY' }),
     after: jsonLd({ price: '9800', currency: 'JPY' }),
-    changed: true,
+    expected: 'ping',
   },
   {
     id: 'cheap-and-sold-out',
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: jsonLd({ price: 60, stock: 'OutOfStock' }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'microdata-drop',
     kind: 'price',
     before: microdata('1.049,00 €'),
     after: microdata('899,00 €'),
-    changed: true,
+    expected: 'ping',
   },
   {
     id: 'becomes-from-price',
     kind: 'price',
     before: microdata('49,00 €'),
     after: microdata('ab 29,00 €'),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'meta-drop',
     kind: 'price',
     before: metaTags('34.99'),
     after: metaTags('24.99'),
-    changed: true,
-  },
-  {
-    id: 'visible-sale',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">Was £80.00 Now £55.00</p>'),
-    changed: true,
-  },
-  {
-    id: 'related-item-cheaper',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">£80.00</p>', '£2.00'),
-    changed: false,
-  },
-  {
-    id: 'monthly-instalment',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">£26.67 per month</p>'),
-    changed: false,
+    expected: 'ping',
   },
   {
     id: 'cheaper-variant-added',
     kind: 'price',
     before: group(400),
     after: group(400, 250),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'bot-check',
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: blocked,
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'restocked',
     kind: 'availability',
     before: jsonLd(soldOut),
     after: jsonLd({ price: 90 }),
-    changed: true,
+    expected: 'ping',
   },
   {
     id: 'pre-order-only',
     kind: 'availability',
     before: jsonLd(soldOut),
     after: jsonLd({ price: 90, stock: 'PreOrder' }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'microdata-restocked',
     kind: 'availability',
     before: microdata('49,00 €', 'OutOfStock'),
     after: microdata('49,00 €'),
-    changed: true,
-  },
-  {
-    id: 'instalments-added',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">£80.00 or 3 payments of £26.67</p>'),
-    changed: false,
-  },
-  {
-    id: 'delivery-added',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">£80.00 + £5.00 delivery</p>'),
-    changed: false,
-  },
-  {
-    id: 'unit-price-added',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">£80.00 (£4.00/100g)</p>'),
-    changed: false,
-  },
-  {
-    id: 'member-price-added',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p class="price">£80.00 £60.00 with Prime</p>'),
-    changed: false,
-  },
-  {
-    id: 'deposit-only',
-    kind: 'price',
-    before: visible('<p class="price">£80.00</p>'),
-    after: visible('<p>Deposit</p><p class="price">£20.00</p>'),
-    changed: false,
+    expected: 'ping',
   },
   {
     id: 'other-product-left',
     kind: 'price',
     before: lampPage(true),
     after: lampPage(false),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'lease-price',
@@ -266,13 +244,128 @@ export const cases: WatchCase[] = [
       price: 40,
       extra: { businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut' },
     }),
-    changed: false,
+    expected: 'quiet',
   },
   {
     id: 'used-one-left',
     kind: 'price',
     before: jsonLd({ price: 120 }),
     after: jsonLd({ price: 40, extra: { itemCondition: 'https://schema.org/UsedCondition' } }),
-    changed: false,
+    expected: 'quiet',
+  },
+  {
+    id: 'visible-price-only',
+    kind: 'price',
+    before: '<h1>Wool blanket</h1><p class="price">£80.00</p><button>Add to basket</button>',
+    after: '<h1>Wool blanket</h1><p class="price">£55.00</p><button>Add to basket</button>',
+    expected: 'cannot be watched',
+  },
+  {
+    id: 'price-range',
+    kind: 'price',
+    before: jsonLd({ product: { offers: { lowPrice: 60, highPrice: 90, priceCurrency: 'EUR' } } }),
+    after: jsonLd({ price: 50 }),
+    expected: 'cannot be watched',
+  },
+  {
+    id: 'sale-beside-old-price',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: jsonLd({ price: 72, body: was }),
+    expected: 'ping',
+  },
+  {
+    id: 'sale-with-list-price',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: jsonLd({
+      extra: {
+        priceSpecification: [
+          { price: 72, priceCurrency: 'EUR', valueAddedTaxIncluded: false },
+          { price: 120, priceCurrency: 'EUR', priceType: 'https://schema.org/ListPrice' },
+        ],
+      },
+    }),
+    expected: 'ping',
+  },
+  {
+    id: 'microdata-sale-beside-old-price',
+    kind: 'price',
+    before: microdata('120,00 €'),
+    after: microdata('72,00 €', 'InStock', was),
+    expected: 'ping',
+  },
+  {
+    id: 'meta-sale-beside-old-price',
+    kind: 'price',
+    before: metaTags('120.00'),
+    after: metaTags('72.00', 'GBP', 'Board game', was),
+    expected: 'ping',
+  },
+  {
+    id: 'variant-drop',
+    kind: 'price',
+    query: '?variant=2',
+    before: variants({ id: 1, price: 40 }, { id: 2, price: 60 }),
+    after: variants({ id: 1, price: 40 }, { id: 2, price: 45 }),
+    expected: 'ping',
+  },
+  {
+    id: 'variant-gone-cheaper-one-left',
+    kind: 'price',
+    query: '?variant=2',
+    before: variants({ id: 1, price: 40 }, { id: 2, price: 60 }),
+    after: variants({ id: 1, price: 40 }),
+    expected: 'quiet',
+  },
+  {
+    id: 'variant-gone-other-in-stock',
+    kind: 'availability',
+    query: '?variant=2',
+    before: variants({ id: 1, price: 40 }, { id: 2, price: 40, stock: 'OutOfStock' }),
+    after: variants({ id: 1, price: 40 }),
+    expected: 'quiet',
+  },
+  onRequest('Delivery'),
+  onRequest('Fabric sample'),
+  onRequest('Refurbished'),
+  onRequest('Clubcard'),
+  {
+    id: 'fabric-sample-offer',
+    kind: 'price',
+    before: jsonLd({ price: 12 }),
+    after: jsonLd({ price: 5, extra: { name: 'Fabric sample' } }),
+    expected: 'quiet',
+  },
+  {
+    id: 'sale-starts-later',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: jsonLd({ price: 72, extra: { validFrom: '2999-01-01' } }),
+    expected: 'quiet',
+  },
+  {
+    id: 'product-now-used',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: jsonLd({
+      price: 72,
+      product: { itemCondition: 'https://schema.org/UsedCondition' },
+    }),
+    expected: 'quiet',
+  },
+  {
+    id: 'only-meta-tags-left',
+    kind: 'price',
+    before: jsonLd({ price: 120 }),
+    after: metaTags('72.00', 'EUR', 'Trail shoe'),
+    expected: 'quiet',
+  },
+  {
+    id: 'other-size-without-sku',
+    kind: 'price',
+    before: jsonLd({ name: 'Merino wool blanket, hand woven, large', sku: null, price: 120 }),
+    after: jsonLd({ name: 'Merino wool blanket, hand woven, small', sku: null, price: 72 }),
+    expected: 'quiet',
   },
 ]

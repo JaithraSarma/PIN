@@ -1,7 +1,7 @@
 import { type PinDb, updatePin } from '../../db.ts'
 import type { Check, Pin, Product, Watch } from '../../types.ts'
 import { DAY, evaluateWatch, isReadable } from '../evaluate.ts'
-import { extractProduct } from '../product.ts'
+import { readProduct } from '../product.ts'
 import { type FetchPage, parsePage } from './fetch-page.ts'
 
 const MAX_CHECKS_PER_RUN = 10
@@ -70,10 +70,18 @@ async function recordResult(db: PinDb, { pinId, watchId }: Check, readable: bool
     })
 }
 
-async function observe(pin: Pin, fetchPage: FetchPage): Promise<Product | null> {
+/** Null unless the page still describes the same offer in the same kind of markup. */
+async function observe(
+  pin: Pin,
+  check: Check,
+  fetchPage: FetchPage,
+  now: number,
+): Promise<Product | null> {
   try {
     const page = await fetchPage(pin.url)
-    return extractProduct(parsePage(page.html), page.url)
+    const reading = readProduct(parsePage(page.html), page.url, now)
+    const isComparable = reading?.source === check.source && reading?.offerKey === check.offerKey
+    return isComparable ? (reading?.product ?? null) : null
   } catch (error) {
     // Counted as a failure by the caller, and shown once there are enough of them.
     console.warn('Watched page could not be read', error)
@@ -97,7 +105,7 @@ export async function runDueWatches({ db, fetchPage, notify, now }: RunOptions):
     started++
 
     const isEvent = pin.watch.kind === 'event'
-    const observed = isEvent ? null : await observe(pin, fetchPage)
+    const observed = isEvent ? null : await observe(pin, check, fetchPage, now())
     const verdict = evaluateWatch(pin.watch, observed, now())
     if (!verdict.changed) {
       await recordResult(db, check, isEvent || isReadable(pin.watch, observed))
