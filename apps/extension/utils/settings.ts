@@ -1,3 +1,4 @@
+import type { CloudSettings, SyncStatus } from '@pin/core/cloud'
 import type { PinDb } from '@pin/core/db'
 import type { WatchKind } from '@pin/core/types'
 
@@ -19,16 +20,6 @@ export interface WatchRequest {
   failure: string | null
 }
 
-export type SyncStatus =
-  | { state: 'signed-out' | 'no-vault' | 'locked'; at: number }
-  /** Tried again at `retryAt`. */
-  | { state: 'failed'; at: number; failures: number; retryAt: number }
-  /**
-   * `unreadable` and `rejected` count pins that could not be read from or stored in the cloud. When
-   * something was rejected and the account is not `full`, those pins are too large.
-   */
-  | { state: 'synced'; at: number; unreadable: number; rejected: number; full: boolean }
-
 /** Work that failed for a passing reason and is tried again at `until`. */
 export interface Backoff {
   until: number
@@ -36,7 +27,7 @@ export interface Backoff {
 }
 
 /** Values in the `settings` table. Core keeps its own rows there under `sync` and `auth:`. */
-export interface Settings {
+export interface Settings extends CloudSettings {
   deviceId: string
   groqKey: string
   groqBadKey: boolean
@@ -52,10 +43,6 @@ export interface Settings {
   captureLinks: Record<string, { row: number; at: number }>
   lastPin: LastPin
   watchRequests: Record<string, WatchRequest>
-  syncStatus: SyncStatus
-  syncEmail: string
-  /** Shared pages of deleted pins that could not be taken down yet. */
-  sharesToDelete: string[]
 }
 
 export async function getSetting<K extends keyof Settings>(

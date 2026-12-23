@@ -1,17 +1,8 @@
 import type { Signals } from '@pin/core/capture'
+import type { Result, ShareResult, SharesResult } from '@pin/core/cloud'
 import type { PageExtract, WatchKind } from '@pin/core/types'
 
-/** Reasons and notices are finished sentences for the user. */
-export type Result = { ok: true; notice?: string } | { ok: false; reason: string }
-/** A public page of the account. */
-export interface OwnShare {
-  id: string
-  title: string
-  url: string
-  createdAt: number
-}
-export type SharesResult = { ok: true; shares: OwnShare[] } | { ok: false; reason: string }
-export type ShareResult = { ok: true; url: string } | { ok: false; reason: string }
+export type { Result, ShareResult, SharesResult }
 
 export interface PageReport {
   /** The same for every report about one visit to a page. */
