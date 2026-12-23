@@ -36,8 +36,7 @@ This builds the extension for both browsers.
 
 Firefox removes an add-on loaded this way when it closes, and your pins go with it. Export them first, in Pin's settings. A lasting install needs a version signed by Mozilla, which does not exist yet.
 
-<!-- FIREFOX-RESULT: replace the next line with the result in .superpowers/sdd/task-9a-report.md -->
-A check of Pin in a real Firefox is still running. Until its result is here, treat Firefox as untested.
+Pin was run in real Firefox 140 and 162 by a script: pinning, search, watches, settings, automatic saving and the consent prompts work. Import, public pages and pinning a selection have not been tried there.
 
 ### Web app
 
