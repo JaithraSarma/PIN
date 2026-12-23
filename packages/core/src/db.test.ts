@@ -1,0 +1,160 @@
+import 'fake-indexeddb/auto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deletePin, hashUrl, PinDb, savePin, TombstonedPinError, updatePin } from './db.ts'
+import type { Pin, Watch } from './types.ts'
+
+function pin(overrides: Partial<Pin> = {}): Pin {
+  return {
+    id: 'a',
+    url: 'https://example.com/a',
+    hostname: 'example.com',
+    title: 'A',
+    summary: '',
+    entities: [],
+    text: 'text',
+    selection: null,
+    source: 'page',
+    why: null,
+    pinnedAt: 1_000,
+    updatedAt: 0,
+    structured: 'pending',
+    product: null,
+    eventAt: null,
+    suggestedWatch: null,
+    watch: null,
+    shareId: null,
+    vectors: null,
+    ...overrides,
+  }
+}
+
+const watch: Watch = {
+  id: 'w',
+  kind: 'price',
+  deviceId: 'd',
+  armedAt: 1,
+  baseline: null,
+  dropPercent: 5,
+  eventAt: null,
+  state: 'armed',
+  firedAt: null,
+  change: null,
+}
+
+let db: PinDb
+
+beforeEach(() => {
+  db = new PinDb(crypto.randomUUID())
+  vi.spyOn(Date, 'now').mockReturnValue(5_000)
+})
+
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await db.delete()
+})
+
+describe('savePin', () => {
+  it('stores the pin and queues it', async () => {
+    const saved = await savePin(db, pin({ vectors: new Int8Array([1, -127]) }))
+    expect(saved.updatedAt).toBe(5_000)
+    expect(await db.pins.get('a')).toEqual(saved)
+    expect(await db.outbox.toArray()).toEqual([{ pinId: 'a', updatedAt: 5_000, deleted: false }])
+  })
+
+  it('moves updatedAt forward even when the clock does not', async () => {
+    await savePin(db, pin())
+    expect((await savePin(db, pin())).updatedAt).toBe(5_001)
+    vi.mocked(Date.now).mockReturnValue(10)
+    expect((await savePin(db, pin())).updatedAt).toBe(5_002)
+    expect((await db.outbox.get('a'))?.updatedAt).toBe(5_002)
+  })
+
+  it('updates the existing pin when the URL is already pinned', async () => {
+    await savePin(db, pin({ watch, shareId: 's', selection: 'quote', source: 'selection' }))
+    const again = await savePin(db, pin({ id: 'b', title: 'New title', pinnedAt: 9_000 }))
+    expect(again).toMatchObject({
+      id: 'a',
+      title: 'New title',
+      pinnedAt: 1_000,
+      watch,
+      shareId: 's',
+      selection: 'quote',
+    })
+    expect(await db.pins.count()).toBe(1)
+    expect(await db.outbox.toCollection().primaryKeys()).toEqual(['a'])
+  })
+
+  it('keeps one pin when the same URL is saved twice at once', async () => {
+    await Promise.all([savePin(db, pin({ id: 'a' })), savePin(db, pin({ id: 'b' }))])
+    expect(await db.pins.count()).toBe(1)
+    expect(await db.outbox.count()).toBe(1)
+  })
+
+  it('refuses a deleted id and writes nothing', async () => {
+    await savePin(db, pin())
+    await deletePin(db, 'a')
+    await expect(savePin(db, pin())).rejects.toBeInstanceOf(TombstonedPinError)
+    expect(await db.pins.count()).toBe(0)
+    expect((await db.outbox.get('a'))?.deleted).toBe(true)
+  })
+
+  it('allows the URL of a deleted pin under a new id', async () => {
+    await savePin(db, pin())
+    await deletePin(db, 'a')
+    expect((await savePin(db, pin({ id: 'b' }))).id).toBe('b')
+  })
+})
+
+describe('updatePin', () => {
+  it('changes only the given fields and queues the pin', async () => {
+    await savePin(db, pin())
+    await db.outbox.clear()
+    const updated = await updatePin(db, 'a', { summary: 'Short' })
+    expect(updated).toEqual(pin({ summary: 'Short', updatedAt: 5_001 }))
+    expect(await db.outbox.get('a')).toEqual({ pinId: 'a', updatedAt: 5_001, deleted: false })
+  })
+
+  it('returns null when the pin was deleted meanwhile', async () => {
+    expect(await updatePin(db, 'missing', { summary: 'x' })).toBeNull()
+    expect(await db.outbox.count()).toBe(0)
+  })
+})
+
+describe('deletePin', () => {
+  it('leaves a tombstone, queues the deletion and drops the check', async () => {
+    await savePin(db, pin())
+    await db.checks.put({
+      pinId: 'a',
+      watchId: 'w',
+      nextCheckAt: 1,
+      failures: 0,
+      unreachable: false,
+    })
+    await deletePin(db, 'a')
+    expect(await db.pins.count()).toBe(0)
+    expect(await db.checks.count()).toBe(0)
+    expect(await db.tombstones.toArray()).toEqual([{ pinId: 'a', updatedAt: 5_001 }])
+    expect(await db.outbox.toArray()).toEqual([{ pinId: 'a', updatedAt: 5_001, deleted: true }])
+    expect(await db.dismissed.count()).toBe(0)
+  })
+
+  it('dismisses the URL of an auto pin', async () => {
+    await savePin(db, pin({ source: 'auto' }))
+    await deletePin(db, 'a')
+    expect(await db.dismissed.toArray()).toEqual([
+      { urlHash: await hashUrl('https://example.com/a') },
+    ])
+  })
+
+  it('ignores an unknown id', async () => {
+    await deletePin(db, 'missing')
+    expect(await db.tombstones.count()).toBe(0)
+    expect(await db.outbox.count()).toBe(0)
+  })
+})
+
+it('hashes a URL with SHA-256', async () => {
+  expect(await hashUrl('abc')).toBe(
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+  )
+})
