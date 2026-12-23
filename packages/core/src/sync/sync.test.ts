@@ -788,6 +788,33 @@ describe('shares', () => {
     expect((await only(a)).shareId).toBeNull()
   })
 
+  it('are not reported as deleted from another account', async () => {
+    const [ann, ben] = [await device(), await device(BEN)]
+    await savePin(ann.db, testPin())
+    const id = await createShare(ann.supabase, ann.db, uuid(1))
+    // The same device, now signed in as Ben.
+    await expect(deleteShare(ben.supabase, ann.db, uuid(1))).rejects.toThrow('another account')
+    expect((await only(ann)).shareId).toBe(id)
+  })
+
+  it('can be asked for again at the limit', async () => {
+    const a = await device()
+    await savePin(a.db, testPin())
+    const id = await createShare(a.supabase, a.db, uuid(1))
+    await database.query(
+      `insert into shares (user_id, title, summary, url)
+        select $1, '', '', 'https://a.com' from generate_series(1, 99)`,
+      [ANN],
+    )
+    expect(await createShare(a.supabase, a.db, uuid(1))).toBe(id)
+    await database.query('delete from shares where id = $1', [id])
+    await database.query(
+      `insert into shares (user_id, title, summary, url) values ($1, '', '', 'https://a.com')`,
+      [ANN],
+    )
+    await expect(createShare(a.supabase, a.db, uuid(1))).rejects.toBeInstanceOf(ShareLimitError)
+  })
+
   it('stop at the limit with an error of their own', async () => {
     const a = await device()
     await savePin(a.db, testPin())

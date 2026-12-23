@@ -58,7 +58,11 @@ export async function createShare(
   if (!existing?.shareId && status >= 400 && status < 500) {
     await updatePin(db, pinId, { shareId: null })
   }
-  if (error.code === 'PIN01') throw new ShareLimitError(error.message)
+  if (error.code === 'PIN01') {
+    // The limit is checked before the duplicate, so a page that is already public lands here too.
+    if (existing?.shareId && (await getShare(supabase, shareId))) return shareId
+    throw new ShareLimitError(error.message)
+  }
   throw new PostgrestError(error)
 }
 
@@ -72,13 +76,17 @@ export async function deleteShare(
   await deleteShareById(supabase, db, pin.shareId)
 }
 
-/** Works without a pin, unlike `deleteShare`. */
+/** Works without a pin, unlike `deleteShare`. Throws if the page is still public afterwards. */
 export async function deleteShareById(
   supabase: SupabaseClient,
   db: PinDb,
   shareId: string,
 ): Promise<void> {
   await supabase.from('shares').delete().eq('id', shareId).throwOnError()
+  // Row security makes deleting another account's share do nothing, without an error.
+  if (await getShare(supabase, shareId)) {
+    throw new Error('The page was shared from another account')
+  }
   const pinIds = await db.pins.filter((pin) => pin.shareId === shareId).primaryKeys()
   for (const id of pinIds) await updatePin(db, id, { shareId: null })
 }

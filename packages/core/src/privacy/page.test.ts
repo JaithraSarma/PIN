@@ -87,12 +87,17 @@ it.each([
   'https://github.com/owner/repo/settings/keys',
   'https://www.linkedin.com/messaging/thread/1',
   'https://www.instagram.com/direct/inbox/',
+  'https://www.amazon.com/gp/buy/spc/handlers/display.html',
+  'https://example.com/account-settings',
+  'https://example.com/signin-oidc',
+  'https://example.com/authentication',
 ])('%s is private', (url) => {
   expect(isPrivatePage(url)).toBe(true)
 })
 
 it.each([
   'https://example.com/',
+  'https://example.com/docs/authentication',
   'https://en.wikipedia.org/wiki/Bank',
   'https://www.worldbank.org/en/topic',
   'https://mailchimp.com/resources',

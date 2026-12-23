@@ -17,10 +17,10 @@ const PRIVATE_SUFFIXES = new Set([
 /** Private wherever they are in a path. Hardly any article has these as a whole segment. */
 const PRIVATE = [
   '2fa',
+  'accountsettings',
   'admin',
   'administrator',
   'authenticate',
-  'authentication',
   'authorize',
   'billing',
   'billinginfo',
@@ -86,8 +86,10 @@ const PRIVATE = [
   'shoppingbag',
   'shoppingcart',
   'signin',
+  'signinoidc',
   'signout',
   'signup',
+  'spc', // Amazon's checkout
   'sso',
   'trackorder',
   'twofactor',
@@ -116,6 +118,7 @@ const PRIVATE_FIRST = new Set([
   'accounts',
   'activate',
   'auth',
+  'authentication',
   'bag',
   'banking',
   'basket',
