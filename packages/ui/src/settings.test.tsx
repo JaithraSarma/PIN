@@ -26,6 +26,7 @@ function show(overrides: Partial<SettingsProps> = {}, changed: Partial<SettingsA
     stopCapture: done(),
     setBlockedSites: done(),
     setGroqKey: done(),
+    resumeGroq: done(),
     listShares: vi.fn(async () => ({ ok: true as const, shares: [] })),
     removeShare: done(),
     sendCode: done(),
@@ -73,6 +74,9 @@ it('tells a full account from pins that are too large', () => {
   show({ sync: { ...synced, rejected: 2, full: true } })
   expect(screen.getByText('Your cloud space is full.')).toBeTruthy()
   expect(screen.queryByText(/too large/)).toBeNull()
+  // A deleted pin keeps its row, so it counts towards the 10,000 but takes almost no space.
+  expect(screen.getByText(/Deleting pins makes room in the 50 MB/)).toBeTruthy()
+  expect(screen.getByText(/For the 10,000, only a new account does/)).toBeTruthy()
   cleanup()
   show({ sync: { ...synced, rejected: 2 } })
   expect(screen.queryByText('Your cloud space is full.')).toBeNull()
@@ -202,6 +206,21 @@ it('keeps the key in the field when it could not be saved', async () => {
 it('says that nothing goes to Groq while it refuses the key', () => {
   show({ groq: 'bad-key' })
   expect(screen.getByText('Off: Groq refused your key')).toBeTruthy()
+})
+
+it('says when consent for Groq was taken back, and asks for it again inside the click', async () => {
+  let isInClick = false
+  const resumeGroq = vi.fn(async () => {
+    isInClick = window.event?.type === 'click'
+    return { ok: true as const }
+  })
+  show({ groq: 'no-consent' }, { resumeGroq })
+  expect(screen.queryByText('On: you saved a key')).toBeNull()
+  expect(screen.getAllByText(/you took back the permission/i)).toHaveLength(2)
+  expect(screen.getByRole('button', { name: 'Remove the key' })).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Turn Groq on again' }))
+  expect(resumeGroq).toHaveBeenCalledOnce()
+  expect(isInClick).toBe(true)
 })
 
 describe('keeps the keyboard focus in the section when the pressed control goes', () => {

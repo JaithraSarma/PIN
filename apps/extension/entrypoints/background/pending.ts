@@ -1,4 +1,4 @@
-import { hashUrl, type PinDb, updatePin } from '@pin/core/db'
+import { hashUrl, improvePin, type PinDb } from '@pin/core/db'
 import { passages } from '@pin/core/search'
 import { StructureError, structureWithGroq } from '@pin/core/structure'
 import { EMBEDDING_DIM, type Pin } from '@pin/core/types'
@@ -25,13 +25,24 @@ export function processPending(db: PinDb): Promise<void> {
   return running
 }
 
+/** Whether Groq may be asked. Without consent new pins wait, and the settings have to say so. */
+export async function noteGroqConsent(db: PinDb): Promise<boolean> {
+  const isAllowed = await hasConsent('groq')
+  await db.transaction('rw', db.settings, async () => {
+    const hasStopped = !isAllowed && Boolean(await getSetting(db, 'groqKey'))
+    if (hasStopped) await setSetting(db, 'groqNoConsent', true)
+    else await db.settings.delete('groqNoConsent')
+  })
+  return isAllowed
+}
+
 async function run(db: PinDb): Promise<void> {
   try {
     while (again) {
       again = false
-      const hasKey = Boolean(await getSetting(db, 'groqKey'))
+      const useGroq = (await noteGroqConsent(db)) && Boolean(await getSetting(db, 'groqKey'))
       const ids = await db.pins
-        .filter((pin) => pin.vectors === null || (hasKey && pin.structured === 'pending'))
+        .filter((pin) => pin.vectors === null || (useGroq && pin.structured === 'pending'))
         .primaryKeys()
       if (ids.length === 0) {
         await browser.alarms.clear(PENDING_ALARM)
@@ -118,7 +129,7 @@ async function askGroq(db: PinDb, id: string): Promise<void> {
       return
     }
     if (!sameText({ ...current, ...changes }, current)) changes.vectors = null
-    await updatePin(db, id, changes)
+    await improvePin(db, id, changes)
   })
 }
 
@@ -165,7 +176,7 @@ function keepVectors(
     if (vectors.length < count * EMBEDDING_DIM) {
       await setSetting(db, 'embedding', { pinId: pin.id, textHash, vectors })
     } else {
-      await updatePin(db, pin.id, { vectors })
+      await improvePin(db, pin.id, { vectors })
       await db.settings.delete('embedding')
     }
     return true

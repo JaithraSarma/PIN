@@ -10,7 +10,7 @@ import * as cloud from './cloud'
 import { deleteEverything } from './delete-everything'
 import { embed } from './embedder'
 import { keepAlive } from './keep-alive'
-import { PENDING_ALARM, processPending } from './pending'
+import { noteGroqConsent, PENDING_ALARM, processPending } from './pending'
 import { type PinRequest, pinTab, reportPin } from './pin-tab'
 import { removePin } from './remove-pin'
 import { listen } from './router'
@@ -59,9 +59,11 @@ export default defineBackground(() => {
   browser.permissions.onAdded.addListener(async () => {
     await applyCapture(db)
     await watches.armRequested(db)
+    await processPending(db)
   })
   browser.permissions.onRemoved.addListener(async () => {
     await applyCapture(db)
+    await noteGroqConsent(db)
     // Without consent this sends nothing, but the settings then say at once that sync has stopped.
     if (!(await hasConsent('cloud'))) await cloud.sync(db)
   })
@@ -127,8 +129,13 @@ export default defineBackground(() => {
         return DONE
       },
       'set-groq-key': async ({ key }) => {
-        await db.settings.bulkDelete(['groqKey', 'groqBadKey', 'groqBackoff'])
+        await db.settings.bulkDelete(['groqKey', 'groqBadKey', 'groqBackoff', 'groqNoConsent'])
         if (key) await setSetting(db, 'groqKey', key)
+        inBackground(processPending(db))
+        return DONE
+      },
+      'resume-groq': async () => {
+        await noteGroqConsent(db)
         inBackground(processPending(db))
         return DONE
       },

@@ -1,7 +1,7 @@
 import type { SearchResult } from '@pin/core/search'
 import type { Pin } from '@pin/core/types'
 import { memo, type ReactNode } from 'react'
-import { day, site, WATCHING } from './format.ts'
+import { day, hasStarted, site, WATCHING } from './format.ts'
 import { Marked } from './marked.tsx'
 import { findMatches, splitAtMatch } from './matches.ts'
 
@@ -29,10 +29,11 @@ export const Entry = memo(function Entry(props: EntryProps) {
   const text = query && !isInTitle ? passage : pin.summary || passage
 
   let note: ReactNode = null
-  if (pin.watch?.state === 'fired' && pin.watch.change) note = <mark>{pin.watch.change}</mark>
+  const watch = pin.watch && !hasStarted(pin.watch) ? pin.watch : null
+  if (watch?.state === 'fired' && watch.change) note = <mark>{watch.change}</mark>
   else if (watchTrouble === 'failed') note = 'The watch did not start. See details.'
   else if (watchTrouble === 'unreachable') note = 'The watch cannot read this page. See details.'
-  else if (pin.watch?.state === 'armed') note = WATCHING[pin.watch.kind]
+  else if (watch?.state === 'armed') note = WATCHING[watch.kind]
   const isFreshAuto = pin.source === 'auto' && !query && Date.now() - pin.pinnedAt < WEEK
 
   return (

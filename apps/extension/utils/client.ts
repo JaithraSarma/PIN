@@ -117,12 +117,18 @@ export async function setBlockedSites(input: string[]): Promise<Result> {
   return act('set-blocked-sites', { sites })
 }
 
+const NO_GROQ = { ok: false, reason: 'Groq needs your permission to receive page text.' } as const
+
 /** Null removes the key. Like `armWatch`, call it directly in a click handler: Firefox may ask. */
 export async function setGroqKey(key: string | null): Promise<Result> {
-  if (key?.trim() && !(await askConsent('groq'))) {
-    return { ok: false, reason: 'Groq needs your permission to receive page text.' }
-  }
+  if (key?.trim() && !(await askConsent('groq'))) return NO_GROQ
   return act('set-groq-key', { key: key?.trim() || null })
+}
+
+/** Uses the saved key again after consent was taken back. Call it directly in a click handler. */
+export async function resumeGroq(): Promise<Result> {
+  if (!(await askConsent('groq'))) return NO_GROQ
+  return act('resume-groq', {})
 }
 
 const NO_CONSENT = { ok: false, reason: 'Sync needs your permission to send data.' } as const

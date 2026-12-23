@@ -1,23 +1,26 @@
+import type { GroqStatus } from '@pin/core/structure'
 import type { ReactNode } from 'react'
 import type { SyncState } from './sync-section.tsx'
 
 export interface LeavesProps {
   watchedSites: string[]
-  groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
+  groq: GroqStatus
   sync: SyncState
   /** Null when this copy of Pin has no cloud. */
   syncHost: string | null
 }
 
-const GROQ_NOW: Record<LeavesProps['groq'], string> = {
+const NO_CONSENT = 'Off: you took back the permission'
+const GROQ_NOW: Record<GroqStatus, string> = {
   'no-key': 'Off: no key',
+  'no-consent': NO_CONSENT,
   'bad-key': 'Off: Groq refused your key',
   ready: 'On: you saved a key',
   waiting: 'On: you saved a key',
 }
 
 function describeSync({ state }: SyncState): string {
-  if (state === 'no-consent') return 'Off: you took back the permission'
+  if (state === 'no-consent') return NO_CONSENT
   return state === 'signed-out' ? 'Off: you are not signed in' : 'On: you are signed in'
 }
 

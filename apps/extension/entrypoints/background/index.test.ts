@@ -5,11 +5,13 @@ import { fakeBrowser } from 'wxt/testing/fake-browser'
 import type { Handlers, UiMessages } from '../../utils/messages'
 import * as cloud from './cloud'
 import background from './index'
+import { noteGroqConsent } from './pending'
 
 const { listen } = vi.hoisted(() => ({ listen: vi.fn() }))
 vi.mock('./router', () => ({ listen }))
 vi.mock('./embedder', () => ({ embed: vi.fn() }))
 vi.mock('./cloud', { spy: true })
+vi.mock('./pending', { spy: true })
 
 const register = vi.fn()
 
@@ -43,7 +45,7 @@ it('answers with a reason when the browser does not start automatic capture', as
   expect(await handlers['set-capture']({ on: false })).toEqual({ ok: true })
 })
 
-it('notes that sync has stopped as soon as Firefox takes back the consent', async () => {
+it('notes that sync and Groq have stopped as soon as Firefox takes back the consent', async () => {
   const onRemoved = { addListener: vi.fn() }
   const getAll = vi.fn(async () => ({}))
   Object.assign(browser.permissions, { onRemoved, getAll })
@@ -55,5 +57,6 @@ it('notes that sync has stopped as soon as Firefox takes back the consent', asyn
   vi.stubEnv('BROWSER', 'firefox')
   await removed()
   expect(cloud.sync).toHaveBeenCalledTimes(1)
+  expect(noteGroqConsent).toHaveBeenCalled()
   vi.unstubAllEnvs()
 })

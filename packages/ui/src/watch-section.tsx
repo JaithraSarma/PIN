@@ -1,6 +1,6 @@
-import type { Check, Pin, WatchKind } from '@pin/core/types'
+import type { Check, Pin, Watch, WatchKind } from '@pin/core/types'
 import { type ReactNode, useState } from 'react'
-import { day, moment, price, site, WATCHING } from './format.ts'
+import { hasStarted, moment, price, site, WATCHING } from './format.ts'
 import { type Result, useAction } from './use-action.ts'
 import { useKeptFocus } from './use-kept-focus.ts'
 import { useOnline } from './use-online.ts'
@@ -107,6 +107,13 @@ export function WatchSection({
         {stop('Do not watch')}
       </>
     )
+  } else if (watch && hasStarted(watch)) {
+    state = (
+      <p>
+        This started {moment(watch.eventAt ?? 0)}. {outcome(watch, isElsewhere)}
+      </p>
+    )
+    buttons = stop('Remove this notice')
   } else if (watch?.state === 'fired') {
     state = (
       <>
@@ -126,7 +133,13 @@ export function WatchSection({
       </>
     )
   } else if (watch && isElsewhere) {
-    state = <p>{WATCHING[watch.kind]} on another device. Only that device will tell you.</p>
+    // Perhaps this browser: deleting its pins also gave it a new id.
+    state = (
+      <p>
+        {WATCHING[watch.kind]} on the device where you started it. Only that device can tell you,
+        and only if you have not deleted its pins since.
+      </p>
+    )
     buttons = (
       <>
         {start('Watch on this device instead', kind)}
@@ -222,7 +235,12 @@ function ArmedWatch({ pin, nextCheckAt }: { pin: Pin; nextCheckAt: number | null
   const { watch } = pin
   if (!watch) return null
   if (watch.kind === 'event') {
-    return <p>Pin will tell you once, the day before it starts on {day(watch.eventAt ?? 0)}.</p>
+    return (
+      <p>
+        Pin will tell you once, in the 24 hours before it starts {moment(watch.eventAt ?? 0)}, if
+        the browser is open then.
+      </p>
+    )
   }
   const goal =
     watch.kind === 'price'
@@ -242,6 +260,15 @@ function ArmedWatch({ pin, nextCheckAt }: { pin: Pin; nextCheckAt: number | null
       )}
     </>
   )
+}
+
+/** What became of the ping for an event that has started. */
+function outcome(watch: Watch, isElsewhere: boolean): string {
+  if (watch.state === 'fired') {
+    return watch.firedAt === null ? '' : `Pin set off your reminder ${moment(watch.firedAt)}.`
+  }
+  if (isElsewhere) return 'This device does not know whether you were reminded.'
+  return 'Pin did not tell you in time. It can do so only while the browser is open.'
 }
 
 function nothingToWatch(pin: Pin, runsHere: boolean): string {

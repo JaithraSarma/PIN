@@ -1,5 +1,6 @@
 import type { CloudSettings, SyncStatus } from '@pin/core/cloud'
 import type { PinDb } from '@pin/core/db'
+import type { GroqStatus } from '@pin/core/structure'
 import type { WatchKind } from '@pin/core/types'
 
 export interface LastPin {
@@ -31,6 +32,8 @@ export interface Settings extends CloudSettings {
   deviceId: string
   groqKey: string
   groqBadKey: boolean
+  /** Noted by the background, because a live query cannot ask the browser. */
+  groqNoConsent: boolean
   groqBackoff: Backoff
   embedBackoff: Backoff
   /** Vectors of the pin being embedded, so that a stopped worker can go on where it was. */
@@ -66,7 +69,7 @@ export interface Status {
   /** `failed`: the browser did not accept the capture script. Turning it on again retries. */
   capture: 'off' | Settings['captureState']
   blockedSites: string[]
-  groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
+  groq: GroqStatus
   sync: SyncStatus | { state: 'unavailable' }
   /** The address of the account, once signed in. */
   syncEmail: string | null
@@ -82,8 +85,9 @@ const canSync = Boolean(import.meta.env.WXT_SUPABASE_URL && import.meta.env.WXT_
 export async function readStatus(db: PinDb): Promise<Status> {
   const rows = await db.settings.toArray()
   const values = Object.fromEntries(rows.map((row) => [row.key, row.value])) as Partial<Settings>
-  let groq: Status['groq'] = 'ready'
+  let groq: GroqStatus = 'ready'
   if (!values.groqKey) groq = 'no-key'
+  else if (values.groqNoConsent) groq = 'no-consent'
   else if (values.groqBadKey) groq = 'bad-key'
   else if (values.groqBackoff && values.groqBackoff.until > Date.now()) groq = 'waiting'
   let sync: Status['sync'] = { state: 'signed-out', at: 0 }

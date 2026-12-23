@@ -1,8 +1,9 @@
+import type { Result } from '@pin/core/cloud'
 import { useEffect, useRef, useState } from 'react'
 
 const BUSY: Result = { ok: false, reason: 'Pin is still busy. Try again in a moment.' }
 
-export type Result = { ok: true; notice?: string } | { ok: false; reason: string }
+export type { Result }
 
 /**
  * Runs one action at a time and keeps what it answered. An action that comes meanwhile does not run,

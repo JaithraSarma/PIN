@@ -34,7 +34,7 @@ test('brings pins from the extension, finds them by word, and syncs changes back
 
   await page.getByRole('searchbox').fill('lamp')
   await page.getByRole('button', { name: 'Details of Arc lamp, brass' }).click()
-  await expect(page.getByText(/on another device/)).toBeVisible()
+  await expect(page.getByText(/on the device where you started it/)).toBeVisible()
   await expect(page.getByRole('button', { name: /Watch on this device/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Delete this pin' }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()

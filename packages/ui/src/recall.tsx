@@ -1,4 +1,5 @@
 import type { SearchResult } from '@pin/core/search'
+import type { GroqStatus } from '@pin/core/structure'
 import type { Check, Pin } from '@pin/core/types'
 import {
   type KeyboardEvent,
@@ -40,7 +41,7 @@ export interface RecallProps {
   sharing: Sharing | null
   /** Whether pins have a cloud copy that other devices follow. */
   isSynced?: boolean
-  groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
+  groq: GroqStatus
   onOpen: (pinId: string) => void
   deletePin: (pinId: string) => Promise<Result>
   /** What to say when there are no pins. */
@@ -155,7 +156,7 @@ export function Recall(props: RecallProps) {
             sharing={props.sharing}
             isSynced={props.isSynced}
             titleProblem={
-              pin.structured === 'pending' && (props.groq === 'bad-key' || props.groq === 'waiting')
+              pin.structured === 'pending' && props.groq !== 'no-key' && props.groq !== 'ready'
                 ? props.groq
                 : null
             }

@@ -15,6 +15,11 @@ import {
 } from './watch-section.tsx'
 
 const SHORT_PASSAGE = 420
+const TITLE_PROBLEMS = {
+  'bad-key': 'From the page itself, because Groq refused your key.',
+  'no-consent': 'From the page itself, because Pin has no permission to send text to Groq.',
+  waiting: 'From the page itself for now. Groq did not answer, and Pin will ask again.',
+}
 
 export interface PinDetailProps {
   pin: Pin
@@ -27,7 +32,7 @@ export interface PinDetailProps {
   /** Whether this pin has a cloud copy that other devices follow. */
   isSynced?: boolean
   /** Why a model has not written the title and summary yet, if one should. */
-  titleProblem: 'bad-key' | 'waiting' | null
+  titleProblem: keyof typeof TITLE_PROBLEMS | null
   settingsUrl: string
   onBack: () => void
   onOpen: (pinId: string) => void
@@ -97,10 +102,12 @@ export function PinDetail(props: PinDetailProps) {
           )}
           {titleProblem && (
             <p className="mt-1 text-quiet">
-              {titleProblem === 'bad-key'
-                ? 'From the page itself, because Groq refused your key. '
-                : 'From the page itself for now. Groq did not answer, and Pin will ask again. '}
-              {titleProblem === 'bad-key' && <a href={`${settingsUrl}#titles`}>Change the key</a>}
+              {TITLE_PROBLEMS[titleProblem]}{' '}
+              {titleProblem !== 'waiting' && (
+                <a href={`${settingsUrl}#titles`}>
+                  {titleProblem === 'bad-key' ? 'Change the key' : 'Open the settings'}
+                </a>
+              )}
             </p>
           )}
         </Part>

@@ -1,4 +1,4 @@
-import type { Pin, Product, WatchKind } from '@pin/core/types'
+import type { Pin, Product, Watch, WatchKind } from '@pin/core/types'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -43,4 +43,9 @@ export const WATCHING: Record<WatchKind, string> = {
   price: 'Watching the price',
   availability: 'Watching the stock',
   event: 'Watching the date',
+}
+
+/** A date watch has nothing left to say after that, whether it pinged or not. */
+export function hasStarted({ kind, eventAt }: Watch): boolean {
+  return kind === 'event' && eventAt !== null && eventAt <= Date.now()
 }

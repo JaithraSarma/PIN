@@ -1,3 +1,4 @@
+import type { GroqStatus } from '@pin/core/structure'
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { Confirm } from './confirm.tsx'
 import { DataLinks } from './data-links.tsx'
@@ -20,7 +21,7 @@ export interface SettingsProps {
   /** `failed`: the browser did not accept the script that reads pages. */
   capture: 'off' | 'on' | 'needs-permission' | 'failed'
   blockedSites: string[]
-  groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
+  groq: GroqStatus
   sync: SyncState
   syncEmail: string | null
   /** Public pages of deleted pins that are still up. */
@@ -41,6 +42,8 @@ export interface SettingsActions extends SyncActions {
   setBlockedSites: (sites: string[]) => Promise<Result>
   /** Like `startCapture`: Firefox asks for consent to send data. */
   setGroqKey: (key: string | null) => Promise<Result>
+  /** Like `setGroqKey`, because it uses the saved key again after `no-consent`. */
+  resumeGroq: () => Promise<Result>
   listShares: () => Promise<{ ok: true; shares: PublicPage[] } | { ok: false; reason: string }>
   removeShare: (id: string) => Promise<Result>
 }
@@ -71,7 +74,7 @@ export function Settings(props: SettingsProps) {
           <Capture {...props} />
         </Section>
         <Section id="titles" label="Better titles">
-          <GroqKey groq={props.groq} setGroqKey={actions.setGroqKey} />
+          <GroqKey groq={props.groq} actions={actions} />
         </Section>
         <Section id="sync" label="Sync">
           <SyncSection sync={sync} email={props.syncEmail} actions={actions} />
@@ -278,8 +281,11 @@ function Capture({ capture, blockedSites, actions }: SettingsProps) {
 
 function GroqKey({
   groq,
-  setGroqKey,
-}: Pick<SettingsProps, 'groq'> & Pick<SettingsActions, 'setGroqKey'>) {
+  actions,
+}: Pick<SettingsProps, 'groq'> & {
+  actions: Pick<SettingsActions, 'setGroqKey' | 'resumeGroq'>
+}) {
+  const { setGroqKey, resumeGroq } = actions
   const { busy, message, run } = useAction()
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -312,6 +318,12 @@ function GroqKey({
           remove this one.
         </p>
       )}
+      {groq === 'no-consent' && (
+        <p className="mt-2">
+          <strong>Off.</strong> You took back the permission to send data in the browser's settings.
+          Pins keep the title and summary of the page.
+        </p>
+      )}
       {(groq === 'no-key' || groq === 'bad-key') && (
         <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={save}>
           <label className="w-full max-w-[380px]">
@@ -331,14 +343,26 @@ function GroqKey({
         </form>
       )}
       {groq !== 'no-key' && (
-        <button
-          type="button"
-          className="button mt-3"
-          aria-disabled={busy}
-          onClick={() => run(() => setGroqKey(null), 'Key removed.')}
-        >
-          Remove the key
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {groq === 'no-consent' && (
+            <button
+              type="button"
+              className="button"
+              aria-disabled={busy}
+              onClick={() => run(resumeGroq)}
+            >
+              Turn Groq on again
+            </button>
+          )}
+          <button
+            type="button"
+            className="button"
+            aria-disabled={busy}
+            onClick={() => run(() => setGroqKey(null), 'Key removed.')}
+          >
+            Remove the key
+          </button>
+        </div>
       )}
       <p role="status" className="mt-2">
         {message}

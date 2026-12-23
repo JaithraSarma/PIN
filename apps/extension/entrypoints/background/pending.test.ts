@@ -5,7 +5,7 @@ import { EMBEDDING_DIM, type Pin } from '@pin/core/types'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { browser } from 'wxt/browser'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
-import { getSetting, setSetting } from '../../utils/settings'
+import { getSetting, readStatus, setSetting } from '../../utils/settings'
 import { never, testPin } from './testing'
 
 const embed = vi.hoisted(() => vi.fn<(texts: string[], kind: string) => Promise<Int8Array>>())
@@ -222,9 +222,11 @@ it('sends Groq nothing in Firefox until the user has agreed there', async () => 
   const groq = groqAnswers(groqSays('Lamp'))
   await processPending(db)
   expect(groq).not.toHaveBeenCalled()
+  expect((await readStatus(db)).groq).toBe('no-consent')
 
   const data_collection = ['authenticationInfo', 'browsingActivity', 'websiteContent']
   granted.mockImplementation(async () => ({ data_collection }) as never)
   await processPending(db)
   expect(groq).toHaveBeenCalledTimes(1)
+  expect((await readStatus(db)).groq).toBe('ready')
 })

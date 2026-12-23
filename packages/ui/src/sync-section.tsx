@@ -1,10 +1,9 @@
+import { MIN_PASSPHRASE_LENGTH } from '@pin/core/types'
 import { type FormEvent, useState } from 'react'
 import { Confirm } from './confirm.tsx'
 import { moment } from './format.ts'
 import { type Result, useAction } from './use-action.ts'
 import { useOnline } from './use-online.ts'
-
-const MIN_PASSPHRASE = 12
 
 export type SyncState =
   | { state: 'unavailable' }
@@ -141,13 +140,13 @@ function NewPassphrase({ createVault }: Pick<SyncActions, 'createVault'>) {
       </p>
       <label className="mt-3 block">
         <span className="block font-semibold">
-          Passphrase, at least {MIN_PASSPHRASE} characters
+          Passphrase, at least {MIN_PASSPHRASE_LENGTH} characters
         </span>
         <input
           name="first"
           type="password"
           required
-          minLength={MIN_PASSPHRASE}
+          minLength={MIN_PASSPHRASE_LENGTH}
           autoComplete="new-password"
           className="field mt-1"
         />
@@ -260,8 +259,11 @@ function Running({
           </p>
           {sync.full && (
             <p className="mt-2">
-              <strong>Your cloud space is full.</strong> {pinsNeed(sync.rejected, 'is', 'are')} only
-              on this device. Delete pins you no longer need to make room.
+              <strong>Your cloud space is full.</strong>{' '}
+              {pinsNeed(sync.rejected, 'or its latest change is', 'or their latest changes are')}{' '}
+              only on this device. An account holds 50 MB and 10,000 pins, and deleted pins still
+              count as pins. Deleting pins makes room in the 50 MB. For the 10,000, only a new
+              account does.
             </p>
           )}
           {!sync.full && sync.rejected > 0 && (

@@ -37,6 +37,7 @@ export interface UiMessages {
   'set-capture': { request: { on: boolean }; reply: Result }
   'set-blocked-sites': { request: { sites: string[] }; reply: Result }
   'set-groq-key': { request: { key: string | null }; reply: Result }
+  'resume-groq': { request: object; reply: Result }
   'pins-imported': { request: object; reply: Result }
   'sync-now': { request: object; reply: Result }
   'send-code': { request: { email: string }; reply: Result }
