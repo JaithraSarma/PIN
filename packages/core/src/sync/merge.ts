@@ -26,8 +26,10 @@ function mergeWatch(preferred: Watch, from: Pin): Watch {
  * both sides and has to be pushed.
  */
 export function mergePin(local: Pin, remote: Pin): Pin {
-  // Even when both are untouched, because neither is known to be newer.
-  if (isUntouched(local)) return remote
+  // Of two untouched copies, the one with more background work is better.
+  if (isUntouched(local) && (!isUntouched(remote) || remote.updatedAt >= local.updatedAt)) {
+    return remote
+  }
   const [localText, remoteText] = [canonical(local), canonical(remote)]
   const localWins =
     local.updatedAt === remote.updatedAt

@@ -149,3 +149,18 @@ describe('collapsePins', () => {
     })
   })
 })
+
+describe('two copies of an imported pin, neither edited', () => {
+  const imported = testPin({ pinnedAt: 500, updatedAt: 1, restored: true })
+  const improved = { ...imported, title: 'From a model', updatedAt: 2 }
+
+  it('keeps the background work, wherever it was done', () => {
+    expect(mergePin(improved, imported)).toMatchObject({ title: 'From a model' })
+    expect(mergePin(imported, improved)).toBe(improved)
+  })
+
+  it('still gives way to a real copy', () => {
+    const real = testPin({ pinnedAt: 500, updatedAt: 600, title: 'Edited' })
+    expect(mergePin(improved, real)).toBe(real)
+  })
+})
