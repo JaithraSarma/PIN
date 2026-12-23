@@ -1,5 +1,6 @@
 import { Readability } from '@mozilla/readability'
 import { MAX_TEXT_CHARS, type PageExtract } from './types.ts'
+import { extractEventAt, extractProduct } from './watch/product.ts'
 
 const BLOCKS =
   'address,article,aside,blockquote,br,dd,div,dl,dt,fieldset,figcaption,figure,footer,form,h1,h2,h3,h4,h5,h6,header,hr,li,main,nav,ol,p,pre,section,table,td,th,tr,ul'
@@ -51,7 +52,7 @@ export function extractPage(doc: Document, url: string): PageExtract {
     text: text.slice(0, MAX_TEXT_CHARS),
     wordCount: text.split(/\s+/).filter(Boolean).length,
     selection: selection || null,
-    product: null,
-    eventAt: null,
+    product: extractProduct(doc, url),
+    eventAt: extractEventAt(doc),
   }
 }

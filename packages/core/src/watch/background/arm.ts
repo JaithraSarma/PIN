@@ -1,0 +1,95 @@
+import { type PinDb, updatePin } from '../../db.ts'
+import type { Check, Pin, Product, Watch, WatchKind } from '../../types.ts'
+import { DAY, DEFAULT_DROP_PERCENT, isSameProduct } from '../evaluate.ts'
+import { extractProduct } from '../product.ts'
+import { type FetchPage, parsePage } from './fetch-page.ts'
+import { nextDailyCheck } from './run.ts'
+
+export type ArmResult = { ok: true; pin: Pin } | { ok: false; reason: string }
+
+interface ArmOptions {
+  db: PinDb
+  fetchPage: FetchPage
+  deviceId: string
+  now: number
+  dropPercent?: number
+}
+
+const GONE = 'This pin no longer exists.'
+
+/**
+ * Takes the baseline from the signed-out page, which is all that later checks will see. A member
+ * price from the open tab would look like a drop or hide one.
+ */
+async function readBaseline(
+  pin: Pin,
+  kind: 'price' | 'availability',
+  fetchPage: FetchPage,
+): Promise<Product | string> {
+  let product: Product | null
+  try {
+    const page = await fetchPage(pin.url)
+    product = extractProduct(parsePage(page.html), page.url)
+  } catch (error) {
+    console.warn('Page could not be read for a watch', error)
+    return 'This site does not let Pin check the page in the background.'
+  }
+  if (!product || (pin.product && !isSameProduct(pin.product, product))) {
+    return 'Pin could not find this product on the signed-out page.'
+  }
+  if (kind === 'price' && product.priceMinor === null) {
+    return 'Pin could not find one clear price on the signed-out page.'
+  }
+  if (kind === 'availability' && product.inStock !== false) {
+    return product.inStock
+      ? 'This is in stock now.'
+      : 'Pin could not tell from the signed-out page whether this is in stock.'
+  }
+  return product
+}
+
+export async function armWatch(
+  pin: Pin,
+  kind: WatchKind,
+  { db, fetchPage, deviceId, now, dropPercent = DEFAULT_DROP_PERCENT }: ArmOptions,
+): Promise<ArmResult> {
+  let baseline: Product | null = null
+  let nextCheckAt = nextDailyCheck(now)
+  if (kind === 'event') {
+    if (pin.eventAt === null) return { ok: false, reason: 'Pin found no event date on this page.' }
+    if (pin.eventAt - now <= DAY) {
+      return { ok: false, reason: 'This event is less than a day away, or over.' }
+    }
+    nextCheckAt = pin.eventAt - DAY
+  } else {
+    const read = await readBaseline(pin, kind, fetchPage)
+    if (typeof read === 'string') return { ok: false, reason: read }
+    baseline = read
+  }
+
+  const watch: Watch = {
+    id: crypto.randomUUID(),
+    kind,
+    deviceId,
+    armedAt: now,
+    baseline,
+    dropPercent,
+    eventAt: kind === 'event' ? pin.eventAt : null,
+    state: 'armed',
+    firedAt: null,
+    change: null,
+  }
+  const check: Check = {
+    pinId: pin.id,
+    watchId: watch.id,
+    nextCheckAt,
+    failures: 0,
+    unreachable: false,
+  }
+  return db.transaction('rw', db.pins, db.outbox, db.checks, async (): Promise<ArmResult> => {
+    const armed = await updatePin(db, pin.id, { watch })
+    if (!armed) return { ok: false, reason: GONE }
+    await db.checks.put(check)
+    return { ok: true, pin: armed }
+  })
+}
