@@ -259,7 +259,8 @@ function Running({
       <button
         type="button"
         className="button mt-3"
-        disabled={busy || !isOnline}
+        aria-disabled={busy}
+        disabled={!isOnline}
         onClick={() => run(syncNow, 'Synced.')}
       >
         {busy ? 'Syncing' : 'Sync now'}

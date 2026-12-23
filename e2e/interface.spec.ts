@@ -32,6 +32,7 @@ test('search, details and back work with the keyboard alone', async ({ context, 
 })
 
 test('no surface has accessibility violations, in light or dark', async ({ context, popupUrl }) => {
+  test.slow() // eight scans
   const page = await pinArticle(context, popupUrl)
   const surfaces = [popupUrl, '/options.html', '/onboarding.html']
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -76,4 +77,18 @@ test('settings open beside the popup, and going back stays in it', async ({
   await popup.getByRole('button', { name: 'All pins' }).click()
   await expect(popup.getByRole('searchbox')).toBeVisible()
   expect(context.pages()).toHaveLength(count)
+})
+
+test('the keyboard stays where it was when a setting replaces its button', async ({
+  context,
+  popupUrl,
+}) => {
+  const page = await context.newPage()
+  await page.goto(new URL('/options.html', popupUrl).href)
+  const section = page.getByRole('region', { name: 'Automatic pinning' })
+  await section.getByRole('button', { name: 'Turn on' }).press('Enter')
+  await expect(section.getByRole('button', { name: 'Turn off' })).toBeVisible()
+  await expect(section).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(section.getByRole('button', { name: 'Turn off' })).toBeFocused()
 })

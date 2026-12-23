@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 
+const BUSY: Result = { ok: false, reason: 'Pin is still busy. Try again in a moment.' }
+
 export type Result = { ok: true; notice?: string } | { ok: false; reason: string }
 
 /**
- * Runs one action at a time and keeps what it answered. Buttons stay enabled meanwhile, with
- * aria-disabled, because a disabled button drops the keyboard focus.
+ * Runs one action at a time and keeps what it answered. An action that comes meanwhile does not run,
+ * so every control that starts one shows `busy`. It does so with aria-disabled, because a disabled
+ * button drops the keyboard focus.
  */
 export function useAction() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const running = useRef<Promise<Result> | null>(null)
+  const running = useRef(false)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -20,10 +23,12 @@ export function useAction() {
 
   /** The action starts before anything else, because some need the click itself. */
   function run(action: () => Promise<Result>, done: string | null = null): Promise<Result> {
-    running.current ??= finish(action(), done).finally(() => {
-      running.current = null
+    if (running.current) return Promise.resolve(BUSY)
+    const answer = finish(action(), done)
+    running.current = true
+    return answer.finally(() => {
+      running.current = false
     })
-    return running.current
   }
 
   async function finish(answer: Promise<Result>, done: string | null): Promise<Result> {

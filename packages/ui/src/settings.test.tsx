@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataLinks } from './data-links.tsx'
 import { ErrorBoundary } from './error-boundary.tsx'
 import { Settings, type SettingsActions, type SettingsProps, YourData } from './settings.tsx'
@@ -9,11 +9,13 @@ import type { SyncState } from './sync-section.tsx'
 
 afterEach(cleanup)
 
-function Broken(): never {
-  throw new Error('Internal error opening backing store')
+function Broken({ error }: { error: Error }): never {
+  throw error
 }
 
 const done = () => vi.fn(async () => ({ ok: true as const }))
+
+type Overrides = Partial<SettingsProps>
 
 function show(overrides: Partial<SettingsProps> = {}, changed: Partial<SettingsActions> = {}) {
   const actions: SettingsActions = {
@@ -34,7 +36,7 @@ function show(overrides: Partial<SettingsProps> = {}, changed: Partial<SettingsA
     signOut: done(),
     ...changed,
   }
-  render(
+  const settings = (later: Overrides = {}) => (
     <Settings
       pinCount={3}
       capture="off"
@@ -47,10 +49,15 @@ function show(overrides: Partial<SettingsProps> = {}, changed: Partial<SettingsA
       syncHost="cloud.example"
       actions={actions}
       {...overrides}
-    />,
+      {...later}
+    />
   )
+  const { rerender } = render(settings())
+  change = (later) => rerender(settings(later))
   return actions
 }
+/** Gives the settings on screen other props, as the live queries do. */
+let change: (later: Overrides) => void
 const synced: SyncState = { state: 'synced', at: 0, unreadable: 0, rejected: 0, full: false }
 
 it('deletes everything only after a second yes, and lets you choose where', async () => {
@@ -80,10 +87,13 @@ it('removes a public page from the list once it is gone', async () => {
     { listShares: vi.fn(async () => ({ ok: true as const, shares: [page('1'), page('2')] })) },
   )
   await user.click(await screen.findByRole('button', { name: 'Remove the public page of Page 1' }))
+  expect(actions.removeShare).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Remove it' }))
   expect(actions.removeShare).toHaveBeenCalledExactlyOnceWith('1')
   const section = screen.getByRole('region', { name: 'Public pages' })
   expect(within(section).queryByText('Page 1')).toBeNull()
   expect(within(section).getByText('Page 2')).toBeTruthy()
+  await vi.waitFor(() => expect(document.activeElement).toBe(section))
 })
 
 it('does not start sync with two different passphrases', async () => {
@@ -96,16 +106,30 @@ it('does not start sync with two different passphrases', async () => {
   expect(actions.createVault).not.toHaveBeenCalled()
 })
 
-it('shows a message instead of a blank page when the database does not open', () => {
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  render(
-    <ErrorBoundary>
-      <Broken />
-    </ErrorBoundary>,
-  )
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pin could not open your pins')
-  expect(screen.getByText(/opening backing store/)).toBeTruthy()
-  log.mockRestore()
+describe('instead of a blank page', () => {
+  function crash(name: string, message: string) {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <ErrorBoundary>
+        <Broken error={Object.assign(new Error(message), { name })} />
+      </ErrorBoundary>,
+    )
+    log.mockRestore()
+    return screen.getByRole('heading', { level: 1 }).textContent
+  }
+
+  it('says when the database does not open', () => {
+    expect(crash('OpenFailedError', 'Internal error opening backing store')).toBe(
+      'Pin could not open your pins',
+    )
+    expect(screen.getByText(/opening backing store/)).toBeTruthy()
+  })
+
+  it('does not blame the database for a fault in Pin', () => {
+    expect(crash('TypeError', 'x is undefined')).toBe('Pin could not show this page')
+    expect(screen.queryByText(/disk/)).toBeNull()
+    expect(screen.getByText('TypeError: x is undefined')).toBeTruthy()
+  })
 })
 
 it('asks whether to remove the pins too, where signing out can do that', async () => {
@@ -139,4 +163,90 @@ it('does not speak of visits and site access in the web app', async () => {
 it('leaves it to the page whether settings open in a new tab', () => {
   render(<DataLinks settingsUrl="/settings" />)
   for (const link of screen.getAllByRole('link')) expect(link.getAttribute('target')).toBeNull()
+})
+
+it('removes no page that it was not asked to, while another is being removed', async () => {
+  const user = userEvent.setup()
+  const page = (id: string) => ({ id, title: `Page ${id}`, url: null, createdAt: 0 })
+  let finish = () => {}
+  const removeShare = vi.fn(
+    () => new Promise<{ ok: true }>((resolve) => (finish = () => resolve({ ok: true }))),
+  )
+  show(
+    { sync: synced },
+    { removeShare, listShares: async () => ({ ok: true, shares: [page('1'), page('2')] }) },
+  )
+  await user.click(await screen.findByRole('button', { name: 'Remove the public page of Page 1' }))
+  await user.click(screen.getByRole('button', { name: 'Remove it' }))
+  const second = screen.getByRole('button', { name: 'Remove the public page of Page 2' })
+  expect(second.getAttribute('aria-disabled')).toBe('true')
+  await user.click(second)
+  expect(screen.queryByRole('button', { name: 'Remove it' })).toBeNull()
+
+  await act(async () => finish())
+  expect(removeShare).toHaveBeenCalledExactlyOnceWith('1')
+  expect(screen.queryByText('Page 1')).toBeNull()
+  expect(screen.getByText('Page 2')).toBeTruthy()
+})
+
+it('keeps the key in the field when it could not be saved', async () => {
+  const user = userEvent.setup()
+  show({}, { setGroqKey: async () => ({ ok: false, reason: 'Groq needs your permission.' }) })
+  const field = screen.getByLabelText<HTMLInputElement>('Groq key')
+  await user.type(field, 'gsk_1')
+  await user.click(screen.getByRole('button', { name: 'Save the key' }))
+  expect(await screen.findByText('Groq needs your permission.')).toBeTruthy()
+  expect(field.value).toBe('gsk_1')
+})
+
+it('says that nothing goes to Groq while it refuses the key', () => {
+  show({ groq: 'bad-key' })
+  expect(screen.getByText('Off: Groq refused your key')).toBeTruthy()
+})
+
+describe('keeps the keyboard focus in the section when the pressed control goes', () => {
+  const inSection = (name: string) =>
+    vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('region', { name })))
+  const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+  it('automatic pinning', async () => {
+    show()
+    await press('Turn on')
+    change({ capture: 'on' })
+    await inSection('Automatic pinning')
+    await press('Turn off')
+    change({ capture: 'off' })
+    await inSection('Automatic pinning')
+  })
+
+  it('the key', async () => {
+    show()
+    await userEvent.type(screen.getByLabelText('Groq key'), 'gsk_1{Enter}')
+    change({ groq: 'ready' })
+    await inSection('Better titles')
+    await press('Remove the key')
+    change({ groq: 'no-key' })
+    await inSection('Better titles')
+  })
+
+  it('sync', async () => {
+    show()
+    await userEvent.type(screen.getByLabelText('Email address'), 'a@example.com{Enter}')
+    await userEvent.type(await screen.findByLabelText(/^Code sent/), '123456{Enter}')
+    change({ sync: { state: 'locked' } })
+    await inSection('Sync')
+    await userEvent.type(screen.getByLabelText('Passphrase'), 'correct horse battery{Enter}')
+    change({ sync: synced })
+    await inSection('Sync')
+  })
+
+  it('and does not take it from somewhere else', async () => {
+    show()
+    await press('Turn on')
+    const other = screen.getByRole('button', { name: 'Export' })
+    other.focus()
+    change({ capture: 'on' })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(document.activeElement).toBe(other)
+  })
 })

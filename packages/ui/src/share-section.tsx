@@ -1,6 +1,8 @@
 import type { Pin } from '@pin/core/types'
 import { useState } from 'react'
+import { Confirm } from './confirm.tsx'
 import { type Result, useAction } from './use-action.ts'
+import { useKeptFocus } from './use-kept-focus.ts'
 
 export type Sharing =
   | { state: 'signed-out' }
@@ -20,16 +22,23 @@ export function ShareSection({
   sharing: Sharing
   settingsUrl: string
 }) {
+  const section = useKeptFocus()
+  return (
+    <section ref={section} tabIndex={-1} aria-label="Share" className="outline-none">
+      {sharing.state === 'signed-out' ? (
+        <p>
+          A public page needs an account. <a href={`${settingsUrl}#sync`}>Sign in</a>
+        </p>
+      ) : (
+        <PublicPage pin={pin} sharing={sharing} />
+      )}
+    </section>
+  )
+}
+
+function PublicPage({ pin, sharing }: { pin: Pin; sharing: Extract<Sharing, { state: 'ready' }> }) {
   const { busy, message, run } = useAction()
   const [link, setLink] = useState<string | null>(null)
-
-  if (sharing.state === 'signed-out') {
-    return (
-      <p>
-        A public page needs an account. <a href={`${settingsUrl}#sync`}>Sign in</a>
-      </p>
-    )
-  }
 
   const copy = () =>
     run(async () => {
@@ -70,9 +79,13 @@ export function ShareSection({
           {pin.shareId ? 'Copy the link' : 'Make a public page'}
         </button>
         {pin.shareId && (
-          <button type="button" className="button" aria-disabled={busy} onClick={remove}>
-            Remove the public page
-          </button>
+          <Confirm
+            label="Remove the public page"
+            question="Remove the public page? Its link stops working for everyone."
+            choices={[{ label: 'Remove it', run: remove }]}
+            keep="Keep it"
+            busy={busy}
+          />
         )}
       </div>
       <p role="status" className="mt-2">

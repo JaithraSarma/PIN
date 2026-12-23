@@ -6,6 +6,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -37,6 +38,8 @@ export interface RecallProps {
   watchRequests: Record<string, NonNullable<WatchFacts['request']>>
   watchActions: WatchActions
   sharing: Sharing | null
+  /** Whether pins have a cloud copy that other devices follow. */
+  isSynced?: boolean
   groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
   onOpen: (pinId: string) => void
   deletePin: (pinId: string) => Promise<Result>
@@ -56,7 +59,7 @@ export function Recall(props: RecallProps) {
     props.firstPinId ? { pinId: props.firstPinId, passage: null } : null,
   )
   const [notice, setNotice] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<{ pin: Pin; isDone: boolean } | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const returnTo = useRef<string | null>(null)
   const filters = useMemo(() => toFilters(choice), [choice])
@@ -69,19 +72,23 @@ export function Recall(props: RecallProps) {
   }, [])
   const remove = useCallback(
     async (pin: Pin): Promise<Result> => {
-      setDeleting(pin.id)
+      const pressed = document.activeElement
+      setDeleting({ pin, isDone: false })
       const result = await deletePin(pin.id)
+      setDeleting((now) => {
+        if (now?.pin.id !== pin.id) return now
+        return result.ok ? { pin, isDone: true } : null
+      })
       if (!result.ok) {
-        setDeleting(null)
         setNotice(result.reason)
         return result
       }
       const done =
         pin.source === 'auto' ? 'Deleted. Pin will not save that page by itself again.' : 'Deleted.'
-      returnTo.current = null
-      setShown(null)
       setNotice(result.notice ?? done)
-      input.current?.focus()
+      // The button in the list goes with its pin. By now the user may be somewhere else.
+      const { activeElement } = document
+      if (activeElement === pressed || activeElement === document.body) input.current?.focus()
       return result
     },
     [deletePin],
@@ -90,6 +97,18 @@ export function Recall(props: RecallProps) {
     setNotice(null)
     setShown(null)
   }, [])
+
+  const pin = shown && pins?.find(({ id }) => id === shown.pinId)
+  // The pin goes at once. The answer can take half a minute when its public page has to go too.
+  const isShownDeleted =
+    shown !== null && shown.pinId === deleting?.pin.id && (deleting.isDone || (pins && !pin))
+  useLayoutEffect(() => {
+    if (!isShownDeleted) return
+    returnTo.current = null
+    setShown(null)
+    if (deleting?.isDone) return
+    setNotice(deleting?.pin.shareId ? 'Deleted. Its public page is being removed.' : 'Deleted.')
+  }, [isShownDeleted, deleting])
 
   const isReady = pins !== undefined
   const isListShown = shown === null
@@ -101,9 +120,9 @@ export function Recall(props: RecallProps) {
   }, [isReady, isListShown])
 
   if (!pins) return null
-  const pin = shown && pins.find(({ id }) => id === shown.pinId)
 
   const isSearching = query !== '' && pins.length > 0
+  const isWeak = results[0]?.isWeak === true
   // While the model has not answered, nothing found means only that no words match.
   const isEmpty = pins.length > 0 && results.length === 0 && !(query && meaning === 'waiting')
 
@@ -119,7 +138,7 @@ export function Recall(props: RecallProps) {
 
   return (
     <>
-      {shown && !pin && deleting !== shown.pinId && <Missing onBack={back} />}
+      {shown && !pin && !isShownDeleted && <Missing onBack={back} />}
       {pin && (
         <Escapable onEscape={back}>
           <PinDetail
@@ -134,6 +153,7 @@ export function Recall(props: RecallProps) {
             }}
             watchActions={props.watchActions}
             sharing={props.sharing}
+            isSynced={props.isSynced}
             titleProblem={
               pin.structured === 'pending' && (props.groq === 'bad-key' || props.groq === 'waiting')
                 ? props.groq
@@ -178,7 +198,8 @@ export function Recall(props: RecallProps) {
           <main>
             <div className="page axis" aria-live="polite">
               {notice && <p className="pt-3">{notice}</p>}
-              {isSearching && (
+              {isWeak && <p className="pt-3">Nothing matches closely. These are the nearest:</p>}
+              {isSearching && !isWeak && (
                 <p className="sr-only">
                   {results.length} {results.length === 1 ? 'pin' : 'pins'} found
                 </p>

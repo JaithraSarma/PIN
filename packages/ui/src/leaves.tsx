@@ -8,6 +8,13 @@ export interface LeavesProps {
   syncHost: string | null
 }
 
+const GROQ_NOW: Record<LeavesProps['groq'], string> = {
+  'no-key': 'Off: no key',
+  'bad-key': 'Off: Groq refused your key',
+  ready: 'On: you saved a key',
+  waiting: 'On: you saved a key',
+}
+
 /** Every request that Pin makes, with who receives it. Keep it complete. */
 export function Leaves({ watchedSites, groq, hasAccount, syncHost }: LeavesProps) {
   return (
@@ -25,7 +32,7 @@ export function Leaves({ watchedSites, groq, hasAccount, syncHost }: LeavesProps
           Asks for the watched page about once a day, without your cookies. The shop sees your IP
           address and which page it is.
         </Item>
-        <Item to="api.groq.com" now={groq === 'no-key' ? 'Off: no key' : 'On: you saved a key'}>
+        <Item to="api.groq.com" now={GROQ_NOW[groq]}>
           Sends the site name and up to 6,000 characters of each new pin's text, to write its title
           and summary. Emails, phone and card numbers, passwords and link parameters are removed
           first, but no filter finds everything. Pages Pin recognises as private are not sent.

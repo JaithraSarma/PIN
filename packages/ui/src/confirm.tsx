@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 interface Choice {
   label: string
@@ -8,12 +8,15 @@ interface Choice {
 /** A button that asks once more, in place, before it does something that cannot be undone. */
 export function Confirm({
   label,
+  name = label,
   question,
   choices,
   keep,
   busy = false,
 }: {
   label: string
+  /** For screen readers, when the label alone does not say what it is about. */
+  name?: string
   question: ReactNode
   choices: Choice[]
   keep: string
@@ -22,6 +25,7 @@ export function Confirm({
   const [asking, setAsking] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const way = useRef<HTMLButtonElement>(null)
+  const questionId = useId()
   const wasAsking = useRef(false)
 
   useEffect(() => {
@@ -36,8 +40,9 @@ export function Confirm({
         ref={trigger}
         type="button"
         className="button danger"
+        aria-label={name}
         aria-disabled={busy}
-        onClick={() => setAsking(true)}
+        onClick={() => !busy && setAsking(true)}
       >
         {label}
       </button>
@@ -47,7 +52,8 @@ export function Confirm({
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields, and here are none.
     <div
       role="group"
-      aria-label={label}
+      aria-label={name}
+      aria-describedby={questionId}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return
         // The browser would close the popup, and the page behind this would go back.
@@ -56,14 +62,16 @@ export function Confirm({
         setAsking(false)
       }}
     >
-      <div>{question}</div>
+      <div id={questionId}>{question}</div>
       <div className="mt-2 flex flex-wrap gap-2">
         {choices.map((choice) => (
           <button
             key={choice.label}
             type="button"
             className="button danger"
+            aria-disabled={busy}
             onClick={() => {
+              if (busy) return
               setAsking(false)
               choice.run()
             }}

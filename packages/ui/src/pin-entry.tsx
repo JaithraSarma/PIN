@@ -66,7 +66,7 @@ export const Entry = memo(function Entry(props: EntryProps) {
       <div className="side">
         {match?.before && <div className="before">{match.before}</div>}
         <div>{day(pin.pinnedAt)}</div>
-        {query && !match && !isInTitle && <div>Similar topic</div>}
+        {query && !match && !isInTitle && !result.isWeak && <div>Similar topic</div>}
       </div>
       <div>
         <p className={query ? 'line-clamp-3' : 'line-clamp-2'}>

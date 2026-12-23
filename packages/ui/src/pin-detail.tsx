@@ -24,6 +24,8 @@ export interface PinDetailProps {
   watch: WatchFacts
   watchActions: WatchActions
   sharing: Sharing | null
+  /** Whether this pin has a cloud copy that other devices follow. */
+  isSynced?: boolean
   /** Why a model has not written the title and summary yet, if one should. */
   titleProblem: 'bad-key' | 'waiting' | null
   settingsUrl: string
@@ -35,10 +37,13 @@ export interface PinDetailProps {
 }
 
 export function PinDetail(props: PinDetailProps) {
-  const { pin, pins, found, titleProblem, settingsUrl } = props
+  const { pin, pins, found, titleProblem, settingsUrl, isSynced = false } = props
   const heading = useRef<HTMLHeadingElement>(null)
   const { busy, message, run } = useAction()
   const near = useMemo(() => related(pin, pins), [pin, pins])
+  const goes = [isSynced && 'its cloud copy', pin.shareId && 'its public page'].filter(Boolean)
+  const withPin = goes.length === 0 ? '' : `${goes.length > 1 ? ',' : ' and'} ${goes.join(' and ')}`
+  const elsewhere = isSynced ? ' Your other synced devices delete it too.' : ''
   const remove = () => run(() => props.onDelete(pin))
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another pin is another page.
@@ -138,7 +143,12 @@ export function PinDetail(props: PinDetailProps) {
           </Part>
         )}
         <Part label="Saved">
-          <Origin pin={pin} busy={busy} onReject={remove} />
+          <Origin
+            pin={pin}
+            busy={busy}
+            effect={`Deletes the pin${withPin}.${elsewhere}`}
+            onReject={remove}
+          />
         </Part>
         {props.sharing && (
           <Part label="Share">
@@ -148,11 +158,7 @@ export function PinDetail(props: PinDetailProps) {
         <div>
           <Confirm
             label="Delete this pin"
-            question={
-              pin.shareId
-                ? 'Delete this pin and its public page? This cannot be undone.'
-                : 'Delete this pin? This cannot be undone.'
-            }
+            question={`Delete this pin${withPin}?${elsewhere} This cannot be undone.`}
             choices={[{ label: 'Delete', run: remove }]}
             keep="Keep it"
             busy={busy}
@@ -215,7 +221,18 @@ function shorten(text: string, query: string): string {
   return `${from > 0 ? '… ' : ''}${text.slice(from, to)}${to < text.length ? ' …' : ''}`
 }
 
-function Origin({ pin, busy, onReject }: { pin: Pin; busy: boolean; onReject: () => void }) {
+function Origin({
+  pin,
+  busy,
+  effect,
+  onReject,
+}: {
+  pin: Pin
+  busy: boolean
+  /** What `onReject` does. */
+  effect: string
+  onReject: () => void
+}) {
   if (pin.source !== 'auto') {
     return (
       <p>
@@ -235,9 +252,7 @@ function Origin({ pin, busy, onReject }: { pin: Pin; busy: boolean; onReject: ()
       <button type="button" className="button mt-2" aria-disabled={busy} onClick={onReject}>
         Not worth keeping
       </button>
-      <p className="mt-1 text-quiet">
-        Deletes the pin. Pin will not save this page by itself again.
-      </p>
+      <p className="mt-1 text-quiet">{effect} Pin will not save this page by itself again.</p>
     </>
   )
 }

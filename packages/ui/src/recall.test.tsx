@@ -2,9 +2,10 @@
 import { EMBEDDING_DIM, type Pin } from '@pin/core/types'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Recall, type RecallProps } from './recall.tsx'
 import { pin } from './testing.ts'
+import type { Result } from './use-action.ts'
 
 // Two directions in the space of meanings.
 function vector(direction: 0 | 1): Int8Array {
@@ -89,6 +90,29 @@ it('keeps the whole list until the second letter', async () => {
   expect(embed).not.toHaveBeenCalled()
 })
 
+it('says once, above them, that the results are only the nearest', async () => {
+  const user = userEvent.setup()
+  // A cosine of 0.58 to glass: not close, but not far.
+  const slanted = vector(0)
+  slanted[0] = 74
+  slanted[2] = 103
+  show({ embed: async () => slanted })
+  await user.type(field(), 'zirconium')
+  const line = await screen.findByText('Nothing matches closely. These are the nearest:')
+  expect(line.closest('[aria-live="polite"]')).toBeTruthy()
+  expect(titles()).toEqual(['Glass'])
+  expect(screen.queryByText('Similar topic')).toBeNull()
+  expect(screen.queryByText(/found$/)).toBeNull()
+})
+
+it('labels a close match that shares no word with the search', async () => {
+  const user = userEvent.setup()
+  show({ embed: async () => vector(0) })
+  await user.type(field(), 'zirconium')
+  expect(await screen.findByText('Similar topic')).toBeTruthy()
+  expect(screen.queryByText(/^Nothing matches closely/)).toBeNull()
+})
+
 it('says when only words count', async () => {
   const user = userEvent.setup()
   show()
@@ -163,4 +187,64 @@ it('filters, and offers the way out when nothing is left', async () => {
   await user.selectOptions(screen.getByLabelText('Watch'), 'price')
   await user.click(screen.getByRole('button', { name: 'Remove the filters' }))
   expect(titles()).toHaveLength(3)
+})
+
+describe('deleting a pin with a public page', () => {
+  const shared = { ...bread, shareId: 's1' }
+  /** The pin goes at once. The answer comes when the server has taken the page down. */
+  async function deleteShared() {
+    const user = userEvent.setup()
+    let finish = (_: Result) => {}
+    const deletePin = () => new Promise<Result>((resolve) => (finish = resolve))
+    const { rerender } = show({ pins: [glass, shared, tides], deletePin })
+    await user.click(screen.getByRole('button', { name: 'Details of Bread' }))
+    await user.click(screen.getByRole('button', { name: 'Delete this pin' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    rerender([glass, tides])
+    return { user, finish: (result: Result) => act(async () => finish(result)) }
+  }
+
+  it('returns to the list before the server has answered', async () => {
+    const { finish } = await deleteShared()
+    await vi.waitFor(() => expect(titles()).toEqual(['Glass', 'Tides']))
+    expect(document.activeElement).toBe(field())
+    expect(screen.getByText('Deleted. Its public page is being removed.')).toBeTruthy()
+    await finish({ ok: true })
+    expect(screen.getByText('Deleted.')).toBeTruthy()
+  })
+
+  it('does not close another pin when the answer comes', async () => {
+    const { user, finish } = await deleteShared()
+    await user.click(screen.getByRole('button', { name: 'Details of Glass' }))
+    await finish({ ok: true })
+    const heading = screen.getByRole('heading', { level: 1, name: 'Glass' })
+    expect(document.activeElement).toBe(heading)
+    await user.keyboard('{Escape}')
+    expect(document.activeElement?.textContent).toBe('Glass')
+  })
+})
+
+it('says everything that goes with a pin', async () => {
+  const user = userEvent.setup()
+  async function question(overrides: Partial<Pin>, isSynced: boolean) {
+    show({ pins: [{ ...tides, ...overrides }], isSynced })
+    await user.click(screen.getByRole('button', { name: 'Details of Tides' }))
+    const reject = screen.getByText(/^Deletes the pin/).textContent
+    await user.click(screen.getByRole('button', { name: 'Delete this pin' }))
+    const asked = screen.getByRole('group', { name: 'Delete this pin' }).firstChild?.textContent
+    cleanup()
+    return [asked, reject]
+  }
+  expect(await question({}, false)).toEqual([
+    'Delete this pin? This cannot be undone.',
+    'Deletes the pin. Pin will not save this page by itself again.',
+  ])
+  expect(await question({ shareId: 's1' }, false)).toEqual([
+    'Delete this pin and its public page? This cannot be undone.',
+    'Deletes the pin and its public page. Pin will not save this page by itself again.',
+  ])
+  expect(await question({ shareId: 's1' }, true)).toEqual([
+    'Delete this pin, its cloud copy and its public page? Your other synced devices delete it too. This cannot be undone.',
+    'Deletes the pin, its cloud copy and its public page. Your other synced devices delete it too. Pin will not save this page by itself again.',
+  ])
 })

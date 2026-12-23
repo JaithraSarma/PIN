@@ -12,8 +12,13 @@ const DAY = 24 * 60 * 60 * 1000
 
 afterEach(cleanup)
 
-function show(shown: Pin, facts: Partial<WatchFacts> = {}, arm: WatchActions['arm'] = vi.fn()) {
-  const actions = { arm, cancel: vi.fn(async () => ({ ok: true as const })) }
+function show(
+  shown: Pin,
+  facts: Partial<WatchFacts> = {},
+  arm: WatchActions['arm'] = vi.fn(),
+  cancel: WatchActions['cancel'] = vi.fn(async () => ({ ok: true as const })),
+) {
+  const actions = { arm, cancel }
   render(
     <WatchSection
       pin={shown}
@@ -96,4 +101,25 @@ it('offers no watch for an event that is over or where watches cannot run', () =
   cleanup()
   show(lamp, { deviceId: null })
   expect(buttons()).toEqual([])
+})
+
+it('says that it checks the page only when it does', async () => {
+  const user = userEvent.setup()
+  const never = () => new Promise<never>(() => {})
+  show(lamp, {}, never)
+  await user.click(screen.getByRole('button', { name: 'Watch the price' }))
+  expect(text()).toContain('Pin is checking the page.')
+  cleanup()
+
+  const concert = pin({ id: 'show', eventAt: Date.now() + 9 * DAY, suggestedWatch: 'event' })
+  show(concert, {}, never)
+  await user.click(screen.getByRole('button', { name: 'Remind me the day before' }))
+  expect(text()).toContain('One moment.')
+  expect(text()).not.toContain('checking')
+  cleanup()
+
+  show({ ...lamp, watch: watch() }, {}, vi.fn(), never)
+  await user.click(screen.getByRole('button', { name: 'Stop watching' }))
+  expect(text()).toContain('One moment.')
+  expect(text()).not.toContain('checking')
 })

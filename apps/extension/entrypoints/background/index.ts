@@ -2,7 +2,7 @@ import { PinDb } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
 import type { Result } from '../../utils/messages'
-import { setSetting } from '../../utils/settings'
+import { getSetting, setSetting } from '../../utils/settings'
 import { applyCapture, considerPage, recordVisit } from './capture'
 import { labelVisit, tidyCapture } from './capture-log'
 import * as cloud from './cloud'
@@ -18,6 +18,10 @@ import * as watches from './watches'
 const HOURLY_ALARM = 'hourly'
 const SYNC_ALARM = 'sync'
 const DONE: Result = { ok: true }
+const CAPTURE_FAILED: Result = {
+  ok: false,
+  reason: 'The browser did not start automatic pinning. Try again.',
+}
 
 export default defineBackground(() => {
   const db = new PinDb()
@@ -109,7 +113,8 @@ export default defineBackground(() => {
       'set-capture': async ({ on }) => {
         await setSetting(db, 'capture', on)
         await applyCapture(db)
-        return DONE
+        // Ok also means that it is still waiting for permission.
+        return (await getSetting(db, 'captureState')) === 'failed' ? CAPTURE_FAILED : DONE
       },
       'set-blocked-sites': async ({ sites }) => {
         await setSetting(db, 'blockedSites', sites)

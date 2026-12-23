@@ -47,6 +47,7 @@ export function App({ db }: { db: PinDb }) {
       watchRequests={status.watchRequests}
       watchActions={watchActions}
       sharing={sharing}
+      isSynced={syncState?.state === 'synced' || syncState?.state === 'failed'}
       groq={status.groq}
       onOpen={noteOpened}
       deletePin={deletePin}

@@ -1,7 +1,8 @@
 import type { Check, Pin, WatchKind } from '@pin/core/types'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { day, moment, price, site, WATCHING } from './format.ts'
 import { type Result, useAction } from './use-action.ts'
+import { useKeptFocus } from './use-kept-focus.ts'
 import { useOnline } from './use-online.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -44,13 +45,8 @@ export function WatchSection({
   const isOnline = useOnline()
   const { watch } = pin
   const { request, check } = facts
-  const section = useRef<HTMLElement>(null)
-  const hasActed = useRef(false)
-
-  // The button that was pressed is often replaced by another.
-  useEffect(() => {
-    if (hasActed.current && document.activeElement === document.body) section.current?.focus()
-  })
+  const section = useKeptFocus()
+  const [isChecking, setIsChecking] = useState(false)
 
   const kind = watchable(pin)
   const [drop, setDrop] = useState(watch?.dropPercent ?? request?.dropPercent ?? DROPS[0] ?? 5)
@@ -60,12 +56,14 @@ export function WatchSection({
   const isUnreachable = check?.watchId === watch?.id && check?.unreachable === true
   const failure = request?.failure ?? null
   const arm = (asked: WatchKind) => {
-    hasActed.current = true
+    if (busy) return
     run(() => actions.arm(pin, asked, asked === 'price' ? drop : null))
+    setIsChecking(asked !== 'event')
   }
   const cancel = () => {
-    hasActed.current = true
+    if (busy) return
     run(() => actions.cancel(pin.id))
+    setIsChecking(false)
   }
   const stop = (label: string) => (
     <button type="button" className="button" aria-disabled={busy} onClick={cancel}>
@@ -160,7 +158,7 @@ export function WatchSection({
 
   return (
     <section ref={section} tabIndex={-1} aria-label="Watch" className="outline-none">
-      {busy ? <p>One moment. Pin is checking the page.</p> : state}
+      {busy ? <p>One moment.{isChecking && ' Pin is checking the page.'}</p> : state}
       {buttons && <div className="mt-2 flex flex-wrap gap-2">{buttons}</div>}
       {!isOnline && runsHere && kind && kind !== 'event' && !busy && (
         <p className="mt-2">You are offline. A watch can start when you are connected.</p>

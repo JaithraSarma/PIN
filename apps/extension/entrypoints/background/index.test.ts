@@ -1,0 +1,42 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { browser } from 'wxt/browser'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
+import type { Handlers, UiMessages } from '../../utils/messages'
+import background from './index'
+
+const { listen } = vi.hoisted(() => ({ listen: vi.fn() }))
+vi.mock('./router', () => ({ listen }))
+vi.mock('./embedder', () => ({ embed: vi.fn() }))
+
+const register = vi.fn()
+
+beforeEach(() => {
+  fakeBrowser.reset()
+  register.mockReset().mockResolvedValue(undefined)
+  const event = { addListener: vi.fn() }
+  vi.stubGlobal('chrome', undefined)
+  Object.assign(browser, {
+    contextMenus: { onClicked: event },
+    permissions: { onAdded: event, onRemoved: event, contains: async () => true },
+    scripting: {
+      getRegisteredContentScripts: async () => [],
+      registerContentScripts: register,
+    },
+  })
+})
+
+it('answers with a reason when the browser does not start automatic capture', async () => {
+  background.main()
+  const handlers = listen.mock.calls[0]?.[0] as Handlers<UiMessages>
+  expect(await handlers['set-capture']({ on: true })).toEqual({ ok: true })
+
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  register.mockRejectedValue(new Error('No'))
+  expect(await handlers['set-capture']({ on: true })).toEqual({
+    ok: false,
+    reason: 'The browser did not start automatic pinning. Try again.',
+  })
+  log.mockRestore()
+  expect(await handlers['set-capture']({ on: false })).toEqual({ ok: true })
+})

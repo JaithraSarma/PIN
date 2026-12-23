@@ -5,11 +5,13 @@ import { day } from './format.ts'
 import { Leaves, type LeavesProps } from './leaves.tsx'
 import { type SyncActions, SyncSection, type SyncState } from './sync-section.tsx'
 import { type Result, useAction } from './use-action.ts'
+import { useKeptFocus } from './use-kept-focus.ts'
 
 export interface PublicPage {
   id: string
   title: string
-  url: string
+  /** Of the public page, not of the page that was pinned. Null when it is not known. */
+  url: string | null
   createdAt: number
 }
 
@@ -99,8 +101,15 @@ export function Section({
   label: string
   children: ReactNode
 }) {
+  const section = useKeptFocus()
   return (
-    <section id={id} aria-labelledby={`${id}-label`} className="axis stack scroll-mt-4">
+    <section
+      ref={section}
+      id={id}
+      tabIndex={-1}
+      aria-labelledby={`${id}-label`}
+      className="axis stack scroll-mt-4 outline-none"
+    >
       <h2 id={`${id}-label`} className="side text-[14.5px] text-ink font-bold">
         {label}
       </h2>
@@ -142,13 +151,14 @@ export function YourData({
         >
           Export
         </button>
-        <label className="button cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-link">
+        <label className="button cursor-pointer has-aria-disabled:opacity-60 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-link">
           Import
           <input
             type="file"
             accept="application/json,.json"
             className="sr-only"
             aria-disabled={busy}
+            onClick={(event) => busy && event.preventDefault()}
             onChange={(event) => {
               const input = event.currentTarget
               const file = input.files?.[0]
@@ -277,7 +287,8 @@ function GroqKey({
     event.preventDefault()
     const form = event.currentTarget
     const key = String(new FormData(form).get('key')).trim()
-    if (key) run(() => setGroqKey(key), 'Key saved. New pins use it.').then(() => form.reset())
+    if (!key) return
+    run(() => setGroqKey(key), 'Key saved. New pins use it.').then(({ ok }) => ok && form.reset())
   }
 
   return (
@@ -359,6 +370,12 @@ export function PublicPages({
     }
   }, [listShares, round])
 
+  async function remove(id: string) {
+    const result = await run(() => removeShare(id), 'The page is gone.')
+    if (!result.ok) return
+    setPages((now) => (Array.isArray(now) ? now.filter((page) => page.id !== id) : now))
+  }
+
   return (
     <>
       {pages === null && <p className="if-slow">Asking the cloud for your public pages.</p>}
@@ -380,23 +397,23 @@ export function PublicPages({
             {pages.map((page) => (
               <li key={page.id} className="flex items-start justify-between gap-4">
                 <span>
-                  <a href={page.url} target="_blank" rel="noreferrer">
-                    {page.title}
-                  </a>{' '}
+                  {page.url ? (
+                    <a href={page.url} target="_blank" rel="noreferrer">
+                      {page.title}
+                    </a>
+                  ) : (
+                    page.title
+                  )}{' '}
                   <span className="text-quiet">{day(page.createdAt)}</span>
                 </span>
-                <button
-                  type="button"
-                  className="button shrink-0"
-                  aria-label={`Remove the public page of ${page.title}`}
-                  aria-disabled={busy}
-                  onClick={async () => {
-                    const result = await run(() => removeShare(page.id), 'The page is gone.')
-                    if (result.ok) setPages(pages.filter(({ id }) => id !== page.id))
-                  }}
-                >
-                  Remove
-                </button>
+                <Confirm
+                  label="Remove"
+                  name={`Remove the public page of ${page.title}`}
+                  question="Remove this public page? Its link stops working for everyone."
+                  choices={[{ label: 'Remove it', run: () => remove(page.id) }]}
+                  keep="Keep it"
+                  busy={busy}
+                />
               </li>
             ))}
           </ul>
