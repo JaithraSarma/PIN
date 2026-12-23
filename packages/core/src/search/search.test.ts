@@ -111,6 +111,20 @@ describe('search without vectors', () => {
     expect(titles(search('(glass.*', pins, null))).toEqual(['How glass works', 'Bread'])
   })
 
+  it('ignores a possessive ending', () => {
+    const sugar = pin({ title: 'Sugar' })
+    const mom = pin({ title: 'A recipe from Mom' })
+    for (const query of ["mom's recipe", 'mom’s recipe', "mom's"]) {
+      expect(titles(search(query, [sugar, mom], null))).toEqual(['A recipe from Mom'])
+    }
+  })
+
+  it('matches a single letter only as a whole word', () => {
+    const cats = pin({ title: 'Cats' })
+    const cpp = pin({ title: 'Learning C++' })
+    expect(titles(search('c++', [cats, cpp], null))).toEqual(['Learning C++'])
+  })
+
   it('returns the passage that holds the words', () => {
     const long = pin({ text: `${words(220)} the needle is here` })
     expect(search('needle', [long], null)[0]?.passage).toBe('the needle is here')
@@ -136,6 +150,22 @@ describe('search with vectors', () => {
     const plain = pin({ title: 'plain', vectors: vectors(10) })
     const named = pin({ title: 'zirconium', vectors: vectors(15) })
     expect(titles(search('zirconium', [plain, named], vectors(0)))).toEqual(['zirconium', 'plain'])
+  })
+
+  it('shows the passage with the word when no passage is near in meaning', () => {
+    const text = `${words(220)} the needle is here`
+    const found = search('needle', [pin({ text, vectors: vectors(70, 90) })], vectors(0))
+    expect(found[0]?.passage).toBe('the needle is here')
+  })
+
+  it('scores a keyword match no lower once the pin has vectors', () => {
+    const [before] = search('zirconium', [pin({ title: 'zirconium' })], vectors(0))
+    const [after] = search(
+      'zirconium',
+      [pin({ title: 'zirconium', vectors: vectors(65) })],
+      vectors(0),
+    )
+    expect(after?.score).toBe(before?.score)
   })
 
   it('still finds a pin that has no vectors yet', () => {

@@ -47,9 +47,10 @@ export function search(
   const found: { pin: Pin; score: number; best: number | null }[] = []
   for (const pin of candidates) {
     const match = matchKeywords(pin, words)
-    const near = queryVector && pin.vectors ? nearest(queryVector, pin.vectors) : null
-    if (match.share <= 0.5 && (near?.similarity ?? 0) < SEARCH_FLOOR) continue
-    // Without a vector a pin counts as just similar enough, so it can be ranked among the others.
+    const nearby = queryVector && pin.vectors ? nearest(queryVector, pin.vectors) : null
+    const near = nearby && nearby.similarity >= SEARCH_FLOOR ? nearby : null
+    if (match.share <= 0.5 && !near) continue
+    // A pin found by its words alone counts as just similar enough, whether or not it has vectors.
     const score = (near?.similarity ?? SEARCH_FLOOR) + KEYWORD_BONUS * match.strength
     found.push({ pin, score, best: near?.index ?? null })
   }
@@ -86,12 +87,26 @@ function passes(pin: Pin, { hostname, from, to, watch }: Filters): boolean {
   )
 }
 
-/** One pattern per word. Each matches the start of a word, so results appear while typing. */
+/**
+ * One pattern per word. Each matches the start of a word, so results appear while typing. A single
+ * letter, such as what is left of "C++", would match far too much that way and must stand alone.
+ */
 function keywords(query: string): RegExp[] {
-  const all = [...new Set(query.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu))]
+  const all = [
+    ...new Set(
+      query
+        .toLowerCase()
+        .replace(/['’]s(?![\p{L}\p{N}])/gu, '')
+        .match(/[\p{L}\p{M}\p{N}]+/gu),
+    ),
+  ]
   const telling = all.filter((word) => !COMMON_WORDS.has(word))
   return (telling.length > 0 ? telling : all).map(
-    (word) => new RegExp(`(?<![\\p{L}\\p{N}])${word}`, 'iu'),
+    (word) =>
+      new RegExp(
+        `(?<![\\p{L}\\p{N}])${word}${word.length === 1 ? '(?![\\p{L}\\p{N}])' : ''}`,
+        'iu',
+      ),
   )
 }
 
