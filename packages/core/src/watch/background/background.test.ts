@@ -97,7 +97,7 @@ describe('armWatch', () => {
     })
     const check = await db.checks.get('a')
     expect(check).toMatchObject({ watchId: armed.watch?.id, failures: 0, unreachable: false })
-    expect(check).toMatchObject({ source: 'json-ld', offerKey: '["L1",null,null]' })
+    expect(check).toMatchObject({ source: 'json-ld', offerKey: 'shop.example\n1\nsku=L1' })
     expect(check?.nextCheckAt).toBeGreaterThanOrEqual(now + DAY)
     expect(await db.outbox.get('a')).toMatchObject({ updatedAt: armed.updatedAt })
   })

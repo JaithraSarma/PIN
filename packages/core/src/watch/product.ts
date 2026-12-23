@@ -1,5 +1,6 @@
 import type { Product, ProductSource } from '../types.ts'
 import { boundedText, ownerWithin } from './dom.ts'
+import { isSameProduct } from './evaluate.ts'
 import { isCurrency, type Price, parseAmount } from './price.ts'
 
 type Json = Record<string, unknown>
@@ -12,11 +13,12 @@ const MAX_OFFERS = 300
 const MAX_VALUES = 10
 const MAX_NAME_CHARS = 300
 const MAX_URL_CHARS = 500
+const MAX_TERMS_DEPTH = 3
 
 export interface Reading {
   product: Product
   source: ProductSource
-  /** Which offer the price and the stock belong to. */
+  /** The host, and the terms of the offers that the price and the stock belong to. */
   offerKey: string
 }
 
@@ -35,7 +37,7 @@ function nodes(value: unknown): Json[] {
 
 function string(value: unknown): string | null {
   const [first] = list(value)
-  if (typeof first !== 'string' && typeof first !== 'number') return null
+  if (!['string', 'number', 'boolean'].includes(typeof first)) return null
   return String(first).slice(0, MAX_NAME_CHARS).replace(/\s+/g, ' ').trim() || null
 }
 
@@ -166,12 +168,12 @@ function aboutPage(doc: Document, candidates: Json[]): Json[] {
 }
 
 function stockOf(value: unknown): boolean | null {
-  const status = string(value)
-    ?.toLowerCase()
-    .replace(/[\s_-]/g, '')
-  if (!status) return null
-  if (/(?:^|\/)(?:instock|limitedavailability|onlineonly)$/.test(status)) return true
-  if (/(?:^|\/)(?:outofstock|oos|soldout|discontinued)$/.test(status)) return false
+  const statuses = list(value).slice(0, MAX_VALUES)
+  const isEvery = (pattern: RegExp) =>
+    statuses.length > 0 &&
+    statuses.every((status) => pattern.test((string(status) ?? '').replace(/[\s_-]/g, '')))
+  if (isEvery(/(?:^|\/)(?:instock|limitedavailability|onlineonly)$/i)) return true
+  if (isEvery(/(?:^|\/)(?:outofstock|oos|soldout|discontinued)$/i)) return false
   return null
 }
 
@@ -193,6 +195,7 @@ const CONDITIONS = [
   'billingStart',
   'referenceQuantity',
   'includesObject',
+  'priceComponentType', // all of its values are fees or parts of a price
 ]
 const PLAIN_TYPE =
   /^(?:.*[/:])?(?:Offer|AggregateOffer|OfferForPurchase|PriceSpecification|UnitPriceSpecification)?$/
@@ -231,6 +234,8 @@ function isForThisProduct(offer: Json, product: Json): boolean {
   )
 }
 
+const LIST_PRICE = /(?:ListPrice|SRP|RegularPrice|StrikethroughPrice)$/
+
 function readPrice(offer: Json, now: number): Price | null {
   const specifications = nodes(offer.priceSpecification)
   let terms = offer
@@ -260,43 +265,11 @@ function readPrice(offer: Json, now: number): Price | null {
   const isExplainedAway = specifications.some((specification) => {
     if (isNormal(specification, now)) return false
     // An item that is not on sale has the same list price.
-    const priceType = string(specification.priceType) ?? ''
-    if (/(?:ListPrice|SRP|RegularPrice|StrikethroughPrice)$/.test(priceType)) return false
+    if (LIST_PRICE.test(string(specification.priceType) ?? '')) return false
     const amount = amountOf(string(specification.price))
     return amount === null || amount === priceMinor
   })
   return isExplainedAway ? null : { priceMinor, currency }
-}
-
-/** An offer says little by itself. The address, SKU and condition can stand on what contains it. */
-function inherit(parent: Json, child: Json): Json {
-  return {
-    ...child,
-    sku: child.sku ?? parent.sku,
-    url: child.url ?? parent.url,
-    itemCondition: isNew(parent.itemCondition) ? child.itemCondition : parent.itemCondition,
-  }
-}
-
-function ownOffers(node: Json): Json[] {
-  return nodes(node.offers).flatMap((each) => {
-    const offer = inherit(node, each)
-    const nested = nodes(offer.offers)
-    return nested.length ? nested.map((one) => inherit(offer, one)) : [offer]
-  })
-}
-
-function offersOf(node: Json): Json[] {
-  const own = ownOffers(node)
-  if (own.length) return own
-  return nodes(node.hasVariant)
-    .slice(0, MAX_OFFERS + 1)
-    .flatMap((variant) =>
-      ownOffers(inherit(node, variant)).map((offer) => ({
-        ...offer,
-        name: offer.name ?? variant.name,
-      })),
-    )
 }
 
 function parseUrl(value: unknown, base: string): URL | null {
@@ -306,14 +279,88 @@ function parseUrl(value: unknown, base: string): URL | null {
     : null
 }
 
+// Fields that move while the offer stays the same. Everything else belongs to its terms.
+const MOVING =
+  /^@|price$|^price(?:Currency|Type|ValidUntil)$|^availab|^valid(?:From|Through|Until)$|date|time$|^inventory|^quantity|level$|count$|stock|rating|review|shipping|delivery|image|thumbnail|^offers$/i
+
+/** Every other field, down to the plain values, one a line. */
+function termsOf(node: Json, page: URL, path = '', depth = 0): string[] {
+  return Object.entries(node).flatMap(([name, value]) => {
+    if (MOVING.test(name)) return []
+    return list(value).flatMap((each) => {
+      if (isJson(each)) {
+        // The old price comes and goes with a sale.
+        const isOldPrice = LIST_PRICE.test(string(each.priceType) ?? '')
+        if (isOldPrice || depth === MAX_TERMS_DEPTH) return []
+        return termsOf(each, page, `${path}${name}.`, depth + 1)
+      }
+      const url = name === 'url' ? parseUrl(each, page.href) : null
+      const text = url ? url.pathname + url.search : string(each)
+      return text === null ? [] : [`${path}${name}=${text}`]
+    })
+  })
+}
+
+function joinTerms(lines: string[]): string {
+  return lines.sort().join('\n')
+}
+
+/** An offer with what the product or the offer around it adds. */
+interface Listed {
+  offer: Json
+  sku: string | null
+  url: unknown
+  isNormal: boolean
+  terms: string[]
+}
+
+type Container = Omit<Listed, 'offer'>
+
+const NO_CONTAINER: Container = { sku: null, url: null, isNormal: true, terms: [] }
+
+function listOffers(product: Json, page: URL, now: number, around = NO_CONTAINER): Listed[] {
+  const isVariant = around !== NO_CONTAINER
+  // The name is compared as part of the product, and the description of a product is only prose.
+  const plain = Object.entries(product).filter(
+    ([name, value]) =>
+      name !== 'description' && (isVariant || name !== 'name') && !nodes(value).length,
+  )
+  const own: Container = {
+    sku: string(product.sku) ?? around.sku,
+    url: product.url ?? around.url,
+    isNormal: around.isNormal && isNew(product.itemCondition),
+    terms: [...around.terms, joinTerms(termsOf(Object.fromEntries(plain), page))],
+  }
+  const listed = nodes(product.offers).flatMap((each) => {
+    const offer = listOffer(each, own, product, page, now)
+    const nested = nodes(each.offers)
+    return nested.length
+      ? nested.map((inner) => listOffer(inner, offer, product, page, now))
+      : [offer]
+  })
+  if (listed.length || isVariant) return listed
+  return nodes(product.hasVariant)
+    .slice(0, MAX_OFFERS + 1)
+    .flatMap((variant) => listOffers(variant, page, now, own))
+}
+
+function listOffer(offer: Json, around: Container, product: Json, page: URL, now: number): Listed {
+  return {
+    offer,
+    sku: string(offer.sku) ?? around.sku,
+    url: offer.url ?? around.url,
+    isNormal: around.isNormal && isNormal(offer, now) && isForThisProduct(offer, product),
+    terms: [...around.terms, joinTerms(termsOf(offer, page))],
+  }
+}
+
 /** The offers for this address: one variant if it names one, otherwise all. */
-function offersFor(page: URL, offers: Json[]): Json[] {
+function offersFor(page: URL, offers: Listed[]): Listed[] {
   const query = page.searchParams
   const values = [...query.values()].filter(Boolean)
-  const matching: Json[] = []
+  const matching: Listed[] = []
   let isVariant = query.has('variant')
   for (const offer of offers) {
-    const sku = string(offer.sku)
     const url = parseUrl(offer.url, page.href)
     const own = url?.pathname === page.pathname ? url.searchParams : null
     const names = own ? [...own.keys()] : []
@@ -323,22 +370,16 @@ function offersFor(page: URL, offers: Json[]): Json[] {
       (names.length > 0 || !page.search) &&
       names.every((name) => own.get(name) === query.get(name)) &&
       own.get('variant') === query.get('variant')
-    if (isAddress || (sku !== null && values.includes(sku))) matching.push(offer)
+    if (isAddress || (offer.sku !== null && values.includes(offer.sku))) matching.push(offer)
   }
   return matching.length || isVariant ? matching : offers
 }
 
-function keyOf(offer: Json, page: URL): string {
-  const url = parseUrl(offer.url, page.href)
-  return JSON.stringify([string(offer.sku), url && url.pathname + url.search, string(offer.name)])
+interface Found extends Omit<Reading, 'source'> {
+  hasOffer: boolean
 }
 
-function readNodes(
-  doc: Document,
-  page: URL,
-  all: Json[],
-  now: number,
-): Omit<Reading, 'source'> | null {
+function readNodes(doc: Document, page: URL, all: Json[], now: number): Found | null {
   const candidates = all.filter((node) =>
     hasType(node, /(?:^|\/)(?:Product|ProductGroup|IndividualProduct)$/),
   )
@@ -347,21 +388,20 @@ function readNodes(
   const name = string(named?.name)
   if (!named || !name) return null
 
-  const listed = matching.flatMap(offersOf)
+  const listed = matching.flatMap((node) => listOffers(node, page, now))
   const offers = (listed.length > MAX_OFFERS ? [] : offersFor(page, listed)).filter(
-    (offer) => isNormal(offer, now) && isForThisProduct(offer, named),
+    (each) => each.isNormal,
   )
-  const [price = null, ...others] = offers.map((offer) => readPrice(offer, now))
+  const [price = null, ...others] = offers.map(({ offer }) => readPrice(offer, now))
   const isAgreed = others.every(
     (other) => other?.priceMinor === price?.priceMinor && other?.currency === price?.currency,
   )
-  const stock = offers.map((offer) => stockOf(offer.availability))
+  const stock = offers.map(({ offer }) => stockOf(offer.availability))
   const isSoldOut = stock.length > 0 && stock.every((status) => status === false)
+  const terms = new Set(offers.flatMap((each) => each.terms))
   return {
-    offerKey: offers
-      .map((offer) => keyOf(offer, page))
-      .sort()
-      .join('\n'),
+    hasOffer: listed.length > 0,
+    offerKey: [page.host, offers.length, ...[...terms].filter(Boolean).sort()].join('\n'),
     product: {
       name,
       priceMinor: (isAgreed && price?.priceMinor) || null,
@@ -372,18 +412,25 @@ function readNodes(
   }
 }
 
-/** What the page sells, all of it from the first kind of markup that describes it. */
+/**
+ * What the page sells, all of it from the first kind of markup that has an offer. Shops also publish
+ * a name and a rating alone in one kind, and the price in the next.
+ */
 export function readProduct(doc: Document, url: string, now = Date.now()): Reading | null {
   const sources = [
     ['json-ld', readJsonLd],
     ['microdata', readMicrodata],
     ['meta', readMeta],
   ] as const
+  let unpriced: Reading | null = null
   for (const [source, read] of sources) {
     const found = readNodes(doc, new URL(url), read(doc), now)
-    if (found) return { ...found, source }
+    if (!found || (unpriced && !isSameProduct(unpriced.product, found.product))) continue
+    const { hasOffer, product, offerKey } = found
+    if (hasOffer) return { product, source, offerKey }
+    unpriced ??= { product, source, offerKey }
   }
-  return null
+  return unpriced
 }
 
 /** A price or stock that the page is not clear about is null. */

@@ -277,7 +277,11 @@ export const cases: WatchCase[] = [
   {
     id: 'sale-with-list-price',
     kind: 'price',
-    before: jsonLd({ price: 120 }),
+    before: jsonLd({
+      extra: {
+        priceSpecification: { price: 120, priceCurrency: 'EUR', valueAddedTaxIncluded: false },
+      },
+    }),
     after: jsonLd({
       extra: {
         priceSpecification: [
@@ -349,6 +353,27 @@ export const cases: WatchCase[] = [
     kind: 'price',
     before: jsonLd({ price: 120, extra: { priceValidUntil: '2020-12-31' } }),
     after: jsonLd({ price: 72, extra: { priceValidUntil: '2020-12-31' } }),
+    expected: 'ping',
+  },
+  {
+    id: 'price-now-without-tax',
+    kind: 'price',
+    before: jsonLd({ price: 120, extra: { valueAddedTaxIncluded: true } }),
+    after: jsonLd({ price: 100, extra: { valueAddedTaxIncluded: false } }),
+    expected: 'quiet',
+  },
+  {
+    id: 'only-in-the-shop',
+    kind: 'availability',
+    before: jsonLd(soldOut),
+    after: jsonLd({ price: 90, stock: 'InStoreOnly' }),
+    expected: 'quiet',
+  },
+  {
+    id: 'rating-beside-microdata-price',
+    kind: 'price',
+    before: script({ '@type': 'Product', name: 'Kettle 1.7 l' }, microdata('49,00 €')),
+    after: script({ '@type': 'Product', name: 'Kettle 1.7 l' }, microdata('29,00 €')),
     expected: 'ping',
   },
   {

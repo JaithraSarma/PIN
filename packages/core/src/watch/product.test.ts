@@ -126,7 +126,7 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     const page = ld({ '@type': 'ProductGroup', name: 'Arc lamp', hasVariant })
     expect(read(page, `${url}?size=l`)).toEqual({
       source: 'json-ld',
-      offerKey: '["B","/lamp?size=l",null]',
+      offerKey: 'shop.example\n1\nsku=B\nurl=/lamp?size=l',
       product: { name: 'Arc lamp', priceMinor: 6000, currency: 'EUR', inStock: null, sku: null },
     })
     expect(extract(page)?.priceMinor).toBeNull()
@@ -147,6 +147,8 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     [['OutOfStock', 'InStock'], true],
     [['OutOfStock', 'PreOrder'], null],
     [['PreOrder'], null],
+    [['OutOfStock', 'InStoreOnly'], null],
+    [[['InStock', 'InStoreOnly']], null],
   ])('reads availability %j as %s', (statuses, inStock) => {
     const offers = statuses.map((availability) => ({ ...offer, availability }))
     expect(extract(ld({ ...lamp, offers }))?.inStock).toBe(inStock)
@@ -186,14 +188,22 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     expect(extract(html('', tags + used))?.priceMinor).toBeNull()
   })
 
-  it('never fills a gap in one source from another', () => {
-    const page = html(
-      '',
-      `<meta property="og:title" content="Arc lamp"><meta property="product:price:amount" content="49.90">
-      <meta property="product:price:currency" content="EUR">
-      <script type="application/ld+json">{"@type":"Product","name":"Arc lamp"}</script>`,
-    )
-    expect(read(page)).toMatchObject({ source: 'json-ld', product: { priceMinor: null } })
+  it('uses the first source with an offer, and nothing from the others', () => {
+    const bare = { '@type': 'Product', name: 'Arc lamp', color: 'red', aggregateRating: {} }
+    const tags = `<meta property="og:title" content="Arc lamp"><meta property="product:price:amount" content="49.90">
+      <meta property="product:price:currency" content="EUR">`
+    const script = (data: object) =>
+      `<script type="application/ld+json">${JSON.stringify(data)}</script>`
+    expect(read(html('', tags + script(bare)))).toEqual({
+      source: 'meta',
+      offerKey: 'shop.example\n1',
+      product: { name: 'Arc lamp', priceMinor: 4990, currency: 'EUR', inStock: null, sku: null },
+    })
+    const unclear = { ...bare, offers: { price: 'on request' } }
+    expect(read(html('', tags + script(unclear)))).toMatchObject({
+      source: 'json-ld',
+      product: { priceMinor: null },
+    })
   })
 
   it.each([
@@ -229,6 +239,17 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     ],
     ['a bundle', { ...offer, includesObject: { name: 'Bulb' } }],
     ['another item', { ...offer, itemOffered: { name: 'Bulb' } }],
+    ['a down payment', { ...offer, priceComponentType: 'https://schema.org/Downpayment' }],
+    [
+      'an instalment',
+      {
+        priceSpecification: {
+          price: 49.9,
+          priceCurrency: 'EUR',
+          priceComponentType: 'https://schema.org/Installment',
+        },
+      },
+    ],
     ['a list price', { ...offer, priceType: 'https://schema.org/ListPrice' }],
     ['an instalment in words', { ...offer, price: '49.90 per month' }],
   ])('JSON-LD: gives no price for %s', (_, offers) => {
@@ -254,11 +275,84 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
     expect(extract(ld(used))).toMatchObject({ priceMinor: null, inStock: null })
   })
 
-  it('tells offers apart by their own SKU, address and name', () => {
-    const keyOf = (own: object) => read(ld({ ...lamp, offers: { ...offer, ...own } }))?.offerKey
-    const others = [{ sku: 'X' }, { url: '/x' }, { url: '/x?variant=2' }, { name: 'Fabric sample' }]
-    expect(new Set([{}, ...others].map(keyOf)).size).toBe(5)
-    expect(keyOf({ price: 1 })).toBe(keyOf({}))
+  describe('offerKey', () => {
+    const keyOf = (offers: object, product: object = {}, at = url) =>
+      read(ld({ ...lamp, ...product, offers }), at)?.offerKey
+    const specification = { price: 49.9, priceCurrency: 'EUR', valueAddedTaxIncluded: true }
+
+    it.each<[string, unknown, unknown]>([
+      ['the SKU', keyOf(offer), keyOf({ ...offer, sku: 'X' })],
+      ['the address', keyOf({ ...offer, url: '/x' }), keyOf({ ...offer, url: '/x?variant=2' })],
+      ['the name', keyOf(offer), keyOf({ ...offer, name: 'Fabric sample' })],
+      ['the region', keyOf(offer), keyOf({ ...offer, eligibleRegion: { name: 'IE' } })],
+      ['the host', keyOf(offer), keyOf(offer, {}, 'https://ie.shop.example/lamp')],
+      ['the GTIN', keyOf(offer, { gtin13: '1' }), keyOf(offer, { gtin13: '2' })],
+      ['the size', keyOf(offer, { size: 'L' }), keyOf(offer, { size: 'S' })],
+      [
+        'tax',
+        keyOf({ priceSpecification: specification }),
+        keyOf({ priceSpecification: { ...specification, valueAddedTaxIncluded: false } }),
+      ],
+      [
+        'the item offered',
+        keyOf({ ...offer, itemOffered: { name: 'Arc lamp', sku: 'A' } }),
+        keyOf({ ...offer, itemOffered: { name: 'Arc lamp', sku: 'B' } }),
+      ],
+      [
+        'a part payment beside the price',
+        keyOf(offer),
+        keyOf({ ...offer, priceSpecification: { price: 5, priceComponentType: 'Downpayment' } }),
+      ],
+      [
+        'the terms around nested offers',
+        keyOf({ offers: [offer] }),
+        keyOf({ offers: [offer], areaServed: 'IE' }),
+      ],
+    ])('changes with %s', (_, before, after) => {
+      expect(before).toEqual(expect.any(String))
+      expect(after).not.toBe(before)
+    })
+
+    it('tells variants apart by any field', () => {
+      const group = (variant: object) =>
+        read(ld({ '@type': 'ProductGroup', name: 'Arc lamp', hasVariant: [variant] }))?.offerKey
+      const variant = { '@type': 'Product', name: 'Arc lamp', offers: offer }
+      const keys = [{}, { gtin13: '1' }, { gtin13: '2' }, { size: 'S' }, { name: 'Small' }]
+      expect(new Set(keys.map((own) => group({ ...variant, ...own }))).size).toBe(5)
+    })
+
+    it('stays the same while price, stock, dates and ratings move', () => {
+      const at = (day: string, price: number, left: number) => ({
+        ...offer,
+        '@id': `#${day}`,
+        price,
+        sku: 'X',
+        validFrom: `2020-01-${day}`,
+        priceValidUntil: `2027-01-${day}`,
+        availability: left ? 'InStock' : 'OutOfStock',
+        availabilityEnds: `2027-02-${day}`,
+        inventoryLevel: { '@type': 'QuantitativeValue', value: left },
+        offerCount: left,
+        shippingDetails: { deliveryTime: { cutoffTime: `${day}:00` } },
+        seller: { name: 'Shop', aggregateRating: { ratingValue: left } },
+        priceSpecification: [
+          { price, priceCurrency: 'EUR', validThrough: `2027-01-${day}` },
+          ...(left ? [{ price: 90, priceCurrency: 'EUR', priceType: 'ListPrice', name: day }] : []),
+        ],
+      })
+      const product = (day: string) => ({ dateModified: day, image: `/${day}.png`, review: [day] })
+      const before = keyOf(at('10', 90, 0), product('10'))
+      expect(before).toBe('shop.example\n1\nseller.name=Shop\nsku=X\nsku=L1')
+      expect(keyOf(at('11', 60, 7), product('11'))).toBe(before)
+    })
+  })
+
+  it.each([
+    ['a lease', { businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut' }],
+    ['members', { validForMemberTier: { name: 'Plus' } }],
+  ])('refuses nested offers when the offer around them is for %s', (_, terms) => {
+    const offers = { '@type': 'AggregateOffer', ...terms, offers: [offer, offer] }
+    expect(extract(ld({ ...lamp, offers }))?.priceMinor).toBeNull()
   })
 
   it('meta tags: gives no price when variants differ', () => {
@@ -288,6 +382,17 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
       ld({ ...lamp, offers: Array(20_000).fill(offer) }),
       ld({ ...lamp, offers: { ...offer, price: Array(50_000).fill('£1') } }),
       ld(Array(50_000).fill(lamp)),
+      ld({
+        ...lamp,
+        offers: {
+          ...Object.fromEntries(Array.from({ length: 30_000 }, (_, index) => [`f${index}`, 'x'])),
+          offers: Array(300).fill(offer),
+        },
+      }),
+      html(
+        '',
+        `<script type="application/ld+json">{"@type":"Product","name":"A","offers":${'{"a":'.repeat(5000)}1${'}'.repeat(5000)}}</script>`,
+      ),
       html(
         `<div itemscope itemtype="https://schema.org/Product">${many(20_000, '<i itemprop="price">1</i>')}</div>`,
       ),
