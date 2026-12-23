@@ -1,0 +1,27 @@
+# Supabase pauses a free project after a week without use. This asks for a public page that does
+# not exist, with the public key. GitHub stops schedules in a public repository after 60 days
+# without activity in it, and says so by email.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 5 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ask:
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: >
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3
+          --header "apikey: $SUPABASE_ANON_KEY"
+          --header "content-type: application/json"
+          --data '{"id":"00000000-0000-0000-0000-000000000000"}'
+          "$SUPABASE_URL/rest/v1/rpc/get_share"
