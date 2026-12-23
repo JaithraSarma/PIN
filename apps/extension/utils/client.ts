@@ -38,10 +38,18 @@ export async function pinActiveTab(): Promise<Result> {
   return act('pin-tab', { tabId: tab.id })
 }
 
-/** For `search`. Null when the model is not there yet; search then goes by keywords alone. */
+/**
+ * For `search`. The first call downloads the model and can take long, so show keyword results
+ * meanwhile. Null when there is no model, and then keywords are all there is.
+ */
 export async function embedQuery(query: string): Promise<Int8Array | null> {
-  const vector = await send('embed', { texts: [query], kind: 'query' })
-  return vector && Int8Array.from(vector)
+  try {
+    const vector = await send('embed', { texts: [query], kind: 'query' })
+    return vector && Int8Array.from(vector)
+  } catch (error) {
+    console.error('Query got no vector', error)
+    return null
+  }
 }
 
 /** Call it when the user follows a pin's link. It helps to tune automatic capture. */

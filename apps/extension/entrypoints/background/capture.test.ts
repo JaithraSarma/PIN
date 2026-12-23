@@ -74,13 +74,13 @@ describe('permission', () => {
     await applyCapture(db)
     expect(registered).toHaveLength(0)
     expect(await recordVisit(db, url, now)).toBe(false)
-    expect(await considerPage(db, report(), now)).toBe(false)
+    expect(await considerPage(db, report(), now)).toBe('refused')
     allowed = true
     await applyCapture(db)
     expect(registered).toHaveLength(1)
     await setSetting(db, 'capture', false)
     // Tabs that are open already keep the old script, so a pause has to work before it is removed.
-    expect(await considerPage(db, report(), now)).toBe(false)
+    expect(await considerPage(db, report(), now)).toBe('refused')
     await applyCapture(db)
     expect(registered).toHaveLength(0)
     expect(await db.pins.count()).toBe(0)
@@ -101,7 +101,7 @@ describe('permission', () => {
     expect(registered[0]?.excludeMatches).toEqual(['*://*.example.com/*'])
     const inside = 'https://blog.example.com/a'
     expect(await recordVisit(db, inside, now)).toBe(false)
-    expect(await considerPage(db, report({}, testPage({ url: inside })), now)).toBe(false)
+    expect(await considerPage(db, report({}, testPage({ url: inside })), now)).toBe('refused')
     expect(await recordVisit(db, 'https://notexample.com/a', now)).toBe(true)
   })
 })
@@ -116,7 +116,7 @@ describe('private pages', () => {
     'http://localhost:3000/a',
   ])('leaves no trace of %s', async (address) => {
     expect(await recordVisit(db, address, now)).toBe(false)
-    expect(await considerPage(db, report({}, testPage({ url: address })), now)).toBe(false)
+    expect(await considerPage(db, report({}, testPage({ url: address })), now)).toBe('refused')
     for (const table of [db.pins, db.visits, db.captureLog, db.outbox]) {
       expect(await table.count()).toBe(0)
     }
@@ -146,8 +146,8 @@ describe('visits', () => {
 
 describe('deciding', () => {
   it('pins a page that was read, says why, and does it once', async () => {
-    await considerPage(db, report(), now)
-    await considerPage(db, report({ activeSeconds: 500 }), now)
+    expect(await considerPage(db, report(), now)).toBe('pinned')
+    expect(await considerPage(db, report({ activeSeconds: 500 }), now)).toBe('passed')
     const pins = await db.pins.toArray()
     expect(pins).toMatchObject([{ source: 'auto', url, selection: null }])
     expect(pins[0]?.why?.reasons.length).toBeGreaterThan(0)

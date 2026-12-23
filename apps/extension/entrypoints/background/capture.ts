@@ -57,14 +57,18 @@ export async function recordVisit(db: PinDb, url: string, now: number): Promise<
 }
 
 /** Scores a page the user has just left and pins it if it is worth it. */
-export async function considerPage(db: PinDb, report: PageReport, now: number): Promise<boolean> {
+export async function considerPage(
+  db: PinDb,
+  report: PageReport,
+  now: number,
+): Promise<'refused' | 'passed' | 'pinned'> {
   const { viewId, signals, page } = report
-  if (!(await mayRead(db, page.url))) return false
+  if (!(await mayRead(db, page.url))) return 'refused'
   const urlHash = await hashUrl(cleanUrl(page.url))
   const times = (await db.visits.get(urlHash))?.times ?? []
   const visits7d = Math.max(1, times.filter((time) => time > now - WEEK).length)
   const scored = { ...signals, url: page.url, visits7d }
-  if (!isCandidate(scored)) return true
+  if (!isCandidate(scored)) return 'passed'
 
   const { pin, score, features, reasons } = scoreCapture(scored)
   const draft = await newPin(db, page, {
@@ -82,7 +86,7 @@ export async function considerPage(db: PinDb, report: PageReport, now: number): 
       return pin ? savePin(db, draft) : 'passed'
     },
   )
-  if (outcome === 'known') return true
+  if (outcome === 'known') return 'passed'
   await logVisit(db, { viewId, features, score }, outcome === 'passed' ? urlHash : outcome.id)
-  return true
+  return outcome === 'passed' ? 'passed' : 'pinned'
 }

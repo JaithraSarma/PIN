@@ -150,9 +150,9 @@ export default defineBackground(() => {
     {
       visit: ({ url }) => recordVisit(db, url, Date.now()),
       'page-report': async (report) => {
-        const goOn = await considerPage(db, report, Date.now())
-        inBackground(processPending(db))
-        return goOn
+        const outcome = await considerPage(db, report, Date.now())
+        if (outcome === 'pinned') inBackground(processPending(db))
+        return outcome !== 'refused'
       },
     },
   )
