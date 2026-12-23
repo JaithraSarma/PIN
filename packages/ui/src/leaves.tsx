@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
+import type { SyncState } from './sync-section.tsx'
 
 export interface LeavesProps {
   watchedSites: string[]
   groq: 'no-key' | 'ready' | 'bad-key' | 'waiting'
-  hasAccount: boolean
+  sync: SyncState
   /** Null when this copy of Pin has no cloud. */
   syncHost: string | null
 }
@@ -15,8 +16,13 @@ const GROQ_NOW: Record<LeavesProps['groq'], string> = {
   waiting: 'On: you saved a key',
 }
 
+function describeSync({ state }: SyncState): string {
+  if (state === 'no-consent') return 'Off: you took back the permission'
+  return state === 'signed-out' ? 'Off: you are not signed in' : 'On: you are signed in'
+}
+
 /** Every request that Pin makes, with who receives it. Keep it complete. */
-export function Leaves({ watchedSites, groq, hasAccount, syncHost }: LeavesProps) {
+export function Leaves({ watchedSites, groq, sync, syncHost }: LeavesProps) {
   return (
     <>
       <p>Your pins live in this browser. This is every request Pin makes, and who receives it.</p>
@@ -39,10 +45,7 @@ export function Leaves({ watchedSites, groq, hasAccount, syncHost }: LeavesProps
         </Item>
         {syncHost ? (
           <>
-            <Item
-              to={syncHost}
-              now={hasAccount ? 'On: you are signed in' : 'Off: you are not signed in'}
-            >
+            <Item to={syncHost} now={describeSync(sync)}>
               Sign-in sends your email address. Sync sends your pins, encrypted with your
               passphrase. The server sees your IP address, how many pins you have, how large they
               are and when they change. It cannot read them.

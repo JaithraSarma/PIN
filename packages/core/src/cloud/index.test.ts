@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deletePin, PinDb, savePin } from '../db.ts'
+import { deletePin, emptyDatabase, PinDb, savePin } from '../db.ts'
 import { ShareLimitError } from '../sync/index.ts'
 import { testPin, uuid } from '../sync/testing.ts'
 import { type Cloud, type CloudOptions, createCloud, readPublicPage } from './index.ts'
@@ -41,10 +41,12 @@ let cloud: Cloud
 
 const setting = async (key: string) => (await db.settings.get(key))?.value
 
-beforeEach(() => {
+beforeEach(async () => {
   db = new PinDb(crypto.randomUUID())
   cloud = createCloud(db, OPTIONS)
   signedIn.session = {}
+  // The mocked client keeps its session elsewhere, but the real one keeps it here.
+  await db.settings.put({ key: 'auth:session', value: '{}' })
   core.syncOnce.mockReset().mockResolvedValue({ state: 'synced', unreadable: 0, rejected: 0 })
   core.createShare.mockReset().mockResolvedValue('share-1')
   core.deleteCloudAccount.mockReset().mockResolvedValue(undefined)
@@ -113,6 +115,38 @@ describe('sync', () => {
     await cloud.sync()
     expect(await setting('syncStatus')).toMatchObject({ state: 'synced' })
   })
+})
+
+it.each([
+  ['fails', () => Promise.reject(new Error('the connection is gone'))],
+  ['works', () => Promise.resolve({ state: 'synced', unreadable: 0, rejected: 0, full: false })],
+])('leaves nothing behind when everything is deleted during a sync that %s', async (_, end) => {
+  let finish = () => {}
+  core.syncOnce.mockImplementation(async () => {
+    await new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    return end()
+  })
+  const onSyncFailed = vi.fn(async () => {})
+  cloud = createCloud(db, { ...OPTIONS, onSyncFailed })
+  const running = cloud.sync()
+  await vi.waitFor(() => expect(core.syncOnce).toHaveBeenCalled())
+  await emptyDatabase(db)
+  finish()
+  await running
+  expect(await db.settings.count()).toBe(0)
+  expect(onSyncFailed).not.toHaveBeenCalled()
+})
+
+it('notices when the session has ended', async () => {
+  await cloud.sync()
+  core.syncOnce.mockImplementation(async () => {
+    await db.settings.delete('auth:session')
+    return { state: 'signed-out' }
+  })
+  await cloud.sync()
+  expect(await setting('syncStatus')).toMatchObject({ state: 'signed-out' })
 })
 
 describe('public pages', () => {
@@ -213,33 +247,57 @@ describe('signing out and removing the pins', () => {
     expect(await rows()).toMatch(/^0+$/)
   })
 
+  const synced = { state: 'synced', unreadable: 0, rejected: 0, full: false }
+
   it.each([
-    ['too large or no room', () => connect()],
-    [
-      'offline',
-      async () => {
-        await connect()
-        core.syncOnce.mockRejectedValue(new Error('offline'))
-      },
-    ],
-    [
-      'locked',
-      async () => {
-        // Synced to another vault once, so the outbox is empty.
-        await db.outbox.clear()
-        core.syncOnce.mockResolvedValue({ state: 'locked' })
-      },
-    ],
-  ])('keeps pins that are nowhere else: %s', async (_, prevent) => {
+    ['too large or no room', async () => ({ ...synced, rejected: 2 })],
+    ['offline', async () => Promise.reject(new Error('offline'))],
+  ])('says how many pins are nowhere else: %s', async (_, syncOnce) => {
+    await connect()
+    core.syncOnce.mockImplementation(syncOnce)
     await savePin(db, testPin())
     await savePin(db, testPin({ id: uuid(2), url: 'https://example.com/2' }))
-    await prevent()
     expect(await cloud.signOutAndRemove()).toEqual({
       ok: false,
       reason: expect.stringContaining('2 pins are only in this browser'),
     })
     expect(await db.pins.count()).toBe(2)
     expect(await setting('syncStatus')).not.toMatchObject({ state: 'signed-out' })
+  })
+
+  // The outbox is empty in all of these, because everything was in the cloud once. Another device
+  // may have deleted the account since then.
+  it.each([
+    ['offline', async () => Promise.reject(new Error('offline'))],
+    ['the session has expired', async () => ({ state: 'signed-out' })],
+    ['the cloud copy is gone', async () => ({ state: 'no-vault' })],
+    ['there is another vault', async () => ({ state: 'locked' })],
+    ['a pin in the cloud is damaged', async () => ({ ...synced, unreadable: 1 })],
+  ])('removes nothing unless the cloud was just seen to have it: %s', async (_, syncOnce) => {
+    await connect()
+    await savePin(db, testPin())
+    core.syncOnce.mockImplementation(async () => {
+      await db.outbox.clear()
+      return synced
+    })
+    expect(await cloud.sync()).toEqual({ ok: true })
+    core.syncOnce.mockImplementation(syncOnce)
+    expect(await cloud.signOutAndRemove()).toEqual({
+      ok: false,
+      reason: expect.stringContaining('Nothing was removed'),
+    })
+    expect(await db.pins.count()).toBe(1)
+  })
+
+  it('does not trust a sync that was already running', async () => {
+    await connect()
+    await savePin(db, testPin())
+    await db.outbox.clear()
+    core.syncOnce.mockResolvedValueOnce(synced).mockRejectedValue(new Error('offline'))
+    const running = cloud.sync()
+    expect(await cloud.signOutAndRemove()).toMatchObject({ ok: false })
+    await running
+    expect(await db.pins.count()).toBe(1)
   })
 
   it('does not forget a deletion that the cloud has not heard of', async () => {

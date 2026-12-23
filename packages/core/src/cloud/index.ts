@@ -1,7 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { deletePin as deleteLocalPin, emptyDatabase, type PinDb } from '../db.ts'
 import {
-  authStorage,
   createShare,
   createVault,
   deleteCloudAccount,
@@ -18,6 +17,7 @@ import {
   VaultError,
   type VaultProblem,
 } from '../sync/index.ts'
+import { createAccess } from './access.ts'
 
 /** Reasons and notices are finished sentences for the user. */
 export type Result = { ok: true; notice?: string } | { ok: false; reason: string }
@@ -60,13 +60,12 @@ export interface CloudOptions {
 
 export type Cloud = ReturnType<typeof createCloud>
 
-const TIMEOUT_MS = 30_000
 const READ_TIMEOUT_MS = 10_000
 
 const SIGNED_OUT = { ok: false, reason: 'Sign in first.' } as const
 const NO_CONSENT = {
   ok: false,
-  reason: 'Sync needs your permission to send data. Sign in again to give it.',
+  reason: 'Sync needs your permission to send data. You can give it in the settings.',
 } as const
 const TOO_MANY_SHARES =
   'You have 100 shared pages, which is the most one account can have. Stop sharing one first.'
@@ -115,19 +114,8 @@ export function readPublicPage(
  * database: two would compete for the same session.
  */
 export function createCloud(db: PinDb, options: CloudOptions) {
-  const { supabaseUrl, anonKey, webUrl, onSyncFailed, hasConsent = async () => true } = options
-  const supabase: SupabaseClient = createClient(supabaseUrl, anonKey, {
-    auth: {
-      storage: authStorage(db),
-      // Workers and hidden pages sleep through timers. The session is renewed when it is next used.
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-    global: {
-      fetch: (input, init) =>
-        fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS) }),
-    },
-  })
+  const { webUrl, onSyncFailed } = options
+  const { withConsent, forTakedown } = createAccess(db, options)
 
   async function get<K extends keyof CloudSettings>(key: K): Promise<CloudSettings[K] | undefined> {
     return (await db.settings.get(key))?.value as CloudSettings[K] | undefined
@@ -135,46 +123,79 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   async function set<K extends keyof CloudSettings>(key: K, value: CloudSettings[K]) {
     await db.settings.put({ key, value })
   }
-  async function isSignedIn(): Promise<boolean> {
+  async function isSignedIn(supabase: SupabaseClient): Promise<boolean> {
     return (await supabase.auth.getSession()).data.session !== null
   }
 
-  let syncing: Promise<Result> | null = null
+  /** False once the session has ended here, or everything was deleted. */
+  async function hasSession(): Promise<boolean> {
+    return (await db.settings.where('key').startsWith('auth:').count()) > 0
+  }
 
-  /** Never throws: the outcome is in the settings, where every page can see it. */
-  function sync(): Promise<Result> {
-    syncing ??= runSync().finally(() => {
+  /** `isComplete`: this sync saw that the cloud has every pin and that they can be read. */
+  interface Outcome {
+    answer: Result
+    isComplete: boolean
+  }
+  let syncing: Promise<Outcome> | null = null
+
+  function startSync(): Promise<Outcome> {
+    syncing = runSync().finally(() => {
       syncing = null
     })
     return syncing
   }
 
-  async function runSync(): Promise<Result> {
-    if (!(await hasConsent())) {
+  /** Never throws: the outcome is in the settings, where every page can see it. */
+  async function sync(): Promise<Result> {
+    return (await (syncing ?? startSync())).answer
+  }
+
+  async function runSync(): Promise<Outcome> {
+    const supabase = await withConsent()
+    if (!supabase) {
       const before = await get('syncStatus')
       if (before && before.state !== 'signed-out') {
         await set('syncStatus', { state: 'no-consent', at: Date.now() })
       }
-      return NO_CONSENT
+      return { answer: NO_CONSENT, isComplete: false }
     }
     try {
-      await deleteOrphanShares()
+      await deleteOrphanShares(supabase)
       const result = await syncOnce(supabase, db)
-      await set('syncStatus', { ...result, at: Date.now() })
-      return result.state === 'synced' && result.full ? { ok: true, notice: FULL } : { ok: true }
+      await noteOutcome(() => ({ ...result, at: Date.now() }))
+      if (result.state !== 'synced') return { answer: { ok: true }, isComplete: false }
+      return {
+        answer: result.full ? { ok: true, notice: FULL } : { ok: true },
+        isComplete: result.unreadable === 0 && result.rejected === 0,
+      }
     } catch (error) {
       console.warn('Sync failed', error)
-      const previous = await get('syncStatus')
-      const failures = previous?.state === 'failed' ? previous.failures + 1 : 1
-      const retryAt = Date.now() + Math.min(2 ** (failures - 1), 30) * 60_000
-      await set('syncStatus', { state: 'failed', at: Date.now(), failures, retryAt })
-      await onSyncFailed?.(retryAt)
-      return { ok: false, reason: OFFLINE }
+      const status = await noteOutcome((previous) => {
+        const failures = previous?.state === 'failed' ? previous.failures + 1 : 1
+        const retryAt = Date.now() + Math.min(2 ** (failures - 1), 30) * 60_000
+        return { state: 'failed', at: Date.now(), failures, retryAt }
+      })
+      if (status?.state === 'failed') await onSyncFailed?.(status.retryAt)
+      return { answer: { ok: false, reason: OFFLINE }, isComplete: false }
     }
   }
 
+  /** Someone may sign out or delete everything during a sync. Then its outcome is no news. */
+  function noteOutcome(next: (previous?: SyncStatus) => SyncStatus): Promise<SyncStatus | null> {
+    return db.transaction('rw', db.settings, async () => {
+      const previous = await get('syncStatus')
+      const isOver = !(await hasSession())
+      if (isOver && !previous) return null
+      const status: SyncStatus = isOver ? { state: 'signed-out', at: Date.now() } : next(previous)
+      await set('syncStatus', status)
+      return status
+    })
+  }
+
   async function sendCode(email: string): Promise<Result> {
-    if (!(await hasConsent())) return NO_CONSENT
+    const supabase = await withConsent()
+    if (!supabase) return NO_CONSENT
     const { error } = await supabase.auth.signInWithOtp({ email })
     if (!error) return { ok: true }
     console.warn('Code was not sent', error)
@@ -183,7 +204,8 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function signIn(email: string, code: string): Promise<Result> {
-    if (!(await hasConsent())) return NO_CONSENT
+    const supabase = await withConsent()
+    if (!supabase) return NO_CONSENT
     const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' })
     if (error) {
       console.warn('Sign-in failed', error)
@@ -195,57 +217,54 @@ export function createCloud(db: PinDb, options: CloudOptions) {
 
   async function signOut(): Promise<Result> {
     // Signs out here even when the server cannot be told.
-    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    const { error } = await forTakedown().auth.signOut({ scope: 'local' })
     if (error) console.warn('The server was not told about the sign-out', error)
     await db.settings.delete('syncEmail')
     await set('syncStatus', { state: 'signed-out', at: Date.now() })
     return { ok: true }
   }
 
-  /** Signs out and empties this browser, unless that would lose something that is only here. */
+  /** Signs out and empties this browser, once the cloud was seen to have everything. */
   async function signOutAndRemove(): Promise<Result> {
-    await sync()
-    const state = (await get('syncStatus'))?.state
-    // Until this browser has opened the vault, nothing here is known to be in it.
-    const isConnected =
-      state !== 'locked' && state !== 'no-vault' && (await db.settings.get('sync')) !== undefined
-    const reason = await findUnsynced(isConnected)
-    if (reason) return { ok: false, reason: `Still signed in, and nothing was removed. ${reason}` }
+    // One that is already running may have looked before another device deleted the account.
+    while (syncing) await syncing
+    const { isComplete } = await startSync()
+    const reason = await findDoubt(isComplete)
+    if (reason) return { ok: false, reason: `Nothing was removed. ${reason}` }
     await signOut()
     return db.transaction('rw', db.tables, async (): Promise<Result> => {
       // Another tab may have changed something meanwhile.
-      const late = await findUnsynced(isConnected)
+      const late = await findDoubt(isComplete)
       if (late) return { ok: false, reason: `Signed out, but the pins were not removed. ${late}` }
       await emptyDatabase(db)
       return { ok: true }
     })
   }
 
-  /** What emptying this browser would lose. */
-  async function findUnsynced(isConnected: boolean): Promise<string | null> {
+  /** Why emptying this browser could lose something. Null when it cannot. */
+  async function findDoubt(isComplete: boolean): Promise<string | null> {
     const waiting = await db.outbox.toArray()
-    const pins = isConnected
-      ? waiting.filter(({ deleted }) => !deleted).length
-      : await db.pins.count()
+    const pins = waiting.filter(({ deleted }) => !deleted).length
     if (pins > 0) {
       return `${pins === 1 ? '1 pin is' : `${pins} pins are`} only in this browser. Sync first, export them, or sign out and keep them.`
     }
-    if (isConnected && waiting.length > 0) {
-      return 'Pins you deleted here are still in the cloud. Sync first.'
-    }
-    return null
+    if (waiting.length > 0) return 'Pins you deleted here are still in the cloud. Sync first.'
+    if (isComplete) return null
+    return 'Pin could not make sure that the cloud has all your pins. Sync first, export them, or sign out and keep them.'
   }
 
   async function openVaultWith(passphrase: string, how: 'create' | 'unlock'): Promise<Result> {
-    if (!(await hasConsent())) return NO_CONSENT
+    const supabase = await withConsent()
+    if (!supabase) return NO_CONSENT
     const open = how === 'create' ? createVault : unlockVault
     const result = await attempt(() => open(supabase, db, passphrase))
     return result.ok ? sync() : result
   }
 
   async function share(pinId: string): Promise<ShareResult> {
-    if (!(await isSignedIn())) return SIGNED_OUT
-    if (!(await hasConsent())) return NO_CONSENT
+    const supabase = await withConsent()
+    if (!supabase) return NO_CONSENT
+    if (!(await isSignedIn(supabase))) return SIGNED_OUT
     let shareId = ''
     const result = await attempt(async () => {
       shareId = await createShare(supabase, db, pinId)
@@ -254,13 +273,15 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function unshare(pinId: string): Promise<Result> {
-    if (!(await isSignedIn())) return SIGNED_OUT
+    const supabase = forTakedown()
+    if (!(await isSignedIn(supabase))) return SIGNED_OUT
     return attempt(() => deleteShare(supabase, db, pinId))
   }
 
   /** Every public page of the account, also those whose pin is gone. */
   async function listShares(): Promise<SharesResult> {
-    if (!(await isSignedIn())) return SIGNED_OUT
+    const supabase = forTakedown()
+    if (!(await isSignedIn(supabase))) return SIGNED_OUT
     let shares: OwnShare[] = []
     const result = await attempt(async () => {
       shares = await listOwnShares(supabase)
@@ -278,7 +299,8 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   }
 
   async function removeShare(shareId: string): Promise<Result> {
-    if (!(await isSignedIn())) return SIGNED_OUT
+    const supabase = forTakedown()
+    if (!(await isSignedIn(supabase))) return SIGNED_OUT
     return attempt(async () => {
       await deleteShareById(supabase, db, shareId)
       await forgetOrphanShare(shareId)
@@ -317,16 +339,16 @@ export function createCloud(db: PinDb, options: CloudOptions) {
   /** Tries to take down the pages of deleted pins now. Returns whether this one is gone. */
   async function retireShare(shareId: string): Promise<boolean> {
     try {
-      await deleteOrphanShares()
+      await deleteOrphanShares(forTakedown())
     } catch (error) {
       console.warn('Shared page could not be deleted yet', error)
     }
     return !(await get('sharesToDelete'))?.includes(shareId)
   }
 
-  async function deleteOrphanShares(): Promise<void> {
+  async function deleteOrphanShares(supabase: SupabaseClient): Promise<void> {
     const waiting = (await get('sharesToDelete')) ?? []
-    if (waiting.length === 0 || !(await isSignedIn())) return
+    if (waiting.length === 0 || !(await isSignedIn(supabase))) return
     for (const id of waiting) {
       await supabase.from('shares').delete().eq('id', id).throwOnError()
       // Deleting a page of another account does nothing and reports no error.
@@ -336,7 +358,8 @@ export function createCloud(db: PinDb, options: CloudOptions) {
 
   /** Deletes the account. Fine when this device was never signed in to one. */
   async function deleteCloudCopy(): Promise<Result> {
-    if (await isSignedIn()) return attempt(() => deleteCloudAccount(supabase, db))
+    const supabase = forTakedown()
+    if (await isSignedIn(supabase)) return attempt(() => deleteCloudAccount(supabase, db))
     // The sync folder keeps the vault this device syncs with here, also after signing out.
     if (!(await db.settings.get('sync'))) return { ok: true }
     return {

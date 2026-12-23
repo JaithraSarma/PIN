@@ -250,3 +250,19 @@ describe('keeps the keyboard focus in the section when the pressed control goes'
     expect(document.activeElement).toBe(other)
   })
 })
+
+it('keeps signing out and public pages within reach when consent was taken back', async () => {
+  const user = userEvent.setup()
+  const shares = [{ id: 's1', title: 'Lamp', url: null, createdAt: 0 }]
+  const actions = show(
+    { sync: { state: 'no-consent' }, syncEmail: 'a@example.com' },
+    { listShares: vi.fn(async () => ({ ok: true as const, shares })) },
+  )
+  expect(screen.getByText(/You took back the permission/)).toBeTruthy()
+  expect(screen.getByText('Off: you took back the permission')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: /Remove the public page of/ })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Turn sync on again' }))
+  expect(actions.syncNow).toHaveBeenCalledOnce()
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(actions.signOut).toHaveBeenCalledOnce()
+})

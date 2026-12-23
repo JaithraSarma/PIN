@@ -9,6 +9,8 @@ const MIN_PASSPHRASE = 12
 export type SyncState =
   | { state: 'unavailable' }
   | { state: 'signed-out' | 'no-vault' | 'locked' }
+  /** Signed in, but the browser's permission to send data was taken back. */
+  | { state: 'no-consent' }
   | { state: 'failed'; at: number; retryAt: number }
   | {
       state: 'synced'
@@ -25,6 +27,7 @@ export interface SyncActions {
   signIn: (email: string, code: string) => Promise<Result>
   createVault: (passphrase: string) => Promise<Result>
   unlockVault: (passphrase: string) => Promise<Result>
+  /** Like `sendCode`, because it also starts sync again after `no-consent`. */
   syncNow: () => Promise<Result>
   signOut: () => Promise<Result>
   /** Where it exists, signing out asks whether the pins should leave this browser too. */
@@ -46,6 +49,7 @@ export function SyncSection({ sync, email, actions }: Props) {
     <>
       {sync.state === 'no-vault' && <NewPassphrase createVault={actions.createVault} />}
       {sync.state === 'locked' && <Unlock unlockVault={actions.unlockVault} />}
+      {sync.state === 'no-consent' && <Stopped syncNow={actions.syncNow} />}
       {(sync.state === 'failed' || sync.state === 'synced') && (
         <Running sync={sync} syncNow={actions.syncNow} />
       )}
@@ -202,6 +206,28 @@ function Unlock({ unlockVault }: Pick<SyncActions, 'unlockVault'>) {
         {message}
       </p>
     </form>
+  )
+}
+
+function Stopped({ syncNow }: Pick<SyncActions, 'syncNow'>) {
+  const { busy, message, run } = useAction()
+  return (
+    <>
+      <p>
+        <strong>Off.</strong> You took back the permission to send data in the browser's settings.
+      </p>
+      <button
+        type="button"
+        className="button mt-3"
+        aria-disabled={busy}
+        onClick={() => run(syncNow)}
+      >
+        Turn sync on again
+      </button>
+      <p role="status" className="mt-2">
+        {message}
+      </p>
+    </>
   )
 }
 

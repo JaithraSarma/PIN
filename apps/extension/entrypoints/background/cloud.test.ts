@@ -41,10 +41,12 @@ const CONFIGURED = {
   WXT_WEB_URL: 'https://pin.example',
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset()
   db = new PinDb(crypto.randomUUID())
   signedIn.session = {}
+  // The mocked client keeps its session elsewhere, but the real one keeps it here.
+  await db.settings.put({ key: 'auth:session', value: '{}' })
   core.syncOnce.mockReset().mockResolvedValue({ state: 'synced', unreadable: 0, rejected: 0 })
   core.createShare.mockReset().mockResolvedValue('share-1')
   core.deleteCloudAccount.mockReset().mockResolvedValue(undefined)
@@ -144,7 +146,7 @@ it('deletes a pin together with its public page', async () => {
   expect(deleteRow).toHaveBeenCalledTimes(1)
 })
 
-it('does not show a sync that has stopped for lack of consent', async () => {
+it('shows that sync has stopped for lack of consent', async () => {
   await build({ ...CONFIGURED, BROWSER: 'firefox' })
   await setSetting(db, 'syncStatus', {
     state: 'synced',
@@ -155,7 +157,7 @@ it('does not show a sync that has stopped for lack of consent', async () => {
   })
   await cloud.sync(db)
   const { readStatus } = await import('../../utils/settings')
-  expect((await readStatus(db)).sync).toMatchObject({ state: 'signed-out' })
+  expect((await readStatus(db)).sync).toMatchObject({ state: 'no-consent' })
 })
 
 describe('deleting everything', () => {

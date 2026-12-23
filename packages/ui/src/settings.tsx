@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { Confirm } from './confirm.tsx'
 import { DataLinks } from './data-links.tsx'
 import { day } from './format.ts'
-import { Leaves, type LeavesProps } from './leaves.tsx'
+import { Leaves } from './leaves.tsx'
 import { type SyncActions, SyncSection, type SyncState } from './sync-section.tsx'
 import { type Result, useAction } from './use-action.ts'
 import { useKeptFocus } from './use-kept-focus.ts'
@@ -48,7 +48,6 @@ export interface SettingsActions extends SyncActions {
 export function Settings(props: SettingsProps) {
   const { actions, sync } = props
   const hasAccount = sync.state !== 'unavailable' && sync.state !== 'signed-out'
-  const leaves: LeavesProps = { ...props, hasAccount }
 
   // The sections are not there yet when the browser looks for the one in the address.
   useEffect(() => {
@@ -66,7 +65,7 @@ export function Settings(props: SettingsProps) {
       <main className="page flex max-w-[780px] flex-col gap-9 pt-7">
         <YourData {...props} />
         <Section id="leaves" label="What leaves your device">
-          <Leaves {...leaves} />
+          <Leaves {...props} />
         </Section>
         <Section id="capture" label="Automatic pinning">
           <Capture {...props} />

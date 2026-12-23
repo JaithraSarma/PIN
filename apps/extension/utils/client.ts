@@ -125,15 +125,17 @@ export async function setGroqKey(key: string | null): Promise<Result> {
   return act('set-groq-key', { key: key?.trim() || null })
 }
 
-export function syncNow(): Promise<Result> {
+const NO_CONSENT = { ok: false, reason: 'Sync needs your permission to send data.' } as const
+
+/** Also starts sync again after consent was taken back. Call it directly in a click handler. */
+export async function syncNow(): Promise<Result> {
+  if (!(await askConsent('cloud'))) return NO_CONSENT
   return act('sync-now', {})
 }
 
 /** Sign-in step one: emails a code. Like `armWatch`, call it directly in a click handler. */
 export async function sendCode(email: string): Promise<Result> {
-  if (!(await askConsent('cloud'))) {
-    return { ok: false, reason: 'Sync needs your permission to send data.' }
-  }
+  if (!(await askConsent('cloud'))) return NO_CONSENT
   return act('send-code', { email: email.trim() })
 }
 
