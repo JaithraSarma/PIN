@@ -6,6 +6,7 @@ type Session = { id: string | number; description?: string; label: 'save' | 'ign
   | { features: number[] } // a row exported from captureLog
 )
 
+const HOLDOUTS = ['holdout-2', 'holdout-3']
 const MIN_PRECISION = 0.75
 const MIN_RECALL = 0.65
 
@@ -41,14 +42,16 @@ function evaluate(name: string, listMistakes: boolean) {
   return { precision, recall }
 }
 
-// With --dev the holdout file is never read, so tuning cannot leak into it.
+// With --dev the holdout files are never read, so tuning cannot leak into them.
 if (process.argv.includes('--dev')) {
   evaluate('dev', true)
 } else {
   evaluate('dev', false)
-  const { precision, recall } = evaluate('holdout-2', false)
-  if (precision < MIN_PRECISION || recall < MIN_RECALL) {
-    console.error(`Holdout needs precision ${MIN_PRECISION} and recall ${MIN_RECALL}`)
-    process.exitCode = 1
+  for (const name of HOLDOUTS) {
+    const { precision, recall } = evaluate(name, false)
+    if (precision < MIN_PRECISION || recall < MIN_RECALL) {
+      console.error(`${name} needs precision ${MIN_PRECISION} and recall ${MIN_RECALL}`)
+      process.exitCode = 1
+    }
   }
 }

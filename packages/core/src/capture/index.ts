@@ -125,12 +125,12 @@ const FEATURES: Feature[] = [
     reason: () => 'Added it to a cart',
   },
 
-  // What kind of page it is
+  // What kind of page it is. The two strong ones count only as far as the visit shows engagement:
+  // otherwise skimming thirty job ads or laptops would save thirty pages.
   {
-    // People compare expensive things across shops, and each look is short.
     name: 'costlyProduct',
     weight: 3.5,
-    value: (s) => (isProduct(s) ? ratio(dollars(s), 500) : 0),
+    value: (s) => (isProduct(s) ? ratio(dollars(s), 500) * engagement(s) : 0),
     reason: () => 'A product at a price worth remembering',
   },
   {
@@ -148,7 +148,7 @@ const FEATURES: Feature[] = [
   {
     name: 'eventOrJob',
     weight: 3.5,
-    value: (s) => Number(isEventOrJob(s)),
+    value: (s) => (isEventOrJob(s) ? engagement(s) : 0),
     reason: () => 'An event or a job posting',
   },
   { name: 'news', weight: -1, value: (s) => hasType(s, /^(NewsArticle|LiveBlogPosting)$/) },
@@ -169,7 +169,7 @@ export function isCandidate(s: Signals): boolean {
     s.addedToCart ||
     s.setPriceAlert ||
     (isProduct(s) && dollars(s) >= NOTABLE_DOLLARS) ||
-    // It has a date, so a few seconds are enough to want it back.
+    // It has a date, so people want it back. The score still asks for engagement.
     isEventOrJob(s) ||
     s.wordCount > 1500
   )
@@ -211,23 +211,24 @@ function isVetoed(s: Signals): boolean {
   )
 }
 
-// "/", "/index.html", "/en/", "/en-gb/"
+// "/", "/index.html", "/en-gb/"
 function isHomePage(url: string): boolean {
-  return /^\/([a-z]{2}([-_][a-z]{2})?\/?)?(index\.\w+)?$/i.test(new URL(url).pathname)
+  return /^(index\.\w+)?$/.test(route(url).join('/'))
 }
 
 function isSearchResults(url: string): boolean {
   const { search, searchParams } = new URL(url)
-  const path = segments(url)
+  const path = route(url)
   return (
     path[0] === 'search' ||
+    path.slice(0, -1).includes('search') || // "/maps/search/cafe", but not "/guide/search"
     ['q', 'query', 'search_query', '_nkw'].some((name) => searchParams.has(name)) ||
     (search !== '' && /^(search|results|find|s)(\.\w+)?$/.test(path.at(-1) ?? ''))
   )
 }
 
 function isFeed(url: string): boolean {
-  const path = segments(url)
+  const path = route(url)
   return (
     path[0] === 'feed' ||
     (path.length === 1 &&
@@ -240,7 +241,7 @@ function isFeed(url: string): boolean {
 
 // Something the user is writing, such as a Google Doc or a wiki edit form.
 function isEditor(url: string): boolean {
-  return segments(url).at(-1) === 'edit'
+  return route(url).at(-1) === 'edit'
 }
 
 function isLegalSegment(segment: string): boolean {
@@ -253,8 +254,21 @@ function segments(url: string): string[] {
   return new URL(url).pathname.toLowerCase().split('/').filter(Boolean)
 }
 
+/** Path segments without a leading locale such as "/en-gb/" or "/gb/en/". */
+function route(url: string): string[] {
+  const path = segments(url)
+  const start = path.findIndex((segment, i) => i > 1 || !/^[a-z]{2}([-_][a-z]{2})?$/.test(segment))
+  return start < 0 ? [] : path.slice(start)
+}
+
 function isProduct(s: Signals): boolean {
   return s.ogType === 'product' || s.schemaTypes.includes('Product')
+}
+
+/** 0 for a glance; 1 after a proper look, a third visit, or a selection or copy. */
+function engagement(s: Signals): number {
+  const look = ratio(s.activeSeconds, 90) * ratio(s.scrollDepth, 0.5)
+  return ratio(look + ratio(s.visits7d - 1, 2) + s.selections + s.copies, 1)
 }
 
 // A price without a currency is read as dollars.
@@ -279,7 +293,8 @@ function hasType(s: Signals, pattern: RegExp): number {
 }
 
 function ratio(amount: number, full: number): number {
-  return full > 0 ? Math.min(1, Math.max(0, amount / full)) : 0
+  const share = amount / full
+  return full > 0 && Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 0
 }
 
 function duration(seconds: number): string {

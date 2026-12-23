@@ -2398,5 +2398,621 @@
     },
     "label": "save",
     "reason": "Part of an ongoing comparison; the whole point of the visit was the number at the top."
+  },
+  {
+    "id": "skim-01",
+    "description": "Opened a job ad from a list and saw the salary",
+    "signals": {
+      "url": "https://jobs.lever.co/northwind/3f1c2a7e",
+      "activeSeconds": 15,
+      "scrollDepth": 0,
+      "visits7d": 1,
+      "wordCount": 900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.1
+    },
+    "label": "ignore",
+    "reason": "One of many opened in a row; ruled out from the first lines."
+  },
+  {
+    "id": "skim-02",
+    "description": "Skimmed a second job ad in the same sitting",
+    "signals": {
+      "url": "https://jobs.lever.co/contoso/81d0be44",
+      "activeSeconds": 22,
+      "scrollDepth": 0.2,
+      "visits7d": 1,
+      "wordCount": 1100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.09
+    },
+    "label": "ignore",
+    "reason": "Wrong city; closed."
+  },
+  {
+    "id": "skim-03",
+    "description": "Skimmed the requirements of a job ad",
+    "signals": {
+      "url": "https://apply.workable.com/fabrikam/j/7C1D9A",
+      "activeSeconds": 34,
+      "scrollDepth": 0.45,
+      "visits7d": 1,
+      "wordCount": 1300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.12
+    },
+    "label": "ignore",
+    "reason": "Asked for experience they do not have."
+  },
+  {
+    "id": "skim-04",
+    "description": "Scrolled through a job ad and moved to the next",
+    "signals": {
+      "url": "https://boards.greenhouse.io/tailspin/jobs/4410092",
+      "activeSeconds": 48,
+      "scrollDepth": 0.7,
+      "visits7d": 1,
+      "wordCount": 1000,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.08
+    },
+    "label": "ignore",
+    "reason": "Read enough to decide against it."
+  },
+  {
+    "id": "skim-05",
+    "description": "Glanced at a job ad on a job board",
+    "signals": {
+      "url": "https://www.indeed.com/viewjob?jk=5e0a1b9c",
+      "activeSeconds": 11,
+      "scrollDepth": 0.1,
+      "visits7d": 1,
+      "wordCount": 700,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": null,
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.35
+    },
+    "label": "ignore",
+    "reason": "Agency posting without an employer name."
+  },
+  {
+    "id": "skim-06",
+    "description": "Read a whole job description slowly",
+    "signals": {
+      "url": "https://careers.example.org/roles/data-engineer",
+      "activeSeconds": 212,
+      "scrollDepth": 0.92,
+      "visits7d": 1,
+      "wordCount": 1500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.1
+    },
+    "label": "save",
+    "reason": "Fits them well; they plan to apply at the weekend."
+  },
+  {
+    "id": "skim-07",
+    "description": "Reopened the same job ad for the third time",
+    "signals": {
+      "url": "https://boards.greenhouse.io/adventureworks/jobs/5120077",
+      "activeSeconds": 58,
+      "scrollDepth": 0.6,
+      "visits7d": 3,
+      "wordCount": 1200,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.08
+    },
+    "label": "save",
+    "reason": "Working up to an application."
+  },
+  {
+    "id": "skim-08",
+    "description": "Copied the job title and recruiter name",
+    "signals": {
+      "url": "https://jobs.ashbyhq.com/litware/9b7e",
+      "activeSeconds": 40,
+      "scrollDepth": 0.4,
+      "visits7d": 1,
+      "wordCount": 950,
+      "selections": 1,
+      "copies": 1,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "JobPosting"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.07
+    },
+    "label": "save",
+    "reason": "Sent it to themselves to follow up."
+  },
+  {
+    "id": "skim-09",
+    "description": "Glanced at an event from a list of things to do",
+    "signals": {
+      "url": "https://www.eventbrite.com/e/startup-breakfast-tickets-88121",
+      "activeSeconds": 13,
+      "scrollDepth": 0.1,
+      "visits7d": 1,
+      "wordCount": 400,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "Event"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "ignore",
+    "reason": "Wrong day."
+  },
+  {
+    "id": "skim-10",
+    "description": "Skimmed a dance class listing",
+    "signals": {
+      "url": "https://www.eventbrite.com/e/salsa-for-beginners-tickets-90417",
+      "activeSeconds": 19,
+      "scrollDepth": 0.3,
+      "visits7d": 1,
+      "wordCount": 520,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "Event"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.38
+    },
+    "label": "ignore",
+    "reason": "Browsing the weekend listings, not planning to go."
+  },
+  {
+    "id": "skim-11",
+    "description": "Looked at a group hike among several others",
+    "signals": {
+      "url": "https://www.meetup.com/city-hikers/events/300412/",
+      "activeSeconds": 27,
+      "scrollDepth": 0.35,
+      "visits7d": 1,
+      "wordCount": 450,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "Event"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.42
+    },
+    "label": "ignore",
+    "reason": "Too far away."
+  },
+  {
+    "id": "skim-12",
+    "description": "Opened a club night while flicking through listings",
+    "signals": {
+      "url": "https://ra.co/events/1904412",
+      "activeSeconds": 16,
+      "scrollDepth": 0.2,
+      "visits7d": 1,
+      "wordCount": 300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "MusicEvent"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.45
+    },
+    "label": "ignore",
+    "reason": "Did not recognise anyone on the bill."
+  },
+  {
+    "id": "skim-13",
+    "description": "Read a concert page and came back to check seats",
+    "signals": {
+      "url": "https://www.barbican.org.uk/whats-on/2026/event/late-string-quartets",
+      "activeSeconds": 105,
+      "scrollDepth": 0.75,
+      "visits7d": 2,
+      "wordCount": 650,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": null,
+      "currency": null,
+      "ogType": "website",
+      "schemaTypes": [
+        "MusicEvent"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.25
+    },
+    "label": "save",
+    "reason": "Deciding whether to book with a friend."
+  },
+  {
+    "id": "skim-14",
+    "description": "Opened a laptop from a comparison table",
+    "signals": {
+      "url": "https://www.dell.com/en-us/shop/laptops/xps-14/spd/xps-14-laptop",
+      "activeSeconds": 18,
+      "scrollDepth": 0.15,
+      "visits7d": 1,
+      "wordCount": 1900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 169900,
+      "currency": "USD",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.35
+    },
+    "label": "ignore",
+    "reason": "One of a dozen opened to look at the price."
+  },
+  {
+    "id": "skim-15",
+    "description": "Skimmed a second laptop",
+    "signals": {
+      "url": "https://www.lenovo.com/gb/en/p/laptops/thinkpad/x1-carbon",
+      "activeSeconds": 29,
+      "scrollDepth": 0.3,
+      "visits7d": 1,
+      "wordCount": 2100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 154900,
+      "currency": "GBP",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.38
+    },
+    "label": "ignore",
+    "reason": "Over budget."
+  },
+  {
+    "id": "skim-16",
+    "description": "Skimmed a third laptop on a shop page",
+    "signals": {
+      "url": "https://www.currys.co.uk/products/asus-zenbook-14-10261234.html",
+      "activeSeconds": 44,
+      "scrollDepth": 0.4,
+      "visits7d": 1,
+      "wordCount": 1500,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 89900,
+      "currency": "GBP",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.41
+    },
+    "label": "ignore",
+    "reason": "Not enough memory; forgotten at once."
+  },
+  {
+    "id": "skim-17",
+    "description": "Checked the price of a fourth laptop and went back",
+    "signals": {
+      "url": "https://www.bestbuy.com/site/hp-spectre-x360/6571234.p",
+      "activeSeconds": 15,
+      "scrollDepth": 0,
+      "visits7d": 1,
+      "wordCount": 1400,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 129999,
+      "currency": "USD",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "ignore",
+    "reason": "Quick elimination."
+  },
+  {
+    "id": "skim-18",
+    "description": "Looked at a laptop on a Japanese price site",
+    "signals": {
+      "url": "https://www.kakaku.example/item/K0001556677/",
+      "activeSeconds": 24,
+      "scrollDepth": 0.25,
+      "visits7d": 1,
+      "wordCount": 1200,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 198000,
+      "currency": "JPY",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.47
+    },
+    "label": "ignore",
+    "reason": "Checked whether importing was cheaper; it was not."
+  },
+  {
+    "id": "skim-19",
+    "description": "Came back to one laptop and studied its options",
+    "signals": {
+      "url": "https://frame.work/products/laptop13-diy",
+      "activeSeconds": 260,
+      "scrollDepth": 0.85,
+      "visits7d": 3,
+      "wordCount": 1700,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 109900,
+      "currency": "USD",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.22
+    },
+    "label": "save",
+    "reason": "The one they are likely to buy."
+  },
+  {
+    "id": "skim-20",
+    "description": "Compared the versions of a laptop twice in a week",
+    "signals": {
+      "url": "https://www.apple.com/shop/buy-mac/macbook-air",
+      "activeSeconds": 130,
+      "scrollDepth": 0.6,
+      "visits7d": 2,
+      "wordCount": 1300,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 119900,
+      "currency": "USD",
+      "ogType": "product",
+      "schemaTypes": [
+        "Product"
+      ],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.3
+    },
+    "label": "save",
+    "reason": "A finalist in the comparison."
+  },
+  {
+    "id": "skim-21",
+    "description": "Looked at flight prices for a vague idea of a trip",
+    "signals": {
+      "url": "https://www.skyscanner.net/transport/flights/lond/lisb/260412/260419/",
+      "activeSeconds": 52,
+      "scrollDepth": 0.5,
+      "visits7d": 1,
+      "wordCount": 1100,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 14200,
+      "currency": "GBP",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.5
+    },
+    "label": "ignore",
+    "reason": "No dates decided."
+  },
+  {
+    "id": "skim-22",
+    "description": "Opened one fare to see the baggage rules",
+    "signals": {
+      "url": "https://www.google.com/travel/flights/booking?tfs=CBwQAhoe",
+      "activeSeconds": 38,
+      "scrollDepth": 0.3,
+      "visits7d": 1,
+      "wordCount": 700,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 31800,
+      "currency": "USD",
+      "ogType": null,
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.35
+    },
+    "label": "ignore",
+    "reason": "One of several fares opened."
+  },
+  {
+    "id": "skim-23",
+    "description": "Glanced at a route page",
+    "signals": {
+      "url": "https://www.easyjet.com/en/cheap-flights/london/porto",
+      "activeSeconds": 33,
+      "scrollDepth": 0.4,
+      "visits7d": 1,
+      "wordCount": 900,
+      "selections": 0,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 4900,
+      "currency": "GBP",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.55
+    },
+    "label": "ignore",
+    "reason": "Idle browsing."
+  },
+  {
+    "id": "skim-24",
+    "description": "Returned to one fare for fixed dates and noted the flight number",
+    "signals": {
+      "url": "https://www.momondo.com/flight-search/OSL-KEF/2026-06-11/2026-06-18",
+      "activeSeconds": 140,
+      "scrollDepth": 0.65,
+      "visits7d": 3,
+      "wordCount": 1200,
+      "selections": 1,
+      "copies": 0,
+      "addedToCart": false,
+      "setPriceAlert": false,
+      "priceMinor": 289000,
+      "currency": "NOK",
+      "ogType": "website",
+      "schemaTypes": [],
+      "hasPasswordField": false,
+      "hasVideo": false,
+      "linkDensity": 0.4
+    },
+    "label": "save",
+    "reason": "The trip is decided and they are about to book."
   }
 ]

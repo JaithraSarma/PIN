@@ -75,13 +75,19 @@ describe('vetoes', () => {
     'https://example.com/?utm_source=x',
     'https://example.com/index.html',
     'https://example.com/en-gb/',
+    'https://example.com/gb/en/',
+    'https://example.com/en/index.html',
     'https://example.com/search?q=desk',
     'https://example.com/search/desk',
+    'https://example.com/en/search/desk',
+    'https://example.com/maps/search/cafe',
     'https://example.com/results?search_query=desk',
     'https://example.com/s?k=desk',
     'https://example.com/to-rent/find.html?beds=2',
     'https://example.com/docs/lookup?q=desk',
     'https://example.com/home',
+    'https://example.com/en/home',
+    'https://example.com/en/news/',
     'https://example.com/feed/subscriptions',
     'https://example.com/newest',
     'https://example.com/r/woodworking/',
@@ -105,7 +111,9 @@ describe('vetoes', () => {
   it.each([
     'https://example.com/essays/ports',
     'https://example.com/guide/search',
+    'https://example.com/en/guide/search',
     'https://example.com/news/2026/harbour',
+    'https://example.com/en/news/2026/harbour',
     'https://example.com/r/woodworking/comments/1a2b/dovetails',
   ])('allows %s', (url) => {
     expect(scoreCapture(page({ ...loved, url })).pin).toBe(true)
@@ -136,6 +144,23 @@ describe('scoreCapture', () => {
     }
   })
 
+  it('treats numbers that are not finite as 0', () => {
+    const { score, pin } = scoreCapture(
+      page({
+        activeSeconds: Number.NaN,
+        scrollDepth: Number.NaN,
+        visits7d: Number.POSITIVE_INFINITY,
+        wordCount: Number.NaN,
+        priceMinor: Number.NaN,
+        linkDensity: Number.NaN,
+        ogType: 'product',
+      }),
+    )
+    expect(score).toBeGreaterThan(0)
+    expect(score).toBeLessThan(0.5)
+    expect(pin).toBe(false)
+  })
+
   it.each<[string, Partial<Signals>, Partial<Signals>]>([
     ['reading longer', { activeSeconds: 60 }, { activeSeconds: 240 }],
     ['scrolling further', { scrollDepth: 0.2 }, { scrollDepth: 0.9 }],
@@ -160,11 +185,17 @@ describe('scoreCapture', () => {
     expect(scoreCapture(page({ ...cart, priceMinor: 20_000 })).pin).toBe(true)
   })
 
-  it('saves a short look at an expensive product, but not at a cheaper one or a misclick', () => {
-    const look = { ogType: 'product', activeSeconds: 30, linkDensity: 0.4 }
-    expect(scoreCapture(page({ ...look, priceMinor: 60_000 })).pin).toBe(true)
-    expect(scoreCapture(page({ ...look, priceMinor: 12_000 })).pin).toBe(false)
-    expect(scoreCapture(page({ ...look, priceMinor: 60_000, activeSeconds: 4 })).pin).toBe(false)
+  it.each<[string, Partial<Signals>]>([
+    ['a job ad', { schemaTypes: ['JobPosting'] }],
+    ['an event', { schemaTypes: ['MusicEvent'] }],
+    ['an expensive product', { ogType: 'product', priceMinor: 100_000, currency: 'USD' }],
+  ])('saves %s after a proper look, a return or a copy, never after a skim', (_, type) => {
+    const pin = (changes: Partial<Signals>) => scoreCapture(page({ ...type, ...changes })).pin
+    expect(pin({ activeSeconds: 15, scrollDepth: 0 })).toBe(false)
+    expect(pin({ activeSeconds: 40, scrollDepth: 0.4 })).toBe(false)
+    expect(pin({ activeSeconds: 120, scrollDepth: 0.7 })).toBe(true)
+    expect(pin({ visits7d: 3 })).toBe(true)
+    expect(pin({ copies: 1 })).toBe(true)
   })
 
   it('explains itself with the strongest reasons first, at most three', () => {
