@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { connection } from 'next/server'
 import type { ReactNode } from 'react'
-import { ServiceWorker } from '../lib/service-worker'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -25,7 +24,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <a href="/privacy">Privacy</a>
           </p>
         </nav>
-        <ServiceWorker />
       </body>
     </html>
   )

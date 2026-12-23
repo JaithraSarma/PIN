@@ -5,6 +5,7 @@ import { ErrorBoundary } from '@pin/ui/error-boundary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { type ReactNode, Suspense, use, useEffect, useSyncExternalStore } from 'react'
 import type { CloudConfig } from './config'
+import { keepForOffline } from './service-worker'
 
 const EVERY_MS = 5 * 60_000
 const LOOK_MS = 30_000
@@ -58,6 +59,7 @@ export function OnDevice({
 function Opened({ config, children }: Props) {
   const { db, cloud, opening } = getDevice(config)
   use(opening)
+  useEffect(keepForOffline, [])
   useEffect(() => (cloud ? keepSynced(db, cloud) : undefined), [db, cloud])
   return children({ db, cloud })
 }
@@ -99,8 +101,7 @@ function keepSynced(db: PinDb, cloud: Cloud): () => void {
 async function readStatus(db: PinDb, cloud: Cloud | null) {
   const rows = await db.settings.bulkGet(['syncStatus', 'syncEmail', 'sharesToDelete'])
   const [status, email, shares] = rows.map((row) => row?.value) as [
-    // The web app never asks for consent, so it cannot be missing.
-    Exclude<CloudSettings['syncStatus'], { state: 'no-consent' }>?,
+    CloudSettings['syncStatus']?,
     string?,
     string[]?,
   ]

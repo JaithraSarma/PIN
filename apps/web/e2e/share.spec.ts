@@ -20,7 +20,7 @@ test.describe('without JavaScript', () => {
       title: `Lamp ${HOSTILE}`,
       summary: `Bright ${HOSTILE}`,
       text: 'The text stays private.',
-      url: 'https://shop.example/lamp?color=red&token=secret',
+      url: 'https://pin.example:secret@shop.example/lamp?color=red&token=secret',
     })
     const response = await page.goto(address)
     expect(response?.status()).toBe(200)
@@ -37,21 +37,43 @@ test.describe('without JavaScript', () => {
     await expect(link).toHaveAttribute('href', 'https://shop.example/lamp?color=red')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow')
 
+    await expect(page.getByText('https://shop.example/lamp?color=red')).toBeVisible()
+
     const html = (await response?.text()) ?? ''
+    expect(html).not.toContain('pin.example')
     expect(html).not.toContain('The text stays private.')
     const head = html.slice(0, html.indexOf('</head>'))
     expect(head).toContain('<meta name="robots" content="noindex, nofollow"/>')
-    expect(head).toContain('<meta property="og:title" content="Lamp &lt;img')
+    expect(head).toContain('<meta property="og:title" content="Shared page: Lamp &lt;img')
     expect(head).toContain('<meta property="og:description"')
   })
 
   test('an unknown or malformed address is a clear 404', async ({ page }) => {
-    for (const id of ['00000000-0000-4000-8000-000000000009', "x'--", 'x.png', '%F0%9F%92%A9']) {
-      const response = await page.goto(`/s/${id}`)
+    for (const address of [
+      '/s/00000000-0000-4000-8000-000000000009',
+      "/s/x'--",
+      '/s/x.png',
+      '/s/%F0%9F%92%A9',
+      '/x.png',
+      '/nope.js',
+    ]) {
+      const response = await page.goto(address)
       expect(response?.status()).toBe(404)
       expect(response?.headers()['content-security-policy']).toContain("default-src 'none'")
       await expect(page.getByRole('heading', { name: 'There is no page here' })).toBeVisible()
       await expect(page.locator('meta[name=robots]').first()).toHaveAttribute('content', /noindex/)
     }
   })
+})
+
+test('a visitor of a public page keeps nothing of the app', async ({ page, email }) => {
+  await page.goto(await share(email, { title: 'Lamp', text: 'Text.' }))
+  const read = () =>
+    page.evaluate(async () => ({
+      workers: (await navigator.serviceWorker.getRegistrations()).length,
+      caches: await caches.keys(),
+      databases: await indexedDB.databases(),
+    }))
+  await page.waitForLoadState('networkidle')
+  expect(await read()).toEqual({ workers: 0, caches: [], databases: [] })
 })

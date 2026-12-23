@@ -11,7 +11,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const share = await load((await params).id)
   const robots = { index: false, follow: false }
   if (!share || share === 'failed') return { title: 'Shared page', robots }
-  const { title, summary } = share
+  const { summary } = share
+  // A stranger wrote it, and alone it would look like a message from Pin.
+  const title = `Shared page: ${share.title}`
   const description = summary || `A page on ${new URL(share.url).hostname}`
   return {
     title,
@@ -34,10 +36,18 @@ export default async function Page({ params }: Props) {
       </Frame>
     )
   }
-  const { href, hostname } = new URL(share.url)
+  const address = new URL(share.url)
+  // In https://pin.example@evil.example/ they pose as the site.
+  address.username = ''
+  address.password = ''
+  const { href, host, protocol } = address
   const date = new Date(share.createdAt).toLocaleDateString('en-GB', { dateStyle: 'long' })
   return (
     <Frame>
+      <p className="mb-5 text-quiet">
+        Shared on {date} by someone who uses Pin. Pin has not checked this text or the site it leads
+        to.
+      </p>
       <h1 className="text-[22px] leading-[29px] font-bold" dir="auto">
         {share.title}
       </h1>
@@ -48,13 +58,14 @@ export default async function Page({ params }: Props) {
       )}
       <p className="mt-5">
         <a href={href} rel="noopener noreferrer nofollow" className="button main-action">
-          Open on {hostname}
+          Open on {host}
         </a>
       </p>
-      <p className="mt-2 text-quiet">{href}</p>
-      <p className="mt-7 text-quiet">
-        Shared on {date} by someone who uses Pin. Pin has not checked this text or the site it leads
-        to.
+      <p className="mt-2 text-quiet">
+        {protocol}
+        {'//'}
+        <strong className="text-ink">{host}</strong>
+        {href.slice(address.origin.length)}
       </p>
     </Frame>
   )

@@ -39,5 +39,8 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-// Only files at the top level are left out, so that no address below /s/ escapes the policy.
-export const config = { matcher: '/((?!_next/static/|[^/]*\\.(?:js|png|webmanifest)$).*)' }
+// Leaves out the files of the app by name, so that no page escapes the policy.
+export const config = {
+  matcher:
+    '/((?!_next/static/|(?:sw\\.js|manifest\\.webmanifest|(?:apple-)?icon\\.png|icon-(?:192|512|maskable-512)\\.png)$).*)',
+}

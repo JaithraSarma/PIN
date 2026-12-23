@@ -8,7 +8,7 @@ The web app shows synced pins on a phone or another computer, and serves public 
 
 ## Decision
 
-**Offline and nonces.** The service worker (`apps/web/public/sw.js`, by hand) keeps each page together with its headers, so the nonce in the kept HTML still matches the kept policy. With a connection the page comes from the server, with a new nonce. An old nonce is used only offline, and the pages contain nothing a user wrote, so there is nothing it could let in. Public pages and everything from Supabase are never kept.
+**Offline and nonces.** The service worker (`apps/web/public/sw.js`, by hand) keeps each page together with its headers, so the nonce in the kept HTML still matches the kept policy. With a connection the page comes from the server, with a new nonce. An old nonce is used only offline, and the pages contain nothing a user wrote, so there is nothing it could let in. Public pages and everything from Supabase are never kept. A visitor of a public page does not get the service worker.
 
 **Settings at start, not at build.** `SUPABASE_URL` and `SUPABASE_ANON_KEY` are read by the server and handed to the page. One build works with or without them, and the tests run both.
 

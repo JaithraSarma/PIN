@@ -31,7 +31,12 @@ export default function Page() {
             For each page you pin: its address, title, summary and text, what you selected, and when
             you pinned it. If you turn on automatic pinning, the extension also keeps scores of your
             visits. Pages it does not save are remembered for a week, and only as a code that does
-            not show the address.
+            not show the address. If you delete a page that was pinned automatically, its code is
+            kept until you delete everything, so that Pin does not save the page again.
+          </p>
+          <p>
+            Your email address and your sign-in are kept if you sign in, and your Groq key if you
+            add one.
           </p>
           <p>All of this is in your browser, on your device.</p>
         </Part>
