@@ -26,10 +26,7 @@ export function ShareSection({
   if (sharing.state === 'signed-out') {
     return (
       <p>
-        A public page needs an account.{' '}
-        <a href={`${settingsUrl}#sync`} target="_blank" rel="noopener">
-          Sign in
-        </a>
+        A public page needs an account. <a href={`${settingsUrl}#sync`}>Sign in</a>
       </p>
     )
   }

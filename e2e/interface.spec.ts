@@ -59,3 +59,21 @@ test('says so when the database cannot be opened', async ({ context, popupUrl })
     await expect(page.getByRole('heading', { name: 'Pin could not open your pins' })).toBeVisible()
   }
 })
+
+test('settings open beside the popup, and going back stays in it', async ({
+  context,
+  popupUrl,
+}) => {
+  const popup = await pinArticle(context, popupUrl)
+  const opened = context.waitForEvent('page')
+  await popup.getByRole('link', { name: 'Settings' }).click()
+  const settings = await opened
+  await expect(settings.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+  expect(popup.url()).toBe(popupUrl)
+
+  const count = context.pages().length
+  await popup.getByRole('button', { name: 'Details of How glass works' }).click()
+  await popup.getByRole('button', { name: 'All pins' }).click()
+  await expect(popup.getByRole('searchbox')).toBeVisible()
+  expect(context.pages()).toHaveLength(count)
+})

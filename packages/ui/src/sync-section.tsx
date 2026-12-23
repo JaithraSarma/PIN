@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { Confirm } from './confirm.tsx'
 import { moment } from './format.ts'
 import { type Result, useAction } from './use-action.ts'
 import { useOnline } from './use-online.ts'
@@ -26,6 +27,8 @@ export interface SyncActions {
   unlockVault: (passphrase: string) => Promise<Result>
   syncNow: () => Promise<Result>
   signOut: () => Promise<Result>
+  /** Where it exists, signing out asks whether the pins should leave this browser too. */
+  signOutAndRemove?: () => Promise<Result>
 }
 
 interface Props {
@@ -46,7 +49,7 @@ export function SyncSection({ sync, email, actions }: Props) {
       {(sync.state === 'failed' || sync.state === 'synced') && (
         <Running sync={sync} syncNow={actions.syncNow} />
       )}
-      <Account email={email} signOut={actions.signOut} />
+      <Account email={email} actions={actions} />
     </>
   )
 }
@@ -268,8 +271,28 @@ function Running({
   )
 }
 
-function Account({ email, signOut }: { email: string | null; signOut: SyncActions['signOut'] }) {
+function Account({ email, actions }: { email: string | null; actions: SyncActions }) {
   const { busy, message, run } = useAction()
+  const { signOut, signOutAndRemove } = actions
+  const status = <p role="status">{message}</p>
+  if (signOutAndRemove) {
+    return (
+      <div className="mt-4">
+        {email && <p className="mb-2">Signed in as {email}.</p>}
+        <Confirm
+          label="Sign out"
+          question="Remove the pins from this browser too? They stay in the cloud and on your other devices."
+          choices={[
+            { label: 'Sign out and remove pins', run: () => run(signOutAndRemove) },
+            { label: 'Sign out, keep pins', run: () => run(signOut) },
+          ]}
+          keep="Stay signed in"
+          busy={busy}
+        />
+        {status}
+      </div>
+    )
+  }
   return (
     <div className="mt-4">
       <p>
@@ -284,7 +307,7 @@ function Account({ email, signOut }: { email: string | null; signOut: SyncAction
         </button>
       </p>
       <p className="text-quiet">Signing out keeps your pins on this device and in the cloud.</p>
-      <p role="status">{message}</p>
+      {status}
     </div>
   )
 }

@@ -57,7 +57,7 @@ export function Leaves({ watchedSites, groq, hasAccount, syncHost }: LeavesProps
   )
 }
 
-function Item({ to, now, children }: { to: string; now: string; children: ReactNode }) {
+export function Item({ to, now, children }: { to: string; now: string; children: ReactNode }) {
   return (
     <div>
       <dt className="font-semibold">{to}</dt>

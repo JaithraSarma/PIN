@@ -115,7 +115,12 @@ export function YourData({
   pinCount,
   sync,
   actions,
-}: Pick<SettingsProps, 'pinCount' | 'sync'> & { actions: DataActions }) {
+  isWebApp = false,
+}: Pick<SettingsProps, 'pinCount' | 'sync'> & {
+  actions: DataActions
+  /** The web app records no visits and has no access to sites. */
+  isWebApp?: boolean
+}) {
   const { busy, message, run } = useAction()
   const pins = `${pinCount} ${pinCount === 1 ? 'pin' : 'pins'}`
   const hasCloud = sync.state !== 'unavailable'
@@ -125,8 +130,8 @@ export function YourData({
   return (
     <Section id="export" label="Your data">
       <p>
-        {pins} in this browser. An export is one file with all of them. It also has the scores of
-        your visits, without addresses, and no keys.
+        {pins} in this browser. An export is one file with all of them.
+        {!isWebApp && ' It also has the scores of your visits, without addresses, and no keys.'}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -160,7 +165,9 @@ export function YourData({
           keep="Keep everything"
           question={
             <p>
-              This deletes {pins}, your settings and Pin's access to sites. It cannot be undone.
+              This deletes {pins}
+              {isWebApp ? ' and your settings' : ", your settings and Pin's access to sites"}. It
+              cannot be undone.
               {hasCloud &&
                 ' "Delete everywhere" also deletes your account, the cloud copy and your public pages.'}
             </p>

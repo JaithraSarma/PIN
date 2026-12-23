@@ -2,8 +2,9 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
+import { DataLinks } from './data-links.tsx'
 import { ErrorBoundary } from './error-boundary.tsx'
-import { Settings, type SettingsActions, type SettingsProps } from './settings.tsx'
+import { Settings, type SettingsActions, type SettingsProps, YourData } from './settings.tsx'
 import type { SyncState } from './sync-section.tsx'
 
 afterEach(cleanup)
@@ -105,4 +106,37 @@ it('shows a message instead of a blank page when the database does not open', ()
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pin could not open your pins')
   expect(screen.getByText(/opening backing store/)).toBeTruthy()
   log.mockRestore()
+})
+
+it('asks whether to remove the pins too, where signing out can do that', async () => {
+  const user = userEvent.setup()
+  const signOutAndRemove = done()
+  const actions = show({ sync: synced }, { signOutAndRemove })
+  expect(screen.queryByText(/Signing out keeps your pins/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(actions.signOut).not.toHaveBeenCalled()
+  expect(screen.getByText(/^Remove the pins from this browser too\?/)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Stay signed in' }))
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  await user.click(screen.getByRole('button', { name: 'Sign out and remove pins' }))
+  expect(signOutAndRemove).toHaveBeenCalledOnce()
+  expect(actions.signOut).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  await user.click(screen.getByRole('button', { name: 'Sign out, keep pins' }))
+  expect(actions.signOut).toHaveBeenCalledOnce()
+})
+
+it('does not speak of visits and site access in the web app', async () => {
+  const user = userEvent.setup()
+  const actions = { exportPins: done(), importPins: done(), deleteEverything: done() }
+  render(<YourData pinCount={3} sync={synced} actions={actions} isWebApp />)
+  await user.click(screen.getByRole('button', { name: 'Delete everything' }))
+  expect(screen.queryByText(/scores of\s+your visits/)).toBeNull()
+  expect(screen.queryByText(/access to sites/)).toBeNull()
+  expect(screen.getByText(/deletes 3 pins and your settings\. It cannot be undone/)).toBeTruthy()
+})
+
+it('leaves it to the page whether settings open in a new tab', () => {
+  render(<DataLinks settingsUrl="/settings" />)
+  for (const link of screen.getAllByRole('link')) expect(link.getAttribute('target')).toBeNull()
 })

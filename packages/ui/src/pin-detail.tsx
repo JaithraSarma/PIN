@@ -95,11 +95,7 @@ export function PinDetail(props: PinDetailProps) {
               {titleProblem === 'bad-key'
                 ? 'From the page itself, because Groq refused your key. '
                 : 'From the page itself for now. Groq did not answer, and Pin will ask again. '}
-              {titleProblem === 'bad-key' && (
-                <a href={`${settingsUrl}#titles`} target="_blank" rel="noopener">
-                  Change the key
-                </a>
-              )}
+              {titleProblem === 'bad-key' && <a href={`${settingsUrl}#titles`}>Change the key</a>}
             </p>
           )}
         </Part>
