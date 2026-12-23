@@ -13,7 +13,7 @@ The automated tests use stand-ins for all of these.
   - [ ] Start a price watch on a shop. The prompt should name only that shop. The prompt may close the popup. The watch should start all the same.
   - [ ] Take the access away in the browser's settings. Pin should notice.
 - [ ] **Firefox, by hand.** The same steps. Also save a Groq key and sign in to sync: Firefox should ask for consent to send data each time.
-<!-- FIREFOX-RESULT: replace the next line with the result in .superpowers/sdd/task-9a-report.md -->
+  <!-- FIREFOX-RESULT: replace the next line with the result in .superpowers/sdd/task-9a-report.md -->
   - An automated check in a real Firefox is still running. Its result belongs here.
 - [ ] **A real Groq key.** Create a free one, save it in Pin's settings and pin five different pages. Compare titles and summaries with the pages. Then enter a wrong key and see if Pin says so. With `GROQ_API_KEY` set, `pnpm eval:summary` measures the quality.
 - [ ] **A real Supabase project with SMTP.** Follow [SELF_HOSTING.md](SELF_HOSTING.md), including its last check. Sign in with an address outside your Supabase team. Then try "Delete everywhere" and look at the tables: all rows of that user should be gone.
