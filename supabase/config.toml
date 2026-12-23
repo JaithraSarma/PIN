@@ -1,0 +1,15 @@
+project_id = "pin"
+
+[auth.email]
+otp_length = 6
+otp_expiry = 600
+
+# Sign-in is by code. A first sign-in uses the confirmation template, later ones magic_link.
+# On a hosted project, paste templates/code.html into both under Authentication > Emails.
+[auth.email.template.confirmation]
+subject = "Your Pin code"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.magic_link]
+subject = "Your Pin code"
+content_path = "./supabase/templates/code.html"

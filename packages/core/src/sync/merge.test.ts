@@ -1,0 +1,126 @@
+import * as fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import type { Pin } from '../types.ts'
+import { collapsePins, mergePin } from './merge.ts'
+import { testPin, testWatch, uuid } from './testing.ts'
+
+const armed = testWatch()
+const fired = testWatch({ state: 'fired', firedAt: 5, change: 'EUR 2.00 to EUR 1.00' })
+
+describe('mergePin', () => {
+  it('takes a newer remote pin as it is', () => {
+    const remote = testPin({ title: 'New', updatedAt: 11 })
+    expect(mergePin(testPin(), remote)).toBe(remote)
+  })
+
+  it('keeps a newer local pin and raises it above both', () => {
+    const merged = mergePin(testPin({ title: 'New', updatedAt: 20 }), testPin({ updatedAt: 11 }))
+    expect(merged).toMatchObject({ title: 'New', updatedAt: 21 })
+  })
+
+  it('sees equal pins as equal, whatever the field order', () => {
+    const vectors = new Int8Array(384).fill(3)
+    const remote = testPin({ watch: armed, vectors })
+    const local = Object.fromEntries(Object.entries(remote).reverse()) as unknown as Pin
+    expect(mergePin({ ...local, vectors: vectors.slice() }, remote)).toBe(remote)
+  })
+
+  it('notices a difference in the vectors alone', () => {
+    const [a, b] = [1, 2].map((n) => testPin({ vectors: new Int8Array(384).fill(n) })) as [Pin, Pin]
+    expect(mergePin(a, b).vectors).toEqual(mergePin(b, a).vectors)
+  })
+
+  it('never re-arms a watch that fired on either side', () => {
+    const edited = testPin({ title: 'New', watch: armed, updatedAt: 20 })
+    const checked = testPin({ watch: fired, updatedAt: 15 })
+    for (const merged of [mergePin(edited, checked), mergePin(checked, edited)]) {
+      expect(merged).toMatchObject({ title: 'New', watch: fired, updatedAt: 21 })
+    }
+  })
+
+  it('keeps the watch armed later, even from the older edit', () => {
+    const rearmed = testWatch({ id: 'w2', armedAt: 9 })
+    const a = testPin({ watch: fired, updatedAt: 20 })
+    const b = testPin({ watch: rearmed, updatedAt: 15 })
+    expect(mergePin(a, b).watch).toEqual(rearmed)
+    expect(mergePin(b, a).watch).toEqual(rearmed)
+  })
+
+  it('lets the newer edit remove or add a watch', () => {
+    const without = testPin({ updatedAt: 20 })
+    const removed = mergePin(testPin({ watch: armed }), without)
+    expect(removed).toBe(without)
+    const added = testPin({ watch: armed, updatedAt: 20 })
+    expect(mergePin(testPin(), added)).toBe(added)
+  })
+})
+
+const watches = fc.option(
+  fc
+    .record({
+      id: fc.constantFrom('w1', 'w2'),
+      state: fc.constantFrom('armed' as const, 'fired' as const),
+      armedAt: fc.integer({ min: 1, max: 3 }),
+    })
+    .map(testWatch),
+)
+const versions = fc
+  .record({
+    title: fc.constantFrom('a', 'b', 'c'),
+    updatedAt: fc.integer({ min: 1, max: 4 }),
+    watch: watches,
+  })
+  .map(testPin)
+const content = ({ updatedAt: _, ...rest }: Pin) => rest
+
+describe('merging in any order', () => {
+  it('gives both devices the same content', async () => {
+    await fc.assert(
+      fc.property(versions, versions, (a, b) => {
+        expect(content(mergePin(a, b))).toEqual(content(mergePin(b, a)))
+      }),
+    )
+  })
+
+  it('settles: merging the outcome again changes nothing', async () => {
+    await fc.assert(
+      fc.property(versions, versions, (a, b) => {
+        const merged = mergePin(a, b)
+        expect(mergePin(a, merged)).toBe(merged)
+        expect(mergePin(b, merged)).toBe(merged)
+      }),
+    )
+  })
+})
+
+describe('collapsePins', () => {
+  it('keeps the smaller id, whichever side it is on', () => {
+    const a = testPin({ id: uuid(1), title: 'A' })
+    const b = testPin({ id: uuid(2), title: 'B', updatedAt: 99 })
+    expect(collapsePins(a, b)).toEqual({ keep: a, drop: b })
+    expect(collapsePins(b, a).keep).toBe(a)
+  })
+
+  it('carries over the watch, share and selection, above both versions', () => {
+    const a = testPin({ id: uuid(1), title: 'A' })
+    const b = testPin({ id: uuid(2), watch: armed, shareId: 's', selection: 'q', updatedAt: 99 })
+    expect(collapsePins(a, b).keep).toEqual({
+      ...a,
+      watch: armed,
+      shareId: 's',
+      selection: 'q',
+      updatedAt: 100,
+    })
+  })
+
+  it('keeps its own share and the watch armed later', () => {
+    const later = testWatch({ id: 'w2', armedAt: 9 })
+    const a = testPin({ id: uuid(1), watch: armed, shareId: 'mine', selection: 'mine' })
+    const b = testPin({ id: uuid(2), watch: later, shareId: 'other', selection: 'other' })
+    expect(collapsePins(a, b).keep).toMatchObject({
+      watch: later,
+      shareId: 'mine',
+      selection: 'mine',
+    })
+  })
+})
