@@ -340,7 +340,12 @@ describe.each(parsers)('extractProduct with $name', ({ parse }) => {
           ...(left ? [{ price: 90, priceCurrency: 'EUR', priceType: 'ListPrice', name: day }] : []),
         ],
       })
-      const product = (day: string) => ({ dateModified: day, image: `/${day}.png`, review: [day] })
+      const product = (day: string) => ({
+        dateModified: day,
+        description: `Lamp, ${day}`,
+        image: `/${day}.png`,
+        review: [day],
+      })
       const before = keyOf(at('10', 90, 0), product('10'))
       expect(before).toBe('shop.example\n1\nseller.name=Shop\nsku=X\nsku=L1')
       expect(keyOf(at('11', 60, 7), product('11'))).toBe(before)

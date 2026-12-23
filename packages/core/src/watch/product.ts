@@ -281,7 +281,7 @@ function parseUrl(value: unknown, base: string): URL | null {
 
 // Fields that move while the offer stays the same. Everything else belongs to its terms.
 const MOVING =
-  /^@|price$|^price(?:Currency|Type|ValidUntil)$|^availab|^valid(?:From|Through|Until)$|date|time$|^inventory|^quantity|level$|count$|stock|rating|review|shipping|delivery|image|thumbnail|^offers$/i
+  /^@|price$|^price(?:Currency|Type|ValidUntil)$|^availab|^valid(?:From|Through|Until)$|date|time$|^inventory|^quantity|level$|count$|stock|rating|review|shipping|delivery|image|thumbnail|description|^offers$/i
 
 /** Every other field, down to the plain values, one a line. */
 function termsOf(node: Json, page: URL, path = '', depth = 0): string[] {
