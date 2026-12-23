@@ -1,0 +1,66 @@
+{
+  "row": {
+    "pin_id": "00000000-0000-4000-8000-000000000001",
+    "updated_at": 1798000000001,
+    "iv": "wBe0fqByAsqob1ED",
+    "ciphertext": "qsu7nB5pGYBdNjV6KCrGYx8OtJ+AUPzXPKd4bosaOUi6iYzmV3ieLVzfHfiSpmnUXlmxU8eR16sVFeXqJVuqatSKMVfQhEqfpGiSPSBRPotDO/GZQpXM73Ge9PNFWNAbTeu3YDqCQ8KYjpTvf9+1wMAzDOwzAGmUjfTZ6d1timicKR5Q8sWtRJT6kEYZNBaXODaGLcQDi9w5Xe4JYc1JPNaBPj3tmAYyGrZ23SR98MDLja7AZN3HnUiDSsj35x+34WXlMW4/kragu0JRCqvWDBtIdUCdAr9nD0B/rTLXGF1c9sA615wLrtpl3LekyzC5kZd0gH0IdlF47HoSZfTn+gqwLo8M6TqEKco8VmrghxhBPsfKk+Vj8oCaCZfGDn9mjyI2Ut8CihubCP9MbW4SNhFwrKa+TDllQl9EbDuJZtc+yhEOv+nu+UT3H0Sx7/nDd/LqT+ZvbTxcU/CtaEDEsXSoPI6RZsaCrGJ1pzncikT/8GYv3V6sKwCRmacOY4bNRxJn8bXJFFUs4bTfJaCJywCytfVMHqjrnFKhyJkIo8SH3zFQG7Qzi+A="
+  },
+  "backup": {
+    "pin": 1,
+    "exportedAt": "2026-12-23T12:45:55.342Z",
+    "pins": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "url": "https://shop.example/lamp",
+        "hostname": "shop.example",
+        "title": "Arc lamp",
+        "summary": "A lamp with an arc.",
+        "entities": [
+          {
+            "type": "product",
+            "name": "Arc lamp"
+          }
+        ],
+        "text": "A lamp with an arc and a marble foot.",
+        "selection": "a marble foot",
+        "source": "auto",
+        "why": {
+          "score": 0.75,
+          "reasons": ["Read for 4 min"]
+        },
+        "pinnedAt": 1798000000000,
+        "structured": "local",
+        "product": {
+          "name": "Arc lamp",
+          "priceMinor": 12000,
+          "currency": "EUR",
+          "inStock": true,
+          "sku": "L1"
+        },
+        "eventAt": 1799000000000,
+        "suggestedWatch": "price",
+        "watch": {
+          "id": "w1",
+          "kind": "price",
+          "deviceId": "d1",
+          "armedAt": 1,
+          "baseline": {
+            "name": "Arc lamp",
+            "priceMinor": 12000,
+            "currency": "EUR",
+            "inStock": true,
+            "sku": "L1"
+          },
+          "dropPercent": 5,
+          "eventAt": null,
+          "state": "armed",
+          "firedAt": null,
+          "change": null
+        },
+        "shareId": null,
+        "vectors": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUF"
+      }
+    ],
+    "captureLog": []
+  }
+}

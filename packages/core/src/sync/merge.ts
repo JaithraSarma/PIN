@@ -9,7 +9,12 @@ function canonical(pin: Pin): string {
   })
 }
 
-function mergeWatch(preferred: Watch, other: Watch): Watch {
+/** From an export, and not edited since. Every other copy of the pin is better: see `restorePin`. */
+const isUntouched = (pin: Pin) => pin.updatedAt < pin.pinnedAt
+
+function mergeWatch(preferred: Watch, from: Pin): Watch {
+  const other = from.watch
+  if (!other || isUntouched(from)) return preferred
   if (preferred.id === other.id) {
     return preferred.state === 'armed' && other.state === 'fired' ? other : preferred
   }
@@ -21,13 +26,15 @@ function mergeWatch(preferred: Watch, other: Watch): Watch {
  * both sides and has to be pushed.
  */
 export function mergePin(local: Pin, remote: Pin): Pin {
+  // Even when both are untouched, because neither is known to be newer.
+  if (isUntouched(local)) return remote
   const [localText, remoteText] = [canonical(local), canonical(remote)]
   const localWins =
     local.updatedAt === remote.updatedAt
       ? localText > remoteText
       : local.updatedAt > remote.updatedAt
   const [winner, loser] = localWins ? [local, remote] : [remote, local]
-  const watch = winner.watch && loser.watch ? mergeWatch(winner.watch, loser.watch) : winner.watch
+  const watch = winner.watch && mergeWatch(winner.watch, loser)
   const merged = { ...winner, watch }
   if (canonical(merged) === remoteText) return remote
   return { ...merged, updatedAt: Math.max(local.updatedAt, remote.updatedAt) + 1 }
@@ -35,15 +42,16 @@ export function mergePin(local: Pin, remote: Pin): Pin {
 
 /**
  * Two pins of one URL. Every device keeps the same one, or they would delete each other's. It is the
- * one made later: a server that brings back a deleted pin must not replace the pin that followed it.
+ * one that is not from an export, and then the one made later: a server that brings back a deleted
+ * pin must not replace the pin that followed it.
  */
 export function collapsePins(a: Pin, b: Pin): { keep: Pin; drop: Pin } {
-  const aIsLater = a.pinnedAt === b.pinnedAt ? a.id < b.id : a.pinnedAt > b.pinnedAt
-  const [first, drop] = aIsLater ? [a, b] : [b, a]
+  let aIsFirst = a.pinnedAt === b.pinnedAt ? a.id < b.id : a.pinnedAt > b.pinnedAt
+  if (a.restored !== b.restored) aIsFirst = !a.restored
+  const [first, drop] = aIsFirst ? [a, b] : [b, a]
   const keep: Pin = {
     ...first,
-    watch:
-      first.watch && drop.watch ? mergeWatch(first.watch, drop.watch) : first.watch || drop.watch,
+    watch: first.watch ? mergeWatch(first.watch, drop) : drop.watch,
     shareId: first.shareId ?? drop.shareId,
     selection: first.selection ?? drop.selection,
   }

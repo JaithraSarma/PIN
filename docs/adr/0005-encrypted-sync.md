@@ -16,9 +16,13 @@ Pins must sync without the server reading them. Search and filters run on the de
 - The last write wins. A watch that has fired stays fired. Between two different watches, the one armed later wins.
 - Deletion is final for a pin id.
 - If two pins have the same URL, the one pinned later survives and takes over the other's watch, share and selection. The smaller id decides a tie. `pinnedAt` never changes for a pin, so every device picks the same one. Choosing by id alone would let a hostile server bring back a deleted pin and have it replace the pin that followed it.
+- What Pin works out by itself, such as vectors or a title from Groq, raises `updatedAt` by 1 instead of setting it to the time of day. So it never beats an edit made on another device, such as a watch that was just armed there.
+- An imported pin starts at `updatedAt` 1, because its file does not say how old it is. Any copy in the cloud or on another device wins over it, and a pin that exists nowhere else is still pushed. It is marked `restored` for good, and of two pins with one URL the one without the mark survives. That comes before the rule about `pinnedAt`, and like it never changes. The import removes the share id, since the public page may be gone.
 - An outcome that differs from the server's copy gets a higher `updatedAt` and is pushed again.
 
 **Cursor.** Each device stores the last `rev` it applied, in the same transaction as the rows. It never moves it because of its own push, since another device may have pushed just before.
+
+**Fields of newer versions** are kept, on the pin and inside its parts. Otherwise the next edit on a device with an older version would delete them everywhere. Keys that mean something beside the content (`id`, `updatedAt`, `deleted`) are removed.
 
 **Unreadable rows** are counted in every sync result and fetched again each time, since a newer version of Pin may be able to read them.
 

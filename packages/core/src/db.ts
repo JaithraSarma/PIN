@@ -59,18 +59,11 @@ export async function emptyDatabase(db: PinDb): Promise<void> {
   await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((table) => table.clear())))
 }
 
-export class TombstonedPinError extends Error {
-  override name = 'TombstonedPinError'
-  constructor(id: string) {
-    super(`Pin ${id} was deleted and cannot be saved again`)
-  }
-}
-
 /**
  * Fields that identify a pin. A different URL is a different pin. Sync keeps the pin that was made
- * later when two share a URL, so `pinnedAt` must never change either.
+ * later when two share a URL, and prefers one that was not `restored`, so neither may change.
  */
-type Fixed = 'id' | 'url' | 'hostname' | 'pinnedAt' | 'updatedAt'
+type Fixed = 'id' | 'url' | 'hostname' | 'pinnedAt' | 'updatedAt' | 'restored'
 
 // Always moves forward, so an edit wins over the version it replaced even if the clock went back.
 function nextUpdatedAt(previous: Pin | undefined): number {
@@ -88,10 +81,14 @@ export async function hashUrl(url: string): Promise<string> {
  */
 export function savePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<Pin> {
   return db.transaction('rw', db.pins, db.outbox, db.tombstones, async () => {
-    if (await db.tombstones.get(pin.id)) throw new TombstonedPinError(pin.id)
+    if (await db.tombstones.get(pin.id)) {
+      throw new Error(`Pin ${pin.id} was deleted and cannot be saved again`)
+    }
     const sameUrl = await db.pins.get({ url: pin.url })
     const existing = sameUrl ?? (await db.pins.get(pin.id))
     const saved: Pin = {
+      // For fields that a newer version added. All others are in `pin`.
+      ...existing,
       ...pin,
       pinnedAt: existing?.pinnedAt ?? pin.pinnedAt,
       updatedAt: nextUpdatedAt(existing),
@@ -108,16 +105,49 @@ export function savePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<Pin> {
   })
 }
 
-/** Returns null when the pin no longer exists, which is normal for work finishing in the background. */
-export function updatePin(
+/**
+ * Stores a pin from an export. How old its content is cannot be known, so its `updatedAt` counts from
+ * 1 and is below that of any pin made or edited on a device. Sync then prefers every other copy.
+ */
+export async function restorePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<void> {
+  const restored: Pin = {
+    ...pin,
+    // A later edit gets the time of day, which has to be above this.
+    pinnedAt: Math.min(pin.pinnedAt, Date.now()),
+    updatedAt: 1,
+    restored: true,
+  }
+  await db.transaction('rw', db.pins, db.outbox, async () => {
+    await db.pins.add(restored)
+    await db.outbox.put({ pinId: pin.id, updatedAt: 1, deleted: false })
+  })
+}
+
+type Changes = Partial<Omit<Pin, Fixed>>
+
+/** For what the user does. Returns null when the pin no longer exists. */
+export function updatePin(db: PinDb, id: string, changes: Changes): Promise<Pin | null> {
+  return changePin(db, id, changes, nextUpdatedAt)
+}
+
+/**
+ * For what Pin works out by itself, such as a title or vectors. A new version of the pin, but never
+ * a newer one than an edit on another device, which would lose what the user did there.
+ */
+export function improvePin(db: PinDb, id: string, changes: Changes): Promise<Pin | null> {
+  return changePin(db, id, changes, (previous) => previous.updatedAt + 1)
+}
+
+function changePin(
   db: PinDb,
   id: string,
-  changes: Partial<Omit<Pin, Fixed>>,
+  changes: Changes,
+  next: (previous: Pin) => number,
 ): Promise<Pin | null> {
   return db.transaction('rw', db.pins, db.outbox, async () => {
     const existing = await db.pins.get(id)
     if (!existing) return null
-    const updated: Pin = { ...existing, ...changes, updatedAt: nextUpdatedAt(existing) }
+    const updated: Pin = { ...existing, ...changes, updatedAt: next(existing) }
     await db.pins.put(updated)
     await db.outbox.put({ pinId: id, updatedAt: updated.updatedAt, deleted: false })
     return updated

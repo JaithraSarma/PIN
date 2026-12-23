@@ -1,8 +1,6 @@
 import { argon2id } from 'hash-wasm'
 import { z } from 'zod'
-import { EMBEDDING_DIM, type Pin } from '../types.ts'
-
-export const MIN_PASSPHRASE_LENGTH = 12
+import { EMBEDDING_DIM, MIN_PASSPHRASE_LENGTH, type Pin } from '../types.ts'
 
 /** The vault row. Only the passphrase can unwrap its key. */
 export const vaultSchema = z.object({
@@ -117,7 +115,10 @@ export async function openVault(passphrase: string, vault: Vault): Promise<Crypt
 }
 
 const count = z.number().int()
-const productSchema = z.object({
+
+// Unknown fields are kept everywhere in a pin. A newer version of Pin may have added them, and this
+// device would delete them for all others with its next edit. docs/CONTRIBUTING.md has the rules.
+const productSchema = z.looseObject({
   name: z.string(),
   priceMinor: count.nullable(),
   currency: z.string().nullable(),
@@ -132,14 +133,14 @@ const vectorsSchema = z
   .refine((vectors) => vectors.length % EMBEDDING_DIM === 0)
 
 // The id and updatedAt are not in here: they come from the row, which the encryption vouches for.
-export const contentSchema = z.object({
+const fieldsSchema = z.looseObject({
   // Cards link to this address.
   url: z.url({ protocol: /^https?$/ }),
   hostname: z.string(),
   title: z.string(),
   summary: z.string(),
   entities: z.array(
-    z.object({
+    z.looseObject({
       type: z.enum(['product', 'person', 'organization', 'work', 'topic', 'place', 'event']),
       name: z.string(),
     }),
@@ -147,14 +148,14 @@ export const contentSchema = z.object({
   text: z.string(),
   selection: z.string().nullable(),
   source: z.enum(['page', 'selection', 'auto']),
-  why: z.object({ score: z.number(), reasons: z.array(z.string()) }).nullable(),
+  why: z.looseObject({ score: z.number(), reasons: z.array(z.string()) }).nullable(),
   pinnedAt: count,
   structured: z.enum(['pending', 'model', 'local']),
   product: productSchema.nullable(),
   eventAt: count.nullable(),
   suggestedWatch: watchKind.nullable(),
   watch: z
-    .object({
+    .looseObject({
       id: z.string(),
       kind: watchKind,
       deviceId: z.string(),
@@ -169,8 +170,13 @@ export const contentSchema = z.object({
     .nullable(),
   shareId: z.string().nullable(),
   vectors: vectorsSchema.nullable(),
+  restored: z.literal(true).optional(),
 })
-const payloadSchema = z.union([z.object({ deleted: z.literal(true) }), contentSchema])
+/** These mean something next to the content of a pin, so in it they can only be a mistake or a trick. */
+export const contentSchema = fieldsSchema.transform(
+  ({ id: _id, updatedAt: _updatedAt, deleted: _deleted, ...content }) => content,
+)
+const deletedSchema = z.object({ deleted: z.literal(true) })
 
 // Binds a ciphertext to its row, so the server cannot swap two pins or pass off an old one as new.
 function pinContext(id: string, updatedAt: number): string {
@@ -211,6 +217,7 @@ export async function encryptPin(
 export async function decryptPin(key: CryptoKey, row: Row): Promise<Pin | null> {
   const packed = await open(key, row.iv, row.ciphertext, pinContext(row.pin_id, row.updated_at))
   const json = new TextDecoder().decode(await pipe(packed, new DecompressionStream('gzip')))
-  const payload = payloadSchema.parse(JSON.parse(json))
-  return 'deleted' in payload ? null : { ...payload, id: row.pin_id, updatedAt: row.updated_at }
+  const payload: unknown = JSON.parse(json)
+  if (deletedSchema.safeParse(payload).success) return null
+  return { ...contentSchema.parse(payload), id: row.pin_id, updatedAt: row.updated_at }
 }

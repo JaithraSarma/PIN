@@ -1,5 +1,7 @@
 export const EMBEDDING_DIM = 384
 export const MAX_TEXT_CHARS = 20_000
+/** Here, so that the interface can name it without loading the encryption. */
+export const MIN_PASSPHRASE_LENGTH = 12
 
 export type PinSource = 'page' | 'selection' | 'auto'
 export interface Entity {
@@ -42,7 +44,8 @@ export interface Pin {
   source: PinSource
   why: { score: number; reasons: string[] } | null // auto pins only; feeds the debug chip
   pinnedAt: number
-  updatedAt: number // max(Date.now(), previous + 1)
+  updatedAt: number // max(Date.now(), previous + 1); see `improvePin` and `restorePin` for the rest
+  restored?: true // came from an export; never changes, like `pinnedAt`
   structured: 'pending' | 'model' | 'local'
   product: Product | null
   eventAt: number | null

@@ -1,12 +1,16 @@
 import { z } from 'zod'
-import { type PinDb, savePin } from '../db.ts'
+import { type PinDb, restorePin } from '../db.ts'
 import { cleanUrl } from '../privacy/index.ts'
 import { contentSchema, serializeContent } from '../sync/crypto.ts'
 import { MAX_TEXT_CHARS } from '../types.ts'
 
 const VERSION = 1
 const fileSchema = z.object({ pin: z.literal(VERSION), pins: z.array(z.unknown()) })
-const pinSchema = contentSchema.extend({ id: z.uuid() })
+const idSchema = z.object({ id: z.uuid() })
+// Many times what Pin itself needs. A file may hold anything in fields that this version ignores.
+const MAX_REST_CHARS = 100_000
+const isTooLarge = (pin: object) =>
+  JSON.stringify({ ...pin, text: '', selection: '', vectors: null }).length > MAX_REST_CHARS
 
 /** All pins, and the scored visits that evals/capture can use. No keys, sessions or settings. */
 export async function exportBackup(db: PinDb): Promise<string> {
@@ -47,27 +51,29 @@ export async function importBackup(db: PinDb, json: string): Promise<ImportCount
   const count: ImportCount = { added: 0, known: 0, invalid: 0 }
   await db.transaction('rw', db.pins, db.outbox, db.tombstones, async () => {
     for (const entry of file.data.pins) {
-      const parsed = pinSchema.safeParse(entry)
-      if (!parsed.success) {
+      const id = idSchema.safeParse(entry).data?.id
+      const pin = contentSchema.safeParse(entry).data
+      if (!id || !pin || isTooLarge(pin)) {
         count.invalid++
         continue
       }
-      const pin = parsed.data
       const url = cleanUrl(pin.url)
       if (await db.pins.get({ url })) {
         count.known++
         continue
       }
       // Deletion is final for an id, so a pin that was deleted here comes back as a new one.
-      const isTaken = (await db.tombstones.get(pin.id)) || (await db.pins.get(pin.id))
-      await savePin(db, {
+      const isTaken = (await db.tombstones.get(id)) || (await db.pins.get(id))
+      await restorePin(db, {
         ...pin,
-        id: isTaken ? crypto.randomUUID() : pin.id,
+        id: isTaken ? crypto.randomUUID() : id,
         url,
         hostname: new URL(url).hostname,
         text: pin.text.slice(0, MAX_TEXT_CHARS),
         // It may have fired since the backup was made, and must not do so twice.
         watch: pin.watch?.state === 'armed' ? null : pin.watch,
+        // It may be gone since. If it is still up, it is in the list of public pages.
+        shareId: null,
       })
       count.added++
     }

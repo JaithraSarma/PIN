@@ -5,7 +5,8 @@ import * as fc from 'fast-check'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDatabase, resetUsers } from '../../../../supabase/tests/database.ts'
 import { type Call, FakeSupabase } from '../../../../supabase/tests/server.ts'
-import { deletePin, hashUrl, PinDb, type Setting, savePin, updatePin } from '../db.ts'
+import { exportBackup, importBackup } from '../backup/index.ts'
+import { deletePin, hashUrl, improvePin, PinDb, type Setting, savePin, updatePin } from '../db.ts'
 import type { Pin } from '../types.ts'
 import { applyChanges } from './apply.ts'
 import {
@@ -611,14 +612,14 @@ describe('conflicts', () => {
 
 type Step = {
   on: 0 | 1 | 2
-  do: 'save' | 'edit' | 'delete' | 'arm' | 'fire' | 'sync'
+  do: 'save' | 'edit' | 'delete' | 'arm' | 'fire' | 'import' | 'sync'
   page: number
   at: number
 }
 const steps: fc.Arbitrary<Step[]> = fc.array(
   fc.record({
     on: fc.constantFrom(0 as const, 1 as const, 2 as const),
-    do: fc.constantFrom('save', 'edit', 'delete', 'arm', 'fire', 'sync', 'sync'),
+    do: fc.constantFrom('save', 'edit', 'delete', 'arm', 'fire', 'import', 'sync', 'sync'),
     page: fc.integer({ min: 1, max: 2 }),
     at: fc.integer({ min: 1, max: 3 }),
   }),
@@ -650,7 +651,12 @@ it('brings three devices to the same pins after any history, with requests lost 
         const pin = await each.db.pins.get({ url })
         if (step.do === 'sync') await settle(sync(each))
         else if (step.do === 'save')
-          await savePin(each.db, testPin({ id: crypto.randomUUID(), url, pinnedAt: step.at }))
+          await savePin(
+            each.db,
+            testPin({ id: crypto.randomUUID(), url, pinnedAt: 1_000 + step.at }),
+          )
+        else if (step.do === 'import')
+          await importBackup(each.db, await exportBackup((group[step.at - 1] as Device).db))
         else if (!pin) continue
         else if (step.do === 'edit')
           await updatePin(each.db, pin.id, { title: crypto.randomUUID() })
@@ -683,6 +689,129 @@ it('brings three devices to the same pins after any history, with requests lost 
     { numRuns: 25 },
   )
 }, 120_000)
+
+describe('an import followed by signing in', () => {
+  const vectors = new Int8Array(384).fill(2)
+
+  it('changes nothing about a pin that the cloud has, also after background work on it', async () => {
+    const [laptop, other] = await pair()
+    const watch = testWatch({ id: 'old', state: 'fired', firedAt: 5, armedAt: Date.now() + 9e9 })
+    await savePin(laptop.db, testPin({ title: 'Old', watch, vectors, pinnedAt: 500 }))
+    const backup = await exportBackup(laptop.db)
+    const saved = await updatePin(laptop.db, uuid(1), {
+      title: 'New',
+      watch: testWatch({ id: 'new' }),
+      shareId: uuid(7),
+    })
+    await sync(laptop)
+
+    await importBackup(other.db, backup)
+    await improvePin(other.db, uuid(1), { title: 'Old, from a model', structured: 'model' })
+    for (const each of [other, laptop, other]) await sync(each)
+    expect(await only(laptop)).toEqual(saved)
+    expect(await only(other)).toEqual(saved)
+  })
+
+  it('gives way to a device that syncs later than the import', async () => {
+    const [laptop, other] = await pair()
+    await savePin(laptop.db, testPin({ title: 'Old' }))
+    const backup = await exportBackup(laptop.db)
+    await updatePin(laptop.db, uuid(1), { title: 'New', watch: testWatch() })
+    await importBackup(other.db, backup)
+    for (const each of [other, laptop, other]) await sync(each)
+    for (const each of [laptop, other]) {
+      expect(await only(each)).toMatchObject({ title: 'New', watch: { state: 'armed' } })
+    }
+  })
+
+  it('gives way to another pin of the same page, whichever was made later', async () => {
+    const [laptop, other] = await pair()
+    await savePin(laptop.db, testPin({ title: 'New', watch: testWatch(), pinnedAt: 400 }))
+    await sync(laptop)
+    const source = await device(null)
+    const fired = testWatch({ id: 'w2', state: 'fired', armedAt: 99 })
+    await savePin(
+      source.db,
+      testPin({ id: uuid(2), title: 'Old', pinnedAt: 500, watch: fired, selection: 'q' }),
+    )
+    await importBackup(other.db, await exportBackup(source.db))
+    for (const each of [other, laptop, other]) await sync(each)
+    for (const each of [laptop, other]) {
+      expect(await only(each)).toMatchObject({
+        id: uuid(1),
+        title: 'New',
+        watch: { id: 'w1', state: 'armed' },
+        selection: 'q',
+      })
+    }
+  })
+
+  it('brings pins to the cloud that exist nowhere else, once', async () => {
+    const [laptop, other] = await pair()
+    const source = await device(null)
+    await savePin(source.db, testPin({ title: 'Only in the file', pinnedAt: 500 }))
+    const backup = await exportBackup(source.db)
+    await importBackup(other.db, backup)
+    // What signing out checks before it empties a browser.
+    expect((await only(other)).updatedAt).toBeGreaterThan(0)
+    await sync(other)
+    expect([...(await fetchVersions(other.supabase)).keys()]).toEqual([uuid(1)])
+    await sync(laptop)
+    expect((await only(laptop)).title).toBe('Only in the file')
+
+    // A second import of another copy is no newer than the first.
+    const third = await connected()
+    await importBackup(third.db, backup.replace('Only in the file', 'Zzz'))
+    await sync(third)
+    expect((await only(third)).title).toBe('Only in the file')
+    // A real edit still counts.
+    await updatePin(third.db, uuid(1), { title: 'Edited' })
+    for (const each of [third, laptop]) await sync(each)
+    expect((await only(laptop)).title).toBe('Edited')
+  })
+
+  it('does not bring back a pin that was deleted elsewhere', async () => {
+    const [laptop, other] = await pair()
+    await savePin(laptop.db, testPin())
+    const backup = await exportBackup(laptop.db)
+    await deletePin(laptop.db, uuid(1))
+    await sync(laptop)
+    expect(await importBackup(other.db, backup)).toMatchObject({ added: 1 })
+    for (const each of [other, laptop]) await sync(each)
+    for (const { db } of [laptop, other]) {
+      expect(await db.pins.count()).toBe(0)
+      expect(await db.outbox.count()).toBe(0)
+    }
+  })
+})
+
+it('lets no background work remove a watch that was just armed on another device', async () => {
+  const [a, b] = await pair()
+  await savePin(a.db, testPin())
+  await sync(a)
+  await sync(b)
+  await updatePin(a.db, uuid(1), { watch: testWatch() })
+  await sync(a)
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+  await improvePin(b.db, uuid(1), { title: 'From a model', structured: 'model' })
+  for (const each of [b, a]) await sync(each)
+  for (const each of [a, b]) expect((await only(each)).watch).toMatchObject({ state: 'armed' })
+})
+
+describe('a field from a newer version', () => {
+  it('survives an edit on a device that does not know it', async () => {
+    const [newer, older] = await pair()
+    await savePin(newer.db, { ...testPin(), note: { by: 'me' } } as Pin)
+    await sync(newer)
+    await sync(older)
+    await improvePin(older.db, uuid(1), { vectors: new Int8Array(384) })
+    await updatePin(older.db, uuid(1), { summary: 'Edited' })
+    await savePin(older.db, testPin({ id: uuid(2), title: 'Pinned again' }))
+    await sync(older)
+    await sync(newer)
+    expect(await only(newer)).toMatchObject({ title: 'Pinned again', note: { by: 'me' } })
+  })
+})
 
 describe('deleteCloudAccount', () => {
   it('removes the cloud copy, keeps the pins and can start over', async () => {

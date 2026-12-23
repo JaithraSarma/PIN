@@ -11,6 +11,7 @@ import {
   VaultError,
 } from './crypto.ts'
 import { testPin, testWatch, uuid } from './testing.ts'
+import released from './version-1.json'
 
 const PASSPHRASE = 'correct horse battery'
 
@@ -169,5 +170,34 @@ describe('pin', () => {
   ])('fails on %s, even when encrypted correctly', async (_, change) => {
     const row = await encryptPin(key, 'a', 1, { ...full, ...change } as Pin)
     await expect(decryptPin(key, row)).rejects.toThrow()
+  })
+
+  it('keeps fields that it does not know, on the pin and inside its parts', async () => {
+    const newer = {
+      ...full,
+      note: { text: 'from a newer version' },
+      watch: { ...full.watch, repeat: true },
+      product: { ...full.product, brand: 'Oak' },
+    } as Pin
+    expect(await decryptPin(key, await encryptPin(key, full.id, 1, newer))).toEqual({
+      ...newer,
+      updatedAt: 1,
+    })
+  })
+
+  it('takes only a real deletion for one', async () => {
+    const row = await encryptPin(key, full.id, 1, { ...full, deleted: false } as Pin)
+    expect(await decryptPin(key, row)).toEqual({ ...full, updatedAt: 1 })
+  })
+
+  // A change that breaks this makes the pins that people have in the cloud unreadable.
+  it('still reads a row written by the first release', async () => {
+    const raw = new Uint8Array(32).fill(7)
+    const known = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+    expect(await decryptPin(known, released.row)).toMatchObject({
+      title: 'Arc lamp',
+      watch: { state: 'armed', baseline: { sku: 'L1' } },
+      vectors: new Int8Array(384).fill(5),
+    })
   })
 })

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deletePin, hashUrl, PinDb, savePin, TombstonedPinError, updatePin } from './db.ts'
+import { deletePin, hashUrl, PinDb, savePin, updatePin } from './db.ts'
 import type { Pin, Watch } from './types.ts'
 
 function pin(overrides: Partial<Pin> = {}): Pin {
@@ -99,7 +99,7 @@ describe('savePin', () => {
   it('refuses a deleted id and writes nothing', async () => {
     await savePin(db, pin())
     await deletePin(db, 'a')
-    await expect(savePin(db, pin())).rejects.toBeInstanceOf(TombstonedPinError)
+    await expect(savePin(db, pin())).rejects.toThrow('was deleted')
     expect(await db.pins.count()).toBe(0)
     expect((await db.outbox.get('a'))?.deleted).toBe(true)
   })

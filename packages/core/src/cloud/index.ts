@@ -9,7 +9,6 @@ import {
   fetchVersions,
   getShare,
   listShares as listOwnShares,
-  MIN_PASSPHRASE_LENGTH,
   type OwnShare,
   type Share,
   ShareLimitError,
@@ -18,6 +17,7 @@ import {
   VaultError,
   type VaultProblem,
 } from '../sync/index.ts'
+import { MIN_PASSPHRASE_LENGTH } from '../types.ts'
 import { createAccess } from './access.ts'
 
 /** Reasons and notices are finished sentences for the user. */

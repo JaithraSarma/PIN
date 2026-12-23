@@ -17,7 +17,7 @@ It does not see titles, text, addresses, watches or your passphrase.
 ## What a hostile server could still do
 
 - Hold back pins, delete its copies, or send an older copy. Pin does not detect this. A new device may then show an old version, or a pin you had deleted. An old copy does not replace a newer version of the same pin.
-- Send back a pin you deleted and then pinned again. The two are merged: the new pin can take over the old one's selected text and its watch, so a watch that already pinged could ping once more. If the device that made the old pin had its clock set ahead, the old pin can replace the new one.
+- Send back a pin you deleted and then pinned again. The two are merged: the new pin can take over the old one's selected text and its watch, so a watch that already pinged could ping once more. If the device that made the old pin had its clock set ahead, or if the new pin came from an import, the old pin can replace the new one.
 - It cannot read a pin, change one, or forge a deletion. Altered rows fail to decrypt, and Pin reports how many.
 
 ## If you lose your passphrase

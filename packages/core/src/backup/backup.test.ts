@@ -1,7 +1,10 @@
 import 'fake-indexeddb/auto'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { deletePin, PinDb, savePin } from '../db.ts'
+import { decryptPin, encryptPin, sealNewVault } from '../sync/crypto.ts'
 import { testPin, testWatch, uuid } from '../sync/testing.ts'
+import released from '../sync/version-1.json'
+import type { Pin } from '../types.ts'
 import { exportBackup, importBackup } from './backup.ts'
 
 let from: PinDb
@@ -26,8 +29,8 @@ it('brings pins back as they were, and queues them for sync', async () => {
     known: 0,
     invalid: 0,
   })
-  const { updatedAt: _, ...rest } = pin
-  expect(await to.pins.toArray()).toEqual([{ ...rest, updatedAt: expect.any(Number) }])
+  // The public page may be gone. If it is not, the settings list it.
+  expect(await to.pins.toArray()).toEqual([{ ...pin, shareId: null, restored: true, updatedAt: 1 }])
   expect(await to.outbox.count()).toBe(1)
 })
 
@@ -75,4 +78,57 @@ it('exports scored visits without anything that says when they were, and no sett
     { id: 'visit-1', features: [0, 1], score: 0.7, label: 'save' },
   ])
   expect(backup).not.toMatch(/gsk_secret|1798000000/)
+})
+
+it('takes a pin from the future for one from now, so that later edits count', async () => {
+  await savePin(from, testPin({ pinnedAt: Date.now() + 9e9 }))
+  await importBackup(to, await exportBackup(from))
+  expect((await to.pins.get(uuid(1)))?.pinnedAt).toBeLessThanOrEqual(Date.now())
+})
+
+describe('fields that this version does not know', () => {
+  async function importWith(extra: object) {
+    await savePin(from, testPin())
+    const backup = JSON.parse(await exportBackup(from))
+    Object.assign(backup.pins[0], extra)
+    return importBackup(to, JSON.stringify(backup))
+  }
+
+  it('come through an import and the next export', async () => {
+    await importWith({ note: 'later', entities: [{ type: 'topic', name: 'Glass', rank: 2 }] })
+    const [pin] = JSON.parse(await exportBackup(to)).pins
+    expect(pin).toMatchObject({ note: 'later', entities: [{ name: 'Glass', rank: 2 }] })
+  })
+
+  it('cannot pose as anything outside the content of a pin', async () => {
+    const backup = `{"updatedAt": 9e15, "deleted": true, "__proto__": {"polluted": 1}}`
+    await savePin(from, testPin())
+    const exported = await exportBackup(from)
+    const forged = exported.replace('"pins":[{', `"pins":[{${backup.slice(1, -1)},`)
+    expect(await importBackup(to, forged)).toMatchObject({ added: 1 })
+    const pin = (await to.pins.get(uuid(1))) as Pin
+    expect(pin.updatedAt).toBe(1)
+    expect(pin).not.toHaveProperty('deleted')
+    expect(pin).not.toHaveProperty('polluted')
+    const { key } = await sealNewVault('correct horse battery')
+    expect(await decryptPin(key, await encryptPin(key, pin.id, 1, pin))).toEqual(pin)
+  })
+
+  it('do not count a long selection as too large', async () => {
+    expect(await importWith({ selection: 'x'.repeat(300_000) })).toMatchObject({ added: 1 })
+  })
+
+  it('cannot make a pin larger than any real one', async () => {
+    expect(await importWith({ note: 'x'.repeat(300_000) })).toEqual({
+      added: 0,
+      known: 0,
+      invalid: 1,
+    })
+  })
+})
+
+// A change that breaks this makes the exports that people have kept useless.
+it('still reads an export made by the first release', async () => {
+  expect(await importBackup(to, JSON.stringify(released.backup))).toMatchObject({ added: 1 })
+  expect(await to.pins.toArray()).toMatchObject([{ title: 'Arc lamp', product: { sku: 'L1' } }])
 })
