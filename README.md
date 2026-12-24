@@ -21,12 +21,10 @@ Pin is a browser extension that saves pages you want to keep and finds them agai
 
 ## What it does
 
-| | |
-|---|---|
-| **Search by meaning** | Describe the page in your own words. A small language model runs inside your browser, so your searches are not sent anywhere. |
-| **Keep the exact passage** | Select text and pin it. Pin keeps several passages of a page and highlights them on the page itself. |
-| **Watch a page** | Get one notification when a price drops, an item is back in stock, or an event is a day away. |
-| **Sync, encrypted** | Optional, with your own server. Pins are encrypted on your device before they are uploaded. |
+- **Search by meaning.** Describe the page in your own words. A small language model runs inside your browser, so your searches are not sent anywhere.
+- **Keep the exact passage.** Select text and pin it. Pin keeps several passages of a page and highlights them on the page itself.
+- **Watch a page.** Get one notification when a price drops, an item is back in stock, or an event is a day away.
+- **Sync, encrypted.** Optional, with your own server. Pins are encrypted on your device before they are uploaded.
 
 <p align="center">
   <img src="docs/screenshots/detail.png" alt="A saved page in Pin, with its summary, the passage that was found, and a related page" width="460">
@@ -34,22 +32,9 @@ Pin is a browser extension that saves pages you want to keep and finds them agai
 
 ## How it works
 
-```mermaid
-flowchart LR
-    page["Web page"] -->|"you pin it"| worker
-
-    subgraph browser["Your browser"]
-        worker["Pin extension"] --> model["Search model<br/>bge-small, 34 MB"]
-        worker <--> pins[("Your pins<br/>IndexedDB")]
-        model --> pins
-        popup["Search window"] --> worker
-    end
-
-    worker <-->|"optional, encrypted"| supabase[("Supabase<br/>Postgres")]
-    supabase <-->|"optional, encrypted"| web["Web app<br/>phone or another computer"]
-    worker -.->|"about once a day,<br/>if you set a watch"| shop["Watched page"]
-    worker -.->|"only with your own key"| groq["Groq<br/>better titles"]
-```
+<p align="center">
+  <img src="docs/screenshots/how-it-works.png" alt="In your browser: you pin a page, the search model turns its text into meaning, and the pin is stored in the browser. Your search goes through the same model and returns matching pins. Only if you turn it on: encrypted sync through Supabase, watches that visit a page about once a day, and better titles from Groq with your own key." width="100%">
+</p>
 
 1. **Pin a page.** Pin reads its text and stores it in your browser.
 2. **The model turns it into numbers** that stand for its meaning. This happens on your computer.
