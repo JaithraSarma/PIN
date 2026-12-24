@@ -1,5 +1,5 @@
-import { type PinDb, savePin } from '@pin/core/db'
-import type { PageExtract } from '@pin/core/types'
+import { type PinDb, SelectionsTooLongError, savePin } from '@pin/core/db'
+import { MAX_TEXT_CHARS, type PageExtract } from '@pin/core/types'
 import { browser } from 'wxt/browser'
 import type { Result } from '../../utils/messages'
 import { getSetting, setSetting } from '../../utils/settings'
@@ -10,6 +10,8 @@ export type PinRequest =
   | { source: 'page' }
   /** What the menu says was selected, and in which frame. */
   | { source: 'selection'; text: string; frameId: number | undefined }
+
+const TOO_LONG = `Pin keeps up to ${MAX_TEXT_CHARS.toLocaleString('en')} characters of selected text for one page, so this text was not added.`
 
 async function readTab(tabId: number): Promise<PageExtract | string> {
   let injection: { result?: unknown; error?: unknown } | undefined
@@ -42,6 +44,7 @@ export async function pinTab(db: PinDb, tabId: number, request: PinRequest): Pro
     const draft = await newPin(db, page, { source: request.source, selection, why: null })
     await labelHandPinned(db, await savePin(db, draft))
   } catch (error) {
+    if (error instanceof SelectionsTooLongError) return { ok: false, reason: TOO_LONG }
     console.error('Pin could not be saved', error)
     return { ok: false, reason: 'The pin could not be saved. Your disk may be full.' }
   }

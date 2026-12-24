@@ -91,5 +91,8 @@ describe('extractPage', () => {
     const doc = dom(article)
     doc.getSelection = () => ({ toString: () => ' its atoms ' }) as Selection
     expect(extractPage(doc, url).selection).toBe('its atoms')
+    // Not cut here, or a text that is too long to keep would lose its end without a word.
+    doc.getSelection = () => ({ toString: () => 'x'.repeat(30_000) }) as Selection
+    expect(extractPage(doc, url).selection).toHaveLength(30_000)
   })
 })

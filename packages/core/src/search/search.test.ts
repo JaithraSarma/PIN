@@ -66,6 +66,11 @@ describe('passages', () => {
     expect(passages(pin({ text: words(9000) }))).toHaveLength(15)
   })
 
+  it('has every selection', () => {
+    const chosen = pin({ title: 'T', selection: 'new', earlierSelections: ['old'], text: 'page' })
+    expect(passages(chosen)).toEqual(['T\nnew old page'])
+  })
+
   it('starts with the selection, which may not be in the text', () => {
     expect(passages(pin({ title: 'T', selection: 'chosen words', text: 'page' }))).toEqual([
       'T\nchosen words page',
@@ -92,6 +97,11 @@ describe('search without vectors', () => {
   it('matches the start of a word while it is being typed, but not its middle', () => {
     expect(titles(search('amorph', pins, null))).toEqual(['How glass works'])
     expect(search('morphous', pins, null)).toEqual([])
+  })
+
+  it('finds every text that the user selected', () => {
+    const chosen = pin({ id: 'x', selection: 'newest', earlierSelections: ['zebra crossing'] })
+    expect(search('zebra', [chosen], null).map((result) => result.pin.id)).toEqual(['x'])
   })
 
   it('finds pins by site', () => {

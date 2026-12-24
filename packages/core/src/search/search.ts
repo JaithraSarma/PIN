@@ -1,3 +1,4 @@
+import { selections } from '../selections.ts'
 import { EMBEDDING_DIM, type Pin, type WatchKind } from '../types.ts'
 import { chunks } from './passages.ts'
 
@@ -164,14 +165,14 @@ export function keywords(query: string): RegExp[] {
 /** `share` is how many of the words occur at all. `strength` counts words outside the title half. */
 function matchKeywords(pin: Pin, words: RegExp[]): { share: number; strength: number } {
   const heading = [pin.title, pin.hostname, ...pin.entities.map((e) => e.name)].join('\n')
-  const body = [pin.summary, pin.selection, pin.text]
+  const body = [pin.summary, ...selections(pin), pin.text]
   let share = 0
   let strength = 0
   for (const word of words) {
     if (word.test(heading)) {
       share += 1
       strength += 1
-    } else if (body.some((text) => text && word.test(text))) {
+    } else if (body.some((text) => word.test(text))) {
       share += 1
       strength += 0.5
     }

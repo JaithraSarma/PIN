@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Check, Pin } from './types.ts'
+import { selections, toSelected } from './selections.ts'
+import { type Check, MAX_TEXT_CHARS, type Pin } from './types.ts'
 
 export interface OutboxEntry {
   pinId: string
@@ -75,9 +76,14 @@ export async function hashUrl(url: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+export class SelectionsTooLongError extends Error {
+  override name = 'SelectionsTooLongError'
+}
+
 /**
  * If the URL is already pinned, that pin takes the new content but keeps its identity, its watch,
- * its share link and, unless a new one is given, its selection. Returns the pin as stored.
+ * its share link and its selections, to which a new one is added. Returns the pin as stored. Throws
+ * a SelectionsTooLongError, and changes nothing, when there is no room for the new selection.
  */
 export function savePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<Pin> {
   return db.transaction('rw', db.pins, db.outbox, db.tombstones, async () => {
@@ -86,10 +92,17 @@ export function savePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<Pin> {
     }
     const sameUrl = await db.pins.get({ url: pin.url })
     const existing = sameUrl ?? (await db.pins.get(pin.id))
+    const before = existing ? selections(existing) : []
+    const selected = existing ? selections(pin, existing) : selections(pin)
+    // Two merged pins can be over the limit already. That is no reason to refuse anything else.
+    if (selected.length > before.length && selected.join('').length > MAX_TEXT_CHARS) {
+      throw new SelectionsTooLongError()
+    }
     const saved: Pin = {
       // For fields that a newer version added. All others are in `pin`.
       ...existing,
       ...pin,
+      ...toSelected(selected),
       pinnedAt: existing?.pinnedAt ?? pin.pinnedAt,
       updatedAt: nextUpdatedAt(existing),
     }
@@ -97,7 +110,6 @@ export function savePin(db: PinDb, pin: Omit<Pin, 'updatedAt'>): Promise<Pin> {
       saved.id = sameUrl.id
       saved.watch = sameUrl.watch
       saved.shareId = sameUrl.shareId
-      saved.selection = pin.selection ?? sameUrl.selection
     }
     await db.pins.put(saved)
     await db.outbox.put({ pinId: saved.id, updatedAt: saved.updatedAt, deleted: false })

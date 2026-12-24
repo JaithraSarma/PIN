@@ -40,7 +40,8 @@ export interface Pin {
   summary: string
   entities: Entity[]
   text: string // at most MAX_TEXT_CHARS
-  selection: string | null
+  selection: string | null // the newest one; read all of them with `selections`
+  earlierSelections?: string[] // newest first
   source: PinSource
   why: { score: number; reasons: string[] } | null // auto pins only; feeds the debug chip
   pinnedAt: number
@@ -63,7 +64,7 @@ export interface PageExtract {
   siteName: string | null
   text: string
   wordCount: number
-  selection: string | null
+  selection: string | null // whole, however long
   product: Product | null
   eventAt: number | null
 }

@@ -55,6 +55,19 @@ it('uses the menu text for a selection inside a frame, not a stale one on the pa
   expect(await db.pins.toCollection().first()).toMatchObject({ selection: 'framed' })
 })
 
+it('says why a selection was not added, and keeps the others', async () => {
+  pageReturns({ selection: 'first' })
+  await pinTab(db, 1, { source: 'selection', text: 'first', frameId: 0 })
+  pageReturns({ selection: 'x'.repeat(20_000) })
+  const result = await pinTab(db, 1, { source: 'selection', text: 'x', frameId: 0 })
+  expect(result).toEqual({
+    ok: false,
+    reason:
+      'Pin keeps up to 20,000 characters of selected text for one page, so this text was not added.',
+  })
+  expect(await db.pins.toArray()).toMatchObject([{ selection: 'first' }])
+})
+
 it('stores the clean address and what the page says about itself', async () => {
   pageReturns({
     url: 'https://shop.example/lamp?utm_source=x&id=1#top',

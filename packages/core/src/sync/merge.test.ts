@@ -146,7 +146,23 @@ describe('collapsePins', () => {
       watch: later,
       shareId: 'mine',
       selection: 'mine',
+      earlierSelections: ['other'],
     })
+  })
+
+  it('keeps every selection of both, and does so only once', () => {
+    const a = testPin({ id: uuid(1), selection: 'a2', earlierSelections: ['a1', 'both'] })
+    const b = testPin({ id: uuid(2), selection: 'both', earlierSelections: ['b1'] })
+    const { keep } = collapsePins(a, b)
+    expect(keep).toMatchObject({ selection: 'a2', earlierSelections: ['a1', 'both', 'b1'] })
+    expect(keep.updatedAt).toBe(11)
+    expect(collapsePins(keep, b).keep).toBe(keep)
+  })
+
+  it('takes the selections of the later of two edits of one pin', () => {
+    const local = testPin({ selection: 'x', earlierSelections: ['y'] })
+    const remote = testPin({ selection: 'x', updatedAt: 11 })
+    expect(mergePin(local, remote)).toBe(remote)
   })
 })
 

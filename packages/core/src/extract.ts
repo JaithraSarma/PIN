@@ -42,7 +42,7 @@ export function extractPage(doc: Document, url: string): PageExtract {
     for (const hidden of body.querySelectorAll('script,style,noscript,template')) hidden.remove()
     text = blockText(body)
   }
-  const selection = doc.getSelection?.()?.toString().trim().slice(0, MAX_TEXT_CHARS)
+  const selection = doc.getSelection?.()?.toString().trim()
 
   return {
     url,

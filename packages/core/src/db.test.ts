@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deletePin, hashUrl, PinDb, savePin, updatePin } from './db.ts'
-import type { Pin, Watch } from './types.ts'
+import { deletePin, hashUrl, PinDb, SelectionsTooLongError, savePin, updatePin } from './db.ts'
+import { MAX_TEXT_CHARS, type Pin, type Watch } from './types.ts'
 
 function pin(overrides: Partial<Pin> = {}): Pin {
   return {
@@ -82,6 +82,38 @@ describe('savePin', () => {
     })
     expect(await db.pins.count()).toBe(1)
     expect(await db.outbox.toCollection().primaryKeys()).toEqual(['a'])
+  })
+
+  it('adds a second selection to the first, and stores the same text once', async () => {
+    await savePin(db, pin({ selection: 'first', vectors: new Int8Array([1]) }))
+    await savePin(db, pin({ id: 'b', selection: 'second' }))
+    const saved = await savePin(db, pin({ id: 'c', selection: 'third' }))
+    expect(saved).toMatchObject({ id: 'a', selection: 'third', vectors: null })
+    expect(saved.earlierSelections).toEqual(['second', 'first'])
+    await savePin(db, pin({ id: 'd', selection: ' first\n' }))
+    expect(await savePin(db, pin({ id: 'e' }))).toMatchObject({
+      selection: ' first\n',
+      earlierSelections: ['third', 'second'],
+    })
+  })
+
+  it('refuses selections that are too long together, and changes nothing', async () => {
+    const long = 'x'.repeat(MAX_TEXT_CHARS)
+    const before = await savePin(db, pin({ selection: long }))
+    const more = pin({ id: 'b', title: 'New', selection: 'y' })
+    await expect(savePin(db, more)).rejects.toThrow(SelectionsTooLongError)
+    expect(await db.pins.toArray()).toEqual([before])
+    const other = pin({ id: 'c', url: 'https://example.com/c', selection: `${long}y` })
+    await expect(savePin(db, other)).rejects.toThrow(SelectionsTooLongError)
+  })
+
+  it('still saves a page whose selections are too long already, as after a merge', async () => {
+    const earlierSelections = ['x'.repeat(MAX_TEXT_CHARS)]
+    await db.pins.add(pin({ selection: 'y', earlierSelections }))
+    expect(await savePin(db, pin({ id: 'b', title: 'New', selection: 'y' }))).toMatchObject({
+      title: 'New',
+      earlierSelections,
+    })
   })
 
   // Sync keeps the later of two pins of one page, and every device has to agree on which that is.

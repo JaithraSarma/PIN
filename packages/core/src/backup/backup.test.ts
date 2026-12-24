@@ -22,7 +22,13 @@ afterEach(async () => {
 
 it('brings pins back as they were, and queues them for sync', async () => {
   const vectors = new Int8Array(384).fill(-3)
-  const pin = testPin({ vectors, structured: 'model', selection: 'a\nb', shareId: uuid(7) })
+  const pin = testPin({
+    vectors,
+    structured: 'model',
+    selection: 'a\nb',
+    earlierSelections: ['c'],
+    shareId: uuid(7),
+  })
   await savePin(from, pin)
   expect(await importBackup(to, await exportBackup(from))).toEqual({
     added: 1,
@@ -116,6 +122,13 @@ describe('fields that this version does not know', () => {
 
   it('do not count a long selection as too large', async () => {
     expect(await importWith({ selection: 'x'.repeat(300_000) })).toMatchObject({ added: 1 })
+  })
+
+  it('take as many selections as merged pins can have, but not without end', async () => {
+    const earlierSelections = ['x'.repeat(20_000), 'y'.repeat(20_000)]
+    expect(await importWith({ earlierSelections })).toMatchObject({ added: 1 })
+    const tooMany = { url: 'https://example.com/2', earlierSelections: ['x'.repeat(300_000)] }
+    expect(await importWith(tooMany)).toMatchObject({ added: 0, invalid: 1 })
   })
 
   it('cannot make a pin larger than any real one', async () => {

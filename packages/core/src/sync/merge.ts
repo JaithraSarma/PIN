@@ -1,3 +1,4 @@
+import { selections, toSelected } from '../selections.ts'
 import type { Pin, Watch } from '../types.ts'
 
 /** The same text for equal pins, whatever order their fields were written in. */
@@ -55,7 +56,8 @@ export function collapsePins(a: Pin, b: Pin): { keep: Pin; drop: Pin } {
     ...first,
     watch: first.watch ? mergeWatch(first.watch, drop) : drop.watch,
     shareId: first.shareId ?? drop.shareId,
-    selection: first.selection ?? drop.selection,
+    // Nothing is dropped here, even above the limit for new ones: nobody could be told.
+    ...toSelected(selections(first, drop)),
   }
   if (canonical(keep) === canonical(first)) return { keep: first, drop }
   return { keep: { ...keep, updatedAt: Math.max(first.updatedAt, drop.updatedAt) + 1 }, drop }

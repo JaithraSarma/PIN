@@ -66,7 +66,7 @@ Do not open `evals/capture/holdout-2.json` or `holdout-3.json`. They are only wo
 Old versions of Pin and old exports stay in use, so:
 
 - Give the field a default in the schema in `packages/core/src/sync/crypto.ts`, with `.default()` or `.optional()`. Without one, every existing pin in the cloud and every existing export becomes unreadable.
-- Add it to pins that are stored already, with a new Dexie `version()` and an `upgrade()` in `packages/core/src/db.ts`.
+- Add it to pins that are stored already, with a new Dexie `version()` and an `upgrade()` in `packages/core/src/db.ts`. An `.optional()` field that may stay absent needs none.
 - Versions that do not know the field keep it when they edit, sync, export or import a pin. They refuse a pin with a new value in an existing field, such as another `source`, or with a new type for one. Add a new field instead.
 - Never call a field `id`, `updatedAt` or `deleted`. Those are removed from the content of a pin.
 - Do not change `packages/core/src/sync/version-1.json`. It holds a row and an export of the first version, and the tests must always be able to read them.
