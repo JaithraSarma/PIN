@@ -14,7 +14,7 @@ const insertCSS = vi.fn()
 
 beforeEach(async () => {
   db = new PinDb(crypto.randomUUID())
-  await savePin(db, testPin('a', { url, selection: 'new', earlierSelections: ['old'] }))
+  await savePin(db, testPin('a', { url, selection: 'new', selectedTexts: ['old'] }))
   vi.resetAllMocks()
   executeScript.mockResolvedValue([{ result: true }])
   Object.assign(browser.tabs, { get })

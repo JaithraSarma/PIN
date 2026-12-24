@@ -25,7 +25,7 @@ beforeAll(async () => {
 const full = testPin({
   entities: [{ type: 'product', name: 'Desk' }],
   selection: 'a quote',
-  earlierSelections: ['an older quote'],
+  selectedTexts: ['an older quote'],
   source: 'auto',
   why: { score: 0.75, reasons: ['read for 2 minutes'] },
   product: { name: 'Desk', priceMinor: 12_000, currency: 'EUR', inStock: true, sku: null },
@@ -105,7 +105,7 @@ const pins: fc.Arbitrary<Pin> = fc
     title: text,
     text,
     selection: fc.option(text),
-    earlierSelections: fc.option(fc.array(text), { nil: undefined }),
+    selectedTexts: fc.option(fc.array(text), { nil: undefined }),
     entities: fc.array(fc.record({ type: fc.constant('topic' as const), name: text })),
     vectors: fc.option(
       fc.int8Array({ minLength: 384, maxLength: 384 }).map((vectors) => new Int8Array(vectors)),

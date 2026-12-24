@@ -40,8 +40,8 @@ export interface Pin {
   summary: string
   entities: Entity[]
   text: string // at most MAX_TEXT_CHARS
-  selection: string | null // the newest one; read all of them with `selections`
-  earlierSelections?: string[] // newest first
+  selection: string | null // the newest; read all of them with `selections`
+  selectedTexts?: string[] // all of them, newest first; versions before it only know `selection`
   source: PinSource
   why: { score: number; reasons: string[] } | null // auto pins only; feeds the debug chip
   pinnedAt: number

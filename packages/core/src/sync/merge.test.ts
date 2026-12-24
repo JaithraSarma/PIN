@@ -134,6 +134,7 @@ describe('collapsePins', () => {
       watch: armed,
       shareId: 's',
       selection: 'q',
+      selectedTexts: ['q'],
       updatedAt: 100,
     })
   })
@@ -146,21 +147,41 @@ describe('collapsePins', () => {
       watch: later,
       shareId: 'mine',
       selection: 'mine',
-      earlierSelections: ['other'],
+      selectedTexts: ['mine', 'other'],
     })
   })
 
   it('keeps every selection of both, and does so only once', () => {
-    const a = testPin({ id: uuid(1), selection: 'a2', earlierSelections: ['a1', 'both'] })
-    const b = testPin({ id: uuid(2), selection: 'both', earlierSelections: ['b1'] })
+    const a = testPin({ id: uuid(1), selection: 'a2', selectedTexts: ['a1', 'both'] })
+    const b = testPin({ id: uuid(2), selection: 'both', selectedTexts: ['b1'] })
     const { keep } = collapsePins(a, b)
-    expect(keep).toMatchObject({ selection: 'a2', earlierSelections: ['a1', 'both', 'b1'] })
+    expect(keep).toMatchObject({ selection: 'a2', selectedTexts: ['a2', 'a1', 'both', 'b1'] })
     expect(keep.updatedAt).toBe(11)
     expect(collapsePins(keep, b).keep).toBe(keep)
   })
 
+  it('asks for new vectors when it took over a text, and both devices still agree', () => {
+    const vectors = new Int8Array(384).fill(5)
+    const a = testPin({ id: uuid(1), selection: 'a', vectors })
+    const b = testPin({ id: uuid(2), selection: 'b', vectors })
+    const { keep } = collapsePins(a, b)
+    expect(keep.vectors).toBeNull()
+    expect(collapsePins(b, a).keep).toEqual(keep)
+    // One device makes the vectors first. The other takes them, and has nothing to add.
+    const embedded = { ...keep, vectors: new Int8Array(384).fill(6), updatedAt: keep.updatedAt + 1 }
+    expect(mergePin(keep, embedded)).toBe(embedded)
+    expect(collapsePins(embedded, b).keep).toBe(embedded)
+  })
+
+  it('keeps the vectors when only the watch or the share is new', () => {
+    const vectors = new Int8Array(384).fill(5)
+    const a = testPin({ id: uuid(1), selection: 'a', vectors })
+    const b = testPin({ id: uuid(2), selection: ' a ', shareId: 's' })
+    expect(collapsePins(a, b).keep).toMatchObject({ shareId: 's', vectors, selection: 'a' })
+  })
+
   it('takes the selections of the later of two edits of one pin', () => {
-    const local = testPin({ selection: 'x', earlierSelections: ['y'] })
+    const local = testPin({ selection: 'x', selectedTexts: ['y'] })
     const remote = testPin({ selection: 'x', updatedAt: 11 })
     expect(mergePin(local, remote)).toBe(remote)
   })

@@ -26,7 +26,7 @@ it('brings pins back as they were, and queues them for sync', async () => {
     vectors,
     structured: 'model',
     selection: 'a\nb',
-    earlierSelections: ['c'],
+    selectedTexts: ['a\nb', 'c'],
     shareId: uuid(7),
   })
   await savePin(from, pin)
@@ -121,13 +121,14 @@ describe('fields that this version does not know', () => {
   })
 
   it('do not count a long selection as too large', async () => {
-    expect(await importWith({ selection: 'x'.repeat(300_000) })).toMatchObject({ added: 1 })
+    const selection = 'x'.repeat(300_000)
+    expect(await importWith({ selection, selectedTexts: [selection] })).toMatchObject({ added: 1 })
   })
 
   it('take as many selections as merged pins can have, but not without end', async () => {
-    const earlierSelections = ['x'.repeat(20_000), 'y'.repeat(20_000)]
-    expect(await importWith({ earlierSelections })).toMatchObject({ added: 1 })
-    const tooMany = { url: 'https://example.com/2', earlierSelections: ['x'.repeat(300_000)] }
+    const selectedTexts = ['x'.repeat(20_000), 'y'.repeat(20_000)]
+    expect(await importWith({ selectedTexts })).toMatchObject({ added: 1 })
+    const tooMany = { url: 'https://example.com/2', selectedTexts: ['x'.repeat(300_000)] }
     expect(await importWith(tooMany)).toMatchObject({ added: 0, invalid: 1 })
   })
 

@@ -9,8 +9,11 @@ const fileSchema = z.object({ pin: z.literal(VERSION), pins: z.array(z.unknown()
 const idSchema = z.object({ id: z.uuid() })
 // Many times what Pin itself needs. A file may hold anything in fields that this version ignores.
 const MAX_REST_CHARS = 100_000
-const isTooLarge = (pin: object) =>
-  JSON.stringify({ ...pin, text: '', selection: '', vectors: null }).length > MAX_REST_CHARS
+function isTooLarge(pin: { selection: string | null; selectedTexts?: string[] }): boolean {
+  const selectedTexts = pin.selectedTexts?.filter((text) => text !== pin.selection)
+  const rest = { ...pin, text: '', selection: '', selectedTexts, vectors: null }
+  return JSON.stringify(rest).length > MAX_REST_CHARS
+}
 
 /** All pins, and the scored visits that evals/capture can use. No keys, sessions or settings. */
 export async function exportBackup(db: PinDb): Promise<string> {

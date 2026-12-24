@@ -147,7 +147,7 @@ const fieldsSchema = z.looseObject({
   ),
   text: z.string(),
   selection: z.string().nullable(),
-  earlierSelections: z.array(z.string()).optional(),
+  selectedTexts: z.array(z.string()).optional(),
   source: z.enum(['page', 'selection', 'auto']),
   why: z.looseObject({ score: z.number(), reasons: z.array(z.string()) }).nullable(),
   pinnedAt: count,

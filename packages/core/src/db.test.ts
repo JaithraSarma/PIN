@@ -97,11 +97,11 @@ describe('savePin', () => {
     await savePin(db, pin({ id: 'b', selection: 'second' }))
     const saved = await savePin(db, pin({ id: 'c', selection: 'third' }))
     expect(saved).toMatchObject({ id: 'a', selection: 'third', vectors: null })
-    expect(saved.earlierSelections).toEqual(['second', 'first'])
+    expect(saved.selectedTexts).toEqual(['third', 'second', 'first'])
     await savePin(db, pin({ id: 'd', selection: ' first\n' }))
     expect(await savePin(db, pin({ id: 'e' }))).toMatchObject({
       selection: ' first\n',
-      earlierSelections: ['third', 'second'],
+      selectedTexts: [' first\n', 'third', 'second'],
     })
   })
 
@@ -116,11 +116,11 @@ describe('savePin', () => {
   })
 
   it('still saves a page whose selections are too long already, as after a merge', async () => {
-    const earlierSelections = ['x'.repeat(MAX_TEXT_CHARS)]
-    await db.pins.add(pin({ selection: 'y', earlierSelections }))
+    const selectedTexts = ['x'.repeat(MAX_TEXT_CHARS)]
+    await db.pins.add(pin({ selection: 'y', selectedTexts }))
     expect(await savePin(db, pin({ id: 'b', title: 'New', selection: 'y' }))).toMatchObject({
       title: 'New',
-      earlierSelections,
+      selectedTexts: ['y', ...selectedTexts],
     })
   })
 
@@ -169,17 +169,20 @@ describe('updatePin', () => {
 describe('removeSelection', () => {
   it('removes that text alone, and asks for new vectors', async () => {
     const vectors = new Int8Array([1])
-    await savePin(db, pin({ selection: 'c', earlierSelections: ['b\nb', 'a'], vectors }))
+    await savePin(db, pin({ selection: 'c', selectedTexts: ['b\nb', 'a'], vectors }))
     expect(await removeSelection(db, 'a', 'b b')).toMatchObject({
       selection: 'c',
-      earlierSelections: ['a'],
+      selectedTexts: ['c', 'a'],
       vectors: null,
       updatedAt: 5_001,
     })
-    expect(await removeSelection(db, 'a', 'c')).toMatchObject({ selection: 'a' })
+    expect(await removeSelection(db, 'a', 'c')).toMatchObject({
+      selection: 'a',
+      selectedTexts: ['a'],
+    })
     const last = await removeSelection(db, 'a', 'a')
     expect(last?.selection).toBeNull()
-    expect(last?.earlierSelections).toBeUndefined()
+    expect(last?.selectedTexts).toBeUndefined()
     expect(await db.outbox.get('a')).toMatchObject({ updatedAt: 5_003, deleted: false })
   })
 

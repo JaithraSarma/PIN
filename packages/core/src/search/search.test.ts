@@ -67,7 +67,7 @@ describe('passages', () => {
   })
 
   it('has every selection', () => {
-    const chosen = pin({ title: 'T', selection: 'new', earlierSelections: ['old'], text: 'page' })
+    const chosen = pin({ title: 'T', selection: 'new', selectedTexts: ['old'], text: 'page' })
     expect(passages(chosen)).toEqual(['T\nnew old page'])
   })
 
@@ -100,7 +100,7 @@ describe('search without vectors', () => {
   })
 
   it('finds every text that the user selected', () => {
-    const chosen = pin({ id: 'x', selection: 'newest', earlierSelections: ['zebra crossing'] })
+    const chosen = pin({ id: 'x', selection: 'newest', selectedTexts: ['zebra crossing'] })
     expect(search('zebra', [chosen], null).map((result) => result.pin.id)).toEqual(['x'])
   })
 

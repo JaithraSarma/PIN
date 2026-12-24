@@ -52,12 +52,16 @@ export function collapsePins(a: Pin, b: Pin): { keep: Pin; drop: Pin } {
   let aIsFirst = a.pinnedAt === b.pinnedAt ? a.id < b.id : a.pinnedAt > b.pinnedAt
   if (a.restored !== b.restored) aIsFirst = !a.restored
   const [first, drop] = aIsFirst ? [a, b] : [b, a]
+  const texts = selections(first, drop)
   const keep: Pin = {
     ...first,
     watch: first.watch ? mergeWatch(first.watch, drop) : drop.watch,
     shareId: first.shareId ?? drop.shareId,
+  }
+  if (texts.length > selections(first).length) {
     // Nothing is dropped here, even above the limit for new ones: nobody could be told.
-    ...toSelected(selections(first, drop)),
+    // The vectors describe the passages without the new texts.
+    Object.assign(keep, toSelected(texts), { vectors: null })
   }
   if (canonical(keep) === canonical(first)) return { keep: first, drop }
   return { keep: { ...keep, updatedAt: Math.max(first.updatedAt, drop.updatedAt) + 1 }, drop }

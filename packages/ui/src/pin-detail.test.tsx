@@ -10,7 +10,7 @@ const glass = pin({
   id: 'glass',
   text: 'Panes are uneven.',
   selection: 'atoms never form a lattice',
-  earlierSelections: ['an amorphous solid', 'old windows'],
+  selectedTexts: ['an amorphous solid', 'old windows'],
 })
 
 beforeEach(() => {
@@ -71,10 +71,10 @@ it('removes one text without a question, and keeps the keyboard close', async ()
   await user.click(screen.getByRole('button', { name: 'Remove "an amorphous solid"' }))
   expect(props.onRemoveSelection).toHaveBeenCalledExactlyOnceWith(glass, 'an amorphous solid')
 
-  rerender({ ...glass, earlierSelections: ['old windows'] })
+  rerender({ ...glass, selectedTexts: ['old windows'] })
   expect(document.activeElement).toBe(screen.getByRole('list', { name: 'You selected' }))
   await user.click(screen.getByRole('button', { name: 'Remove "old windows"' }))
-  rerender({ ...glass, selection: null, earlierSelections: undefined })
+  rerender({ ...glass, selection: null, selectedTexts: undefined })
   expect(screen.queryByRole('list', { name: 'You selected' })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
   expect(screen.getByRole('heading', { name: 'Begins with' })).toBeTruthy()
@@ -90,7 +90,7 @@ it('says why a text could not be removed', async () => {
 it('shows a long text in full when asked', async () => {
   const user = userEvent.setup()
   const long = `${'glass '.repeat(1500)}end`
-  show({ pin: { ...glass, selection: long, earlierSelections: undefined } })
+  show({ pin: { ...glass, selection: long, selectedTexts: undefined } })
   expect(passages().queryByText(/end$/)).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Show more' }))
   expect(passages().getByText(/end$/)).toBeTruthy()
