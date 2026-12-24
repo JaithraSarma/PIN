@@ -1,19 +1,96 @@
-# Pin
+<p align="center">
+  <img src="docs/screenshots/banner.png" alt="Pin: find the page you half remember. Two real search windows, in light and dark, show saved pages found for the search old window glass." width="100%">
+</p>
 
-Pin is a browser extension that saves pages you want to remember and finds them again from what you remember of them. Search for "baking bread" and it finds the page about sourdough. Your pins stay in your browser. There is no account to make.
+<p align="center">
+  <a href="https://github.com/JaithraSarma/PIN/actions/workflows/ci.yml"><img src="https://github.com/JaithraSarma/PIN/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Chrome-126%2B-0f4358" alt="Chrome 126 or newer">
+  <img src="https://img.shields.io/badge/Firefox-140%2B-0f4358" alt="Firefox 140 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-0f4358" alt="MIT licence"></a>
+</p>
 
-![A search for "old window glass" in Pin, with two saved pages found](docs/screenshots/popup.png)
+<p align="center">
+  <a href="#install-from-source">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#what-leaves-your-device">Privacy</a> ·
+  <a href="docs/HOW_IT_WORKS.md#limits">Limits</a> ·
+  <a href="docs/CONTRIBUTING.md">Contributing</a>
+</p>
 
-- **Save a page** with a right-click, or with the Pin button in the toolbar. If text is selected, the Pin button saves that text too.
-- **Keep several passages of a page.** Pin lists them together, highlights them on the page, and can open the page at one of them.
-- **Search by meaning.** A small language model runs inside your browser. Your searches are not sent anywhere.
-- **Watch a page.** Pin can tell you, once, when a price drops, when something is back in stock, or when an event is a day away.
-- **Save automatically**, if you turn it on. This is experimental and off by default. See [How Pin decides what to save](#how-pin-decides-what-to-save).
-- **Sync and share**, if you or someone else runs a server for it. Synced pins are encrypted before they leave your device.
+Pin is a browser extension that saves pages you want to keep and finds them again from what you remember of them. Search for "baking bread" and it finds the page about sourdough. There is no account to make.
 
-Pin is version 0.1.0. It is not in any store yet, so you install it from source.
+## What it does
+
+| | |
+|---|---|
+| **Search by meaning** | Describe the page in your own words. A small language model runs inside your browser, so your searches are not sent anywhere. |
+| **Keep the exact passage** | Select text and pin it. Pin keeps several passages of a page and highlights them on the page itself. |
+| **Watch a page** | Get one notification when a price drops, an item is back in stock, or an event is a day away. |
+| **Sync, encrypted** | Optional, with your own server. Pins are encrypted on your device before they are uploaded. |
+
+<p align="center">
+  <img src="docs/screenshots/detail.png" alt="A saved page in Pin, with its summary, the passage that was found, and a related page" width="460">
+</p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    page["Web page"] -->|"you pin it"| worker
+
+    subgraph browser["Your browser"]
+        worker["Pin extension"] --> model["Search model<br/>bge-small, 34 MB"]
+        worker <--> pins[("Your pins<br/>IndexedDB")]
+        model --> pins
+        popup["Search window"] --> worker
+    end
+
+    worker <-->|"optional, encrypted"| supabase[("Supabase<br/>Postgres")]
+    supabase <-->|"optional, encrypted"| web["Web app<br/>phone or another computer"]
+    worker -.->|"about once a day,<br/>if you set a watch"| shop["Watched page"]
+    worker -.->|"only with your own key"| groq["Groq<br/>better titles"]
+```
+
+1. **Pin a page.** Pin reads its text and stores it in your browser.
+2. **The model turns it into numbers** that stand for its meaning. This happens on your computer.
+3. **Search.** Pin compares your words, and their meaning, with every saved page.
+
+| Part | Built with |
+|---|---|
+| Extension | TypeScript, React, WXT, Dexie (IndexedDB) |
+| Search | Transformers.js, bge-small-en-v1.5 |
+| Web app | Next.js, Tailwind CSS |
+| Sync | Supabase (Postgres with row level security), AES-GCM, Argon2id |
+| Tests | Vitest, Playwright |
+
+The reasons behind the main choices are in the [decision records](docs/adr).
+
+## Measured, not promised
+
+| What was tested | Result |
+|---|---|
+| Search: the right page is in the first three results | 24 of 28 searches |
+| Watches: false alarms, on 42 made-up pairs of pages | 0 |
+| Shops where Pin could read the price | 10 of 36 |
+| Automatic saving: saved pages worth keeping, hardest test | 14 of 22, below our target of 75% |
+
+Automatic saving is therefore experimental and off by default. The method and every result, including the failed ones, are in [evals](evals/README.md).
+
+## What leaves your device
+
+Nothing about your pins or searches, unless you turn on a feature that needs it. Pin has no usage statistics and no crash reports.
+
+- **Always:** the search model is downloaded once from Hugging Face.
+- **If you set a watch:** Pin visits that page about once a day, without cookies.
+- **If you add your own Groq key:** part of the text of new pins is sent to Groq for better titles, with personal details filtered out first. No filter finds everything.
+- **If you turn on sync:** your email address, and your pins, encrypted with a passphrase that only you know.
+- **If you make a pin public:** its title, summary and address.
+
+See [every request in detail](docs/HOW_IT_WORKS.md#what-leaves-your-device) and the [threat model](docs/threat-model.md).
 
 ## Install from source
+
+Pin is version 0.1.0 and is not in the browser stores yet.
 
 You need [Git](https://git-scm.com), [Node.js 24](https://nodejs.org) and [pnpm 11](https://pnpm.io/installation). In a terminal, go to the folder that this file is in. Then run:
 
@@ -52,103 +129,14 @@ Open <http://localhost:3000>. In this form it has no sync: you import a file tha
 
 For sync and public pages you need your own Supabase project, and a place to run the web app. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
 
-## How Pin decides what to save
+## Status
 
-By default, Pin saves only what you pin.
+Pinning, search and watches have been run in Chromium and Firefox. Pinning selected text, with its highlights, has been tested only in Chromium. Sync has been tested against a stand-in for Supabase, not yet a hosted project, and a real Groq key has not been tried. [Limits](docs/HOW_IT_WORKS.md#limits) lists what Pin cannot do, and [SCOPE.md](SCOPE.md) what it will not do.
 
-If you turn on automatic pinning, Pin looks at how you use a page: how long you read, how far you scroll, whether you come back, whether you select or copy text, and what kind of page it is. About 20 such signals are added up to one score. Above a fixed limit, the page is saved. Each saved page lists the reasons, and one click throws it away. The scoring happens on your device. If you sync, the score and the reasons go to the cloud with the pin, encrypted.
+## Contributing
 
-Pin never saves a page by itself when it recognises it as mail, banking, health, sign-in, checkout or account pages, or when the page shows a password field. It skips home pages, search results and feeds. It does not run in private windows.
+[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) explains the code and the checks. To run your own sync, see [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
 
-**Automatic pinning is not good enough yet.** Before testing, we set a target: at least 75% of the saved pages should be worth keeping (precision), and at least 65% of the pages worth keeping should be saved (recall). The current version was tested on two sets of browsing sessions that were not used to tune it:
+## Licence
 
-| Test set | Saved pages worth keeping | Worthwhile pages saved | Target met |
-|---|---|---|---|
-| 100 sessions, used once before with an older version | 83% (25 of 30) | 66% (25 of 38) | Yes |
-| 60 sessions, never used before | **64% (14 of 22)** | 67% (14 of 21) | **No** |
-
-The second set is harder. Half of it is people going through many similar pages, such as job ads or products. There, 8 of the 22 pages that Pin saved were not worth keeping.
-
-All these sessions are invented. No real browsing was measured, so the numbers may be better or worse for you. [evals/README.md](evals/README.md) has the method and every result, including the failed ones.
-
-## What leaves your device
-
-This is every request that Pin makes. There are no usage statistics and no crash reports.
-
-| Who receives it | When | What they get |
-|---|---|---|
-| Hugging Face (`huggingface.co`, `*.hf.co`) | Once, with your first pin or search | Your IP address. Pin downloads the search model (34 MB). Nothing about your pins or searches is sent |
-| A shop you watch | When you start a price or stock watch, then about once a day | Your IP address and which page it is. No cookies |
-| Groq (`api.groq.com`) | For each new pin, only if you entered your own Groq key | Your key, your IP address, the site name, and up to 6,000 characters of the page: title, description and text. Email addresses, phone numbers, card numbers, passwords and the details of links are removed first, but no filter finds everything. The page address is not sent. Pages that Pin recognises as private are not sent |
-| The Supabase project of your copy of Pin | Only if you sign in for sync | Your email address, your IP address, and your pins, encrypted with a passphrase that only you know. The server also sees how many pins you have, how large they are and when they change |
-| Anyone with the link | Only for a pin that you make public | The title, summary and address of that pin, not encrypted |
-| Whoever hosts the web app | Only if you use it, or open a public page | Your IP address and which page of the app you open |
-
-A copy built with the steps above has no Supabase project, so sync and public pages are off. Pages that you open from Pin load as usual.
-
-In settings you can export everything to one file, or delete everything.
-
-On your own device pins are not encrypted. Someone who can use your browser profile can read them. The [threat model](docs/threat-model.md) says what sync protects, what it does not, and what the server could do to you.
-
-## Limits
-
-- **Highlights come back when Pin may look at the page.** That is when you pin, when you open Pin on that page, and, with automatic pinning on, when you visit it (not when you reload it). They need the text to be there still. They do not appear inside frames, or when the selection ran across text that the page does not let you select. A text that occurs more than once is highlighted at the first place. The page can see which text is highlighted.
-- **"Show on page" is up to the browser.** It jumps to the passage and marks it. When it does not find it, for example because the page loads its text later or you selected only part of a word, the page opens at the top.
-- **Selected text has a limit** of 20,000 characters for one page. Pin says so when there is no room, and keeps what it has.
-- **Automatic pinning** misses its target, as described above.
-- **Watches work only while your browser is open.** A check that was missed runs after the next start.
-- **Watches work only on some shops.** The page must state its price in a form made for machines, and the shop must answer a background request. In a test of 36 shops, prices were read at 10. Another 16 refused the request, among them Amazon, eBay, Etsy and Walmart. For the rest, see [ADR 0002](docs/adr/0002-watches-run-in-the-extension.md). When a page cannot be watched, Pin says so at once.
-- **A watch pings once.** After that it is silent until you start it again.
-- **Search by meaning is for English.** Pages in other languages, and very short pages, are mostly found by their words. In a test with 28 searches that were not used to tune it, the right page was among the first three results 24 times. In 7 of those 24, Pin showed it only as a weak match. When no page fitted, Pin still showed something in 17 of 32 searches, usually as a weak match. See [ADR 0007](docs/adr/0007-local-semantic-search.md).
-- **Better titles need your own Groq key.** Without one, titles and summaries come from the page itself.
-- **Text only.** Pin does not read images, videos or PDF files.
-- **A lost passphrase cannot be recovered.** The cloud copy is then lost. The pins on your devices stay.
-
-### Not tested
-
-These have never been tried for real. The code has only been tested against stand-ins:
-
-- a real Groq key
-- a hosted Supabase project, including real sign-in emails
-- the browsers' own permission prompts: the tests use a build that already has access to all sites
-- the web app in Safari on an iPhone or iPad
-
-## How it is built
-
-```
- Extension (Chrome, Firefox)                      Web app (Next.js)
- +------------------------------------+           +---------------------------+
- | page script   reads a page, counts |           | search, settings,         |
- |               attention            |           | public pages              |
- | background    score, search model, |           | (no pinning, no watches)  |
- |               watches, sync        |           |                           |
- | IndexedDB     your pins            |           | IndexedDB   a copy        |
- +---+--------------+-------------+---+           +-------------+-------------+
-     |              |             |                             |
-     | your key,    | one page,   | encrypted pins, if you      | the same
-     | redacted     | no cookies  | sign in                     |
-     v              v             v                             v
-   Groq           shops        Supabase (sign-in, Postgres with row level security)
-```
-
-Both apps also download the search model from Hugging Face, once. Pin has no other server. The shared logic is in `packages/core` and the shared interface in `packages/ui`.
-
-## More
-
-- [SCOPE.md](SCOPE.md): what Pin does not do, and why
-- [evals/README.md](evals/README.md): how Pin is measured
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): working on the code
-- [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md): running sync and the web app yourself
-- [docs/threat-model.md](docs/threat-model.md): what is protected from whom
-- [docs/RELEASE.md](docs/RELEASE.md): what is left before a public release
-
-Decisions, one page each:
-
-1. [Build the extension with WXT](docs/adr/0001-wxt.md)
-2. [Run watches in the extension](docs/adr/0002-watches-run-in-the-extension.md)
-3. [Clients talk to Supabase directly](docs/adr/0003-supabase-only.md)
-4. [Use Groq only with the user's own key](docs/adr/0004-groq-with-your-own-key.md)
-5. [Encrypted sync, merged on the device](docs/adr/0005-encrypted-sync.md)
-6. [Permissions, automatic capture and no telemetry](docs/adr/0006-permissions.md)
-7. [Search by meaning inside the browser](docs/adr/0007-local-semantic-search.md)
-8. [The web app](docs/adr/0008-web-app.md)
+[MIT](LICENSE). The Atkinson Hyperlegible Next font has its own licence, the [SIL Open Font License](packages/ui/src/fonts/OFL.txt).

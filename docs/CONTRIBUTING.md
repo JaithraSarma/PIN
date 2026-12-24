@@ -73,7 +73,7 @@ Old versions of Pin and old exports stay in use, so:
 
 ## House rules
 
-- Page text leaves the device only in the ways listed in the [README](../README.md#what-leaves-your-device). A new request also needs a line there, in `packages/ui/src/leaves.tsx` or `apps/web/app/settings/web-leaves.tsx`, and in `apps/web/app/privacy/page.tsx`.
+- Page text leaves the device only in the ways listed in the [list of requests](HOW_IT_WORKS.md#what-leaves-your-device). A new request also needs a line there, in `packages/ui/src/leaves.tsx` or `apps/web/app/settings/web-leaves.tsx`, and in `apps/web/app/privacy/page.tsx`.
 - A watch is marked as fired in the database before its notification is shown. The notification never says what changed.
 - Web pages are hostile input. Never use `innerHTML`, and only make links of http and https addresses.
 - Versions of dependencies are exact.

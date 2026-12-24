@@ -26,12 +26,12 @@ PIN.md asks for this before a launch.
 - [ ] **Watch real products for one to two weeks.** Choose about ten, in several shops. Note every ping, and every price change that Pin missed. One wrong ping is a reason to stop and look.
 - [ ] **Collect 100 real pins of your own**, with automatic pinning on. Throw away what is not worth keeping, because that is what labels the data.
 - [ ] **Measure automatic pinning on real browsing.** Follow "Using real sessions" in [evals/README.md](../evals/README.md). The target is a precision of 0.75 and a recall of 0.65. **The current version does not meet it**: on the newest of its two made-up test sets the precision is 0.636. If real sessions miss the target too, keep automatic pinning off by default and marked as experimental, or remove it.
-- [ ] Put the real numbers in the README, in `packages/ui/src/settings.tsx`, in `packages/ui/src/onboarding.tsx` and in [STORE_LISTING.md](STORE_LISTING.md). All four name "8 of the 22".
+- [ ] Put the real numbers in the README, in [HOW_IT_WORKS.md](HOW_IT_WORKS.md), in `packages/ui/src/settings.tsx`, in `packages/ui/src/onboarding.tsx` and in [STORE_LISTING.md](STORE_LISTING.md). All of them name the result for the 22 saved pages.
 
 ## 3. Prepare the repository
 
 - [ ] **Scan the whole history for secrets**, before the first push. The commits were made without gitleaks. [Install it](https://github.com/gitleaks/gitleaks), then run `gitleaks git --redact`.
-- [ ] **Choose a licence** and add it as `LICENSE`. There is none now, so nobody else may copy or change the code.
+- [x] **Choose a licence** and add it as `LICENSE`. It is MIT.
 - [ ] **Create the GitHub repository**, push, and see all CI jobs pass. They have never run on GitHub.
 - [ ] If you run sync, add the two repository variables for the keep-alive workflow and start it once by hand.
 - [ ] Add your name and a contact address to `apps/web/app/privacy/page.tsx`.
@@ -50,7 +50,7 @@ PIN.md asks for this before a launch.
 - [ ] **Firefox Add-ons.** Open a free account. Upload the Firefox file and the sources, with the notes for reviewers.
 - [ ] Take screenshots in the sizes that the stores ask for.
 - [ ] Record a video of about 30 seconds: pin a page, find it later, get a ping from a watch.
-- [ ] When the stores have accepted Pin, put the links and the video in the README. Remove "It is not in any store yet" and the warning about temporary add-ons.
+- [ ] When the stores have accepted Pin, put the links and the video in the README. Remove "is not in the browser stores yet" and the warning about temporary add-ons.
 
 ## Known problems
 
