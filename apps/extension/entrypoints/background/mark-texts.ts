@@ -22,38 +22,65 @@ export function markTexts(address: string, name: string, texts: string[]): boole
     page += solid
   }
 
-  /** Where the character at `index` of `page` is. The search goes on from the node `from`. */
-  function place(index: number, from: number) {
-    let at = from
-    while ((nodes[at + 1]?.start ?? Number.POSITIVE_INFINITY) <= index) at++
-    const { data = '', start = 0 } = nodes[at] ?? {}
-    let offset = -1
-    for (let left = index - start; left >= 0; left--) {
-      do offset++
-      while (/\s/.test(data.charAt(offset)))
+  // A selection has the capitals that `text-transform` shows. Every character keeps its length, so
+  // that places in the text stay the same.
+  const fold = (text: string) =>
+    text.replace(/[^ -~]|[A-Z]/g, (character) => {
+      const upper = character.toUpperCase()
+      const lower = (upper.length === 1 ? upper : character).toLowerCase()
+      return lower.length === 1 ? lower : character
+    })
+  let foldedPage: string | null = null
+
+  /** The next character that is not a space, and how many spaces were passed inside its node. */
+  function next(at: number, offset: number) {
+    let spaces = 0
+    for (let data = nodes[at]?.data; data !== undefined; data = nodes[at]?.data) {
+      for (offset++; offset < data.length; offset++) {
+        if (!/\s/.test(data.charAt(offset))) return { at, offset, spaces }
+        spaces++
+      }
+      at++
+      offset = -1
+      spaces = 0
     }
-    return { at, offset }
+    throw new RangeError('There is no more text')
   }
 
-  function find(text: string): Range | null {
-    const solid = text.replace(/\s+/g, '')
-    if (!solid) return null
-    let from = 0
-    for (let index = page.indexOf(solid); index >= 0; index = page.indexOf(solid, index + 1)) {
-      const first = place(index, from)
-      const last = place(index + solid.length - 1, first.at)
-      from = first.at
+  // A page may be made of near matches. This is enough for half a million of them.
+  let effort = 3_000_000
 
-      let rest = text.replace(/\s+/g, ' ')
-      let fits = true
-      for (let at = first.at; at <= last.at && fits; at++) {
-        const end = at === last.at ? last.offset + 1 : undefined
-        const part = nodes[at]?.data.slice(at === first.at ? first.offset : 0, end) ?? ''
-        const words = part.replace(/\s+/g, ' ').trim()
-        rest = rest.trimStart()
-        fits = rest.startsWith(words)
-        rest = rest.slice(words.length)
+  function find(text: string, inPage: string): Range | null {
+    const words = text.trim().split(/\s+/)
+    const solid = words.join('')
+    if (!solid) return null
+    const wordStarts = new Set<number>()
+    let length = 0
+    for (const word of words) {
+      wordStarts.add(length)
+      length += word.length
+    }
+
+    let first = { ...next(0, -1), index: 0 }
+    for (let index = inPage.indexOf(solid); index >= 0; index = inPage.indexOf(solid, index + 1)) {
+      // Goes on from the match before, never from the start of the node again.
+      let at = first.at
+      while ((nodes[at + 1]?.start ?? Number.POSITIVE_INFINITY) <= index) at++
+      if (at > first.at) first = { ...next(at, -1), index: nodes[at]?.start ?? 0 }
+      while (first.index < index) {
+        first = { ...next(first.at, first.offset), index: first.index + 1 }
       }
+
+      effort -= solid.length
+      let last = { at: first.at, offset: first.offset }
+      let fits = true
+      for (let i = 1; i < solid.length && fits; i++) {
+        const character = next(last.at, last.offset)
+        effort -= character.spaces
+        fits = character.at > last.at || character.spaces > 0 === wordStarts.has(i)
+        last = character
+      }
+      if (effort < 0) return null
       const [startNode, endNode] = [nodes[first.at]?.node, nodes[last.at]?.node]
       if (!fits || !startNode || !endNode) continue
       const range = document.createRange()
@@ -64,7 +91,15 @@ export function markTexts(address: string, name: string, texts: string[]): boole
     return null
   }
 
-  const ranges = texts.map(find).filter((range) => range !== null)
+  function findInAnyCase(text: string): Range | null {
+    const exact = find(text, page)
+    if (exact) return exact
+    foldedPage ??= fold(page)
+    return find(fold(text), foldedPage)
+  }
+
+  if (!page) return false
+  const ranges = texts.map(findInAnyCase).filter((range) => range !== null)
   if (ranges.length === 0) return false
   CSS.highlights.set(name, new Highlight(...ranges))
   return true

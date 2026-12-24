@@ -5,7 +5,7 @@ Pin is a browser extension that saves pages you want to remember and finds them 
 ![A search for "old window glass" in Pin, with two saved pages found](docs/screenshots/popup.png)
 
 - **Save a page** with a right-click, or with the Pin button in the toolbar. If text is selected, the Pin button saves that text too.
-- **Keep several passages of a page.** Pin lists them together, highlights them on the page, and opens the page at any of them.
+- **Keep several passages of a page.** Pin lists them together, highlights them on the page, and can open the page at one of them.
 - **Search by meaning.** A small language model runs inside your browser. Your searches are not sent anywhere.
 - **Watch a page.** Pin can tell you, once, when a price drops, when something is back in stock, or when an event is a day away.
 - **Save automatically**, if you turn it on. This is experimental and off by default. See [How Pin decides what to save](#how-pin-decides-what-to-save).
@@ -92,7 +92,8 @@ On your own device pins are not encrypted. Someone who can use your browser prof
 
 ## Limits
 
-- **Highlights come back when Pin may look at the page.** That is when you pin, when you open Pin on that page, and, with automatic pinning on, when you visit it (not when you reload it). They need the text to be there still, and do not appear inside frames. The page can see which text is highlighted.
+- **Highlights come back when Pin may look at the page.** That is when you pin, when you open Pin on that page, and, with automatic pinning on, when you visit it (not when you reload it). They need the text to be there still. They do not appear inside frames, or when the selection ran across text that the page does not let you select. A text that occurs more than once is highlighted at the first place. The page can see which text is highlighted.
+- **"Show on page" is up to the browser.** It jumps to the passage and marks it. When it does not find it, for example because the page loads its text later or you selected only part of a word, the page opens at the top.
 - **Selected text has a limit** of 20,000 characters for one page. Pin says so when there is no room, and keeps what it has.
 - **Automatic pinning** misses its target, as described above.
 - **Watches work only while your browser is open.** A check that was missed runs after the next start.
