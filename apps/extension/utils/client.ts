@@ -32,6 +32,7 @@ async function act<K extends keyof UiMessages>(
   }
 }
 
+/** Pins the text that is selected on the page or, when there is none, the page. */
 export async function pinActiveTab(): Promise<Result> {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
   if (tab?.id === undefined) return { ok: false, reason: 'There is no page to pin.' }
@@ -60,6 +61,11 @@ export function noteOpened(pinId: string): Promise<Result> {
 /** The notice says so when the pin's public page could not be taken down yet. */
 export function deletePin(pinId: string): Promise<Result> {
   return act('delete-pin', { pinId })
+}
+
+/** Removes one of the texts that the user selected on the page. */
+export function removeSelection(pinId: string, text: string): Promise<Result> {
+  return act('remove-selection', { pinId, text })
 }
 
 /**

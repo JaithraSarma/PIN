@@ -1,6 +1,14 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deletePin, hashUrl, PinDb, SelectionsTooLongError, savePin, updatePin } from './db.ts'
+import {
+  deletePin,
+  hashUrl,
+  PinDb,
+  removeSelection,
+  SelectionsTooLongError,
+  savePin,
+  updatePin,
+} from './db.ts'
 import { MAX_TEXT_CHARS, type Pin, type Watch } from './types.ts'
 
 function pin(overrides: Partial<Pin> = {}): Pin {
@@ -155,6 +163,31 @@ describe('updatePin', () => {
   it('returns null when the pin was deleted meanwhile', async () => {
     expect(await updatePin(db, 'missing', { summary: 'x' })).toBeNull()
     expect(await db.outbox.count()).toBe(0)
+  })
+})
+
+describe('removeSelection', () => {
+  it('removes that text alone, and asks for new vectors', async () => {
+    const vectors = new Int8Array([1])
+    await savePin(db, pin({ selection: 'c', earlierSelections: ['b\nb', 'a'], vectors }))
+    expect(await removeSelection(db, 'a', 'b b')).toMatchObject({
+      selection: 'c',
+      earlierSelections: ['a'],
+      vectors: null,
+      updatedAt: 5_001,
+    })
+    expect(await removeSelection(db, 'a', 'c')).toMatchObject({ selection: 'a' })
+    const last = await removeSelection(db, 'a', 'a')
+    expect(last?.selection).toBeNull()
+    expect(last?.earlierSelections).toBeUndefined()
+    expect(await db.outbox.get('a')).toMatchObject({ updatedAt: 5_003, deleted: false })
+  })
+
+  it('leaves the pin alone when the text is gone already', async () => {
+    const vectors = new Int8Array([1])
+    const saved = await savePin(db, pin({ selection: 'c', vectors }))
+    expect(await removeSelection(db, 'a', 'x')).toEqual(saved)
+    expect(await removeSelection(db, 'missing', 'x')).toBeNull()
   })
 })
 

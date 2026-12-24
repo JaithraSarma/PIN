@@ -7,6 +7,7 @@
   "exports": {
     "./types": "./src/types.ts",
     "./db": "./src/db.ts",
+    "./passage-url": "./src/passage-url.ts",
     "./selections": "./src/selections.ts",
     "./extract": "./src/extract.ts",
     "./search/embed": "./src/search/embed.ts",

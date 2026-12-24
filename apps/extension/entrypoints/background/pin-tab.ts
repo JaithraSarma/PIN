@@ -8,10 +8,12 @@ import { newPin } from './new-pin'
 
 export type PinRequest =
   | { source: 'page' }
+  /** The text that is selected on the page, or the page when there is none. */
+  | { source: 'popup' }
   /** What the menu says was selected, and in which frame. */
   | { source: 'selection'; text: string; frameId: number | undefined }
 
-const TOO_LONG = `Pin keeps up to ${MAX_TEXT_CHARS.toLocaleString('en')} characters of selected text for one page, so this text was not added.`
+const TOO_LONG = `Pin keeps up to ${MAX_TEXT_CHARS.toLocaleString('en')} characters of selected text for one page, so this text was not added. Select less, or remove a text from the pin first.`
 
 async function readTab(tabId: number): Promise<PageExtract | string> {
   let injection: { result?: unknown; error?: unknown } | undefined
@@ -35,20 +37,21 @@ export async function pinTab(db: PinDb, tabId: number, request: PinRequest): Pro
   if (typeof page === 'string') return { ok: false, reason: page }
   if (!/^https?:/.test(page.url)) return { ok: false, reason: 'Only web pages can be pinned.' }
 
-  let selection: string | null = null
+  let selection = request.source === 'popup' ? page.selection : null
   if (request.source === 'selection') {
     // The page's own copy keeps line breaks, but says nothing about a selection inside a frame.
     selection = (request.frameId === 0 && page.selection) || request.text
   }
+  const source = selection ? 'selection' : 'page'
   try {
-    const draft = await newPin(db, page, { source: request.source, selection, why: null })
+    const draft = await newPin(db, page, { source, selection, why: null })
     await labelHandPinned(db, await savePin(db, draft))
   } catch (error) {
     if (error instanceof SelectionsTooLongError) return { ok: false, reason: TOO_LONG }
     console.error('Pin could not be saved', error)
     return { ok: false, reason: 'The pin could not be saved. Your disk may be full.' }
   }
-  return { ok: true }
+  return selection ? { ok: true, notice: 'Pinned the text you selected.' } : { ok: true }
 }
 
 async function mark(tabId: number, text: string, title: string): Promise<void> {

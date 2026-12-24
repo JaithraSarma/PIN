@@ -25,6 +25,8 @@ export interface UiMessages {
   embed: { request: { texts: string[]; kind: 'query' | 'passage' }; reply: number[] | null }
   'pin-opened': { request: { pinId: string }; reply: Result }
   'delete-pin': { request: { pinId: string }; reply: Result }
+  /** Finds the text by its words, because its place in the list may have changed. */
+  'remove-selection': { request: { pinId: string; text: string }; reply: Result }
   'request-watch': {
     request: { pinId: string; kind: WatchKind; dropPercent: number | null }
     reply: Result

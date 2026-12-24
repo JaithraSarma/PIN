@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { selections, toSelected } from './selections.ts'
+import { collapse, selections, toSelected } from './selections.ts'
 import { type Check, MAX_TEXT_CHARS, type Pin } from './types.ts'
 
 export interface OutboxEntry {
@@ -140,6 +140,19 @@ type Changes = Partial<Omit<Pin, Fixed>>
 /** For what the user does. Returns null when the pin no longer exists. */
 export function updatePin(db: PinDb, id: string, changes: Changes): Promise<Pin | null> {
   return changePin(db, id, changes, nextUpdatedAt)
+}
+
+/** Removes one text that the user selected. Returns null when the pin no longer exists. */
+export function removeSelection(db: PinDb, id: string, text: string): Promise<Pin | null> {
+  return db.transaction('rw', db.pins, db.outbox, async () => {
+    const pin = await db.pins.get(id)
+    if (!pin) return null
+    const before = selections(pin)
+    const left = before.filter((each) => collapse(each) !== collapse(text))
+    if (left.length === before.length) return pin
+    // The vectors still describe the text that goes.
+    return updatePin(db, id, { ...toSelected(left), vectors: null })
+  })
 }
 
 /**

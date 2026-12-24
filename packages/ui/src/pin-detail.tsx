@@ -1,6 +1,8 @@
+import { passageUrl } from '@pin/core/passage-url'
 import { related } from '@pin/core/search'
+import { collapse, selections } from '@pin/core/selections'
 import type { Pin } from '@pin/core/types'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from 'react'
 import { Confirm } from './confirm.tsx'
 import { moment, site } from './format.ts'
 import { Marked } from './marked.tsx'
@@ -15,6 +17,7 @@ import {
 } from './watch-section.tsx'
 
 const SHORT_PASSAGE = 420
+const MAX_BEGINNING = 3000
 const TITLE_PROBLEMS = {
   'bad-key': 'From the page itself, because Groq refused your key.',
   'no-consent': 'From the page itself, because Pin has no permission to send text to Groq.',
@@ -39,11 +42,15 @@ export interface PinDetailProps {
   onShow: (pinId: string) => void
   onSearch: (query: string) => void
   onDelete: (pin: Pin) => Promise<Result>
+  /** Removes one of the texts that the user selected. */
+  onRemoveSelection: (pin: Pin, text: string) => Promise<Result>
 }
 
 export function PinDetail(props: PinDetailProps) {
   const { pin, pins, found, titleProblem, settingsUrl, isSynced = false } = props
   const heading = useRef<HTMLHeadingElement>(null)
+  const selectedList = useRef<HTMLUListElement>(null)
+  const selected = selections(pin)
   const { busy, message, run } = useAction()
   const near = useMemo(() => related(pin, pins), [pin, pins])
   const goes = [isSynced && 'its cloud copy', pin.shareId && 'its public page'].filter(Boolean)
@@ -56,6 +63,14 @@ export function PinDetail(props: PinDetailProps) {
     heading.current?.focus()
     scrollTo(0, 0)
   }, [pin.id])
+
+  // The button that removed a text goes with it. By then the focus may also be somewhere else.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when a text has gone.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return
+    const next = selectedList.current ?? heading.current
+    next?.focus({ preventScroll: true })
+  }, [selected.length])
 
   // A notification leads here, so what it is about comes first.
   const isNews = pin.watch?.state === 'fired'
@@ -112,6 +127,16 @@ export function PinDetail(props: PinDetailProps) {
           )}
         </Part>
         <Passage pin={pin} found={found} />
+        {selected.length > 0 && (
+          <Selected
+            list={selectedList}
+            pin={pin}
+            texts={selected}
+            query={found?.query ?? ''}
+            onOpen={props.onOpen}
+            onRemove={props.onRemoveSelection}
+          />
+        )}
         {!isNews && watchPart}
         {pin.entities.length > 0 && (
           <Part label="Mentions">
@@ -189,16 +214,83 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Passage({ pin, found }: Pick<PinDetailProps, 'pin' | 'found'>) {
-  const [isWhole, setIsWhole] = useState(false)
-  const text = found?.passage || pin.selection || pin.text
+  if (!found && selections(pin).length > 0) return null
+  const text = found?.passage || pin.text.slice(0, MAX_BEGINNING)
   if (!text || text === pin.summary) return null
-  const label = found ? 'Passage' : pin.selection ? 'You selected' : 'Begins with'
-  const isLong = text.length > SHORT_PASSAGE * 1.3
-  const shown = isLong && !isWhole ? shorten(text, found?.query ?? '') : text.slice(0, 3000)
   return (
-    <Part label={label}>
+    <Part label={found ? 'Passage' : 'Begins with'}>
+      <Excerpt text={text} query={found?.query ?? ''} />
+    </Part>
+  )
+}
+
+function Selected({
+  list,
+  pin,
+  texts,
+  query,
+  onOpen,
+  onRemove,
+}: {
+  list: Ref<HTMLUListElement>
+  pin: Pin
+  texts: string[]
+  query: string
+  onOpen: PinDetailProps['onOpen']
+  onRemove: PinDetailProps['onRemoveSelection']
+}) {
+  const { busy, message, run } = useAction()
+  return (
+    <Part label="You selected">
+      <ul
+        ref={list}
+        tabIndex={-1}
+        aria-label="You selected"
+        className="flex flex-col gap-3 outline-none"
+      >
+        {texts.map((text) => {
+          const name = collapse(text)
+          const short = name.length > 60 ? `${name.slice(0, 60).trimEnd()}…` : name
+          return (
+            <li key={name}>
+              <Excerpt text={text} query={query} />
+              <div className="mt-1 flex flex-wrap gap-x-4">
+                <a
+                  href={passageUrl(pin.url, text)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Show on page: "${short}"`}
+                  onClick={() => onOpen(pin.id)}
+                >
+                  Show on page
+                </a>
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-label={`Remove "${short}"`}
+                  aria-disabled={busy}
+                  onClick={() => run(() => onRemove(pin, text))}
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <p role="alert">{message}</p>
+    </Part>
+  )
+}
+
+/** A long text is cut until the user asks for the rest. */
+function Excerpt({ text, query }: { text: string; query: string }) {
+  const [isWhole, setIsWhole] = useState(false)
+  const isLong = text.length > SHORT_PASSAGE * 1.3
+  return (
+    <>
       <p className="max-w-[68ch] whitespace-pre-line">
-        <Marked text={shown} query={found?.query ?? ''} />
+        <Marked text={isLong && !isWhole ? shorten(text, query) : text} query={query} />
       </p>
       {isLong && (
         <button
@@ -210,7 +302,7 @@ function Passage({ pin, found }: Pick<PinDetailProps, 'pin' | 'found'>) {
           {isWhole ? 'Show less' : 'Show more'}
         </button>
       )}
-    </Part>
+    </>
   )
 }
 
@@ -244,7 +336,7 @@ function Origin({
     return (
       <p>
         By you {moment(pin.pinnedAt)}
-        {pin.source === 'selection' && ', with the text you selected'}
+        {selections(pin).length > 0 && ', with text you selected'}
       </p>
     )
   }

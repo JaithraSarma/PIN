@@ -1,6 +1,6 @@
 'use client'
 import type { Cloud, Result } from '@pin/core/cloud'
-import { deletePin, type PinDb, updatePin } from '@pin/core/db'
+import { deletePin, type PinDb, removeSelection, updatePin } from '@pin/core/db'
 import { Recall } from '@pin/ui/recall'
 import type { Sharing } from '@pin/ui/share-section'
 import { SyncSection, type SyncState } from '@pin/ui/sync-section'
@@ -47,6 +47,10 @@ function toActions(db: PinDb, cloud: Cloud | null) {
       await deletePin(db, pinId)
       return { ok: true }
     },
+    removeSelection: async (pinId: string, text: string): Promise<Result> => {
+      await removeSelection(db, pinId, text)
+      return { ok: true }
+    },
     watch: {
       arm: async () =>
         ({ ok: false, reason: 'Watches are started in the browser extension.' }) as const,
@@ -91,6 +95,7 @@ function App({ db, cloud }: Device) {
       groq="no-key"
       onOpen={() => {}}
       deletePin={actions.deletePin}
+      removeSelection={actions.removeSelection}
       empty={<Empty cloud={cloud} sync={status.sync} email={status.email} />}
     >
       {pins.length > 0 && <Stopped state={state} email={status.email} />}

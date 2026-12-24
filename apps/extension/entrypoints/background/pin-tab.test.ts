@@ -49,6 +49,20 @@ it('stores a selection only when asked to', async () => {
   ])
 })
 
+it('pins what is selected from the popup, and says so', async () => {
+  pageReturns({ selection: 'line one\nline two' })
+  expect(await pinTab(db, 1, { source: 'popup' })).toEqual({
+    ok: true,
+    notice: 'Pinned the text you selected.',
+  })
+  expect(await db.pins.toArray()).toMatchObject([
+    { source: 'selection', selection: 'line one\nline two' },
+  ])
+  pageReturns({ url: 'https://example.com/b' })
+  expect(await pinTab(db, 1, { source: 'popup' })).toEqual({ ok: true })
+  expect(await db.pins.get({ url: 'https://example.com/b' })).toMatchObject({ source: 'page' })
+})
+
 it('uses the menu text for a selection inside a frame, not a stale one on the page', async () => {
   pageReturns({ selection: 'stale' })
   await pinTab(db, 1, { source: 'selection', text: 'framed', frameId: 7 })
@@ -63,7 +77,7 @@ it('says why a selection was not added, and keeps the others', async () => {
   expect(result).toEqual({
     ok: false,
     reason:
-      'Pin keeps up to 20,000 characters of selected text for one page, so this text was not added.',
+      'Pin keeps up to 20,000 characters of selected text for one page, so this text was not added. Select less, or remove a text from the pin first.',
   })
   expect(await db.pins.toArray()).toMatchObject([{ selection: 'first' }])
 })

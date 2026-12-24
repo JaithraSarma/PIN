@@ -39,6 +39,7 @@ function show(overrides: Partial<RecallProps> = {}) {
     groq: 'no-key',
     onOpen: vi.fn(),
     deletePin: vi.fn(async () => ({ ok: true as const })),
+    removeSelection: vi.fn(async () => ({ ok: true as const })),
     empty: <p>No pins yet.</p>,
     ...overrides,
   }
@@ -229,6 +230,18 @@ describe('deleting a pin with a public page', () => {
     await user.keyboard('{Escape}')
     expect(document.activeElement?.textContent).toBe('Glass')
   })
+})
+
+it('stops showing the found passage when a text was removed, as it may be the same', async () => {
+  const user = userEvent.setup()
+  const { props } = show({ pins: [glass, { ...bread, selection: 'Knead it twice.' }] })
+  await user.type(field(), 'knead')
+  await vi.waitFor(() => expect(titles()).toEqual(['Bread']))
+  await user.click(screen.getByRole('button', { name: 'Details of Bread' }))
+  expect(screen.getByRole('heading', { name: 'Passage' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Remove "Knead it twice."' }))
+  expect(props.removeSelection).toHaveBeenCalledExactlyOnceWith('bread', 'Knead it twice.')
+  expect(screen.queryByRole('heading', { name: 'Passage' })).toBeNull()
 })
 
 it('says everything that goes with a pin', async () => {

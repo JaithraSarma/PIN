@@ -44,6 +44,8 @@ export interface RecallProps {
   groq: GroqStatus
   onOpen: (pinId: string) => void
   deletePin: (pinId: string) => Promise<Result>
+  /** Removes one of the texts that the user selected on the page. */
+  removeSelection: (pinId: string, text: string) => Promise<Result>
   /** What to say when there are no pins. */
   empty: ReactNode
   /** Between the search and the list, such as the button that pins a page. */
@@ -52,7 +54,7 @@ export interface RecallProps {
 
 /** Search, the list, and the page of one pin. */
 export function Recall(props: RecallProps) {
-  const { pins, onOpen, deletePin, settingsUrl } = props
+  const { pins, onOpen, deletePin, removeSelection, settingsUrl } = props
   const [typed, setTyped] = useState('')
   const [choice, setChoice] = useState(EVERYTHING)
   const [limit, setLimit] = useState(AT_ONCE)
@@ -93,6 +95,15 @@ export function Recall(props: RecallProps) {
       return result
     },
     [deletePin],
+  )
+  const removeText = useCallback(
+    async (pin: Pin, text: string): Promise<Result> => {
+      const result = await removeSelection(pin.id, text)
+      // What the search found may be that very text.
+      if (result.ok) setShown((now) => (now?.pinId === pin.id ? { ...now, passage: null } : now))
+      return result
+    },
+    [removeSelection],
   )
   const back = useCallback(() => {
     setNotice(null)
@@ -170,6 +181,7 @@ export function Recall(props: RecallProps) {
               setShown(null)
             }}
             onDelete={remove}
+            onRemoveSelection={removeText}
           />
         </Escapable>
       )}

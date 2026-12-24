@@ -1,4 +1,4 @@
-import { PinDb } from '@pin/core/db'
+import { PinDb, removeSelection } from '@pin/core/db'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
 import { hasConsent } from '../../utils/consent'
@@ -86,7 +86,7 @@ export default defineBackground(() => {
   listen(
     {
       'pin-tab': async ({ tabId }) => {
-        const result = await pinTab(db, tabId, { source: 'page' })
+        const result = await pinTab(db, tabId, { source: 'popup' })
         await reportPin(db, tabId, result, 'popup')
         inBackground(processPending(db))
         return result
@@ -104,6 +104,11 @@ export default defineBackground(() => {
         return DONE
       },
       'delete-pin': ({ pinId }) => removePin(db, pinId),
+      'remove-selection': async ({ pinId, text }) => {
+        await removeSelection(db, pinId, text)
+        inBackground(processPending(db))
+        return DONE
+      },
       'request-watch': async ({ pinId, kind, dropPercent }) => {
         await labelVisit(db, pinId, 'save')
         return watches.requestWatch(db, pinId, kind, dropPercent)

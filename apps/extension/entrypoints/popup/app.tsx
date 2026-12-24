@@ -11,6 +11,7 @@ import {
   embedQuery,
   noteOpened,
   pinActiveTab,
+  removeSelection,
   sharePin,
   unsharePin,
 } from '../../utils/client'
@@ -51,6 +52,7 @@ export function App({ db }: { db: PinDb }) {
       groq={status.groq}
       onOpen={noteOpened}
       deletePin={deletePin}
+      removeSelection={removeSelection}
       empty={
         <div>
           <h2 className="font-semibold">No pins yet.</h2>
@@ -86,7 +88,7 @@ function PinThisPage({ lastPin }: { lastPin: LastPin | null }) {
     setBusy(true)
     setMessage('')
     const result = await pinActiveTab()
-    setMessage(result.ok ? 'Pinned.' : result.reason)
+    setMessage(result.ok ? (result.notice ?? 'Pinned.') : result.reason)
     setBusy(false)
   }
 
