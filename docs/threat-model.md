@@ -30,6 +30,10 @@ Sharing publishes the title, the summary and the address of a pin, unencrypted. 
 
 Deleting the share takes the page down. It does not reach people who already saw it. When you delete a shared pin in the extension, its page is taken down too, as soon as you are online and signed in. Until then it stays public.
 
+## Highlighted pages
+
+When Pin highlights your passages on a page, that page can see that something is highlighted and which text it is, so it can tell that you pinned it. With automatic pinning on, this happens on a visit without a click. Pin gives a page only the texts you pinned from that same address, and the page cannot ask for them.
+
 ## What Pin does not protect against
 
 - Someone who can use your unlocked device or browser profile. Pins there are not encrypted, and the sync key and session are stored next to them.

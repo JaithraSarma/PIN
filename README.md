@@ -4,7 +4,8 @@ Pin is a browser extension that saves pages you want to remember and finds them 
 
 ![A search for "old window glass" in Pin, with two saved pages found](docs/screenshots/popup.png)
 
-- **Save a page** with a right-click, or with the Pin button in the toolbar. You can also save just the text you selected.
+- **Save a page** with a right-click, or with the Pin button in the toolbar. If text is selected, the Pin button saves that text too.
+- **Keep several passages of a page.** Pin lists them together, highlights them on the page, and opens the page at any of them.
 - **Search by meaning.** A small language model runs inside your browser. Your searches are not sent anywhere.
 - **Watch a page.** Pin can tell you, once, when a price drops, when something is back in stock, or when an event is a day away.
 - **Save automatically**, if you turn it on. This is experimental and off by default. See [How Pin decides what to save](#how-pin-decides-what-to-save).
@@ -91,6 +92,8 @@ On your own device pins are not encrypted. Someone who can use your browser prof
 
 ## Limits
 
+- **Highlights come back when Pin may look at the page.** That is when you pin, when you open Pin on that page, and, with automatic pinning on, when you visit it (not when you reload it). They need the text to be there still, and do not appear inside frames. The page can see which text is highlighted.
+- **Selected text has a limit** of 20,000 characters for one page. Pin says so when there is no room, and keeps what it has.
 - **Automatic pinning** misses its target, as described above.
 - **Watches work only while your browser is open.** A check that was missed runs after the next start.
 - **Watches work only on some shops.** The page must state its price in a form made for machines, and the shop must answer a background request. In a test of 36 shops, prices were read at 10. Another 16 refused the request, among them Amazon, eBay, Etsy and Walmart. For the rest, see [ADR 0002](docs/adr/0002-watches-run-in-the-extension.md). When a page cannot be watched, Pin says so at once.

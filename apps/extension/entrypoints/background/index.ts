@@ -9,6 +9,7 @@ import { labelVisit, tidyCapture } from './capture-log'
 import * as cloud from './cloud'
 import { deleteEverything } from './delete-everything'
 import { embed } from './embedder'
+import { highlightTab } from './highlight'
 import { keepAlive } from './keep-alive'
 import { noteGroqConsent, PENDING_ALARM, processPending } from './pending'
 import { type PinRequest, pinTab, reportPin } from './pin-tab'
@@ -53,6 +54,7 @@ export default defineBackground(() => {
         ? { source: 'selection', text: info.selectionText ?? '', frameId: info.frameId }
         : { source: 'page' }
     await reportPin(db, tab.id, await pinTab(db, tab.id, request), 'menu')
+    await highlightTab(db, tab.id)
     await processPending(db)
   })
 
@@ -88,6 +90,7 @@ export default defineBackground(() => {
       'pin-tab': async ({ tabId }) => {
         const result = await pinTab(db, tabId, { source: 'popup' })
         await reportPin(db, tabId, result, 'popup')
+        inBackground(highlightTab(db, tabId))
         inBackground(processPending(db))
         return result
       },
@@ -104,6 +107,10 @@ export default defineBackground(() => {
         return DONE
       },
       'delete-pin': ({ pinId }) => removePin(db, pinId),
+      'highlight-tab': async ({ tabId }) => {
+        await highlightTab(db, tabId)
+        return DONE
+      },
       'remove-selection': async ({ pinId, text }) => {
         await removeSelection(db, pinId, text)
         inBackground(processPending(db))
@@ -166,7 +173,11 @@ export default defineBackground(() => {
       'delete-everything': ({ cloud: alsoCloud }) => deleteEverything(db, alsoCloud),
     },
     {
-      visit: ({ url }) => recordVisit(db, url, Date.now()),
+      visit: async ({ url }, tabId) => {
+        const isAllowed = await recordVisit(db, url, Date.now())
+        if (isAllowed) inBackground(highlightTab(db, tabId))
+        return isAllowed
+      },
       'page-report': async (report) => {
         const outcome = await considerPage(db, report, Date.now())
         if (outcome === 'pinned') inBackground(processPending(db))

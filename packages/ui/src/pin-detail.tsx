@@ -254,7 +254,7 @@ function Selected({
           return (
             <li key={name}>
               <Excerpt text={text} query={query} />
-              <div className="mt-1 flex flex-wrap gap-x-4">
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
                 <a
                   href={passageUrl(pin.url, text)}
                   target="_blank"

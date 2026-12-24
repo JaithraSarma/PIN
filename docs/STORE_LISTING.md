@@ -16,7 +16,7 @@ Taken from the manifest:
 
 > Pin saves web pages you want to remember, and finds them again from what you remember of them.
 >
-> Right-click a page and choose "Pin this page". Later, search for what it was about. You do not need the exact words: a small language model inside your browser looks for pages with a similar meaning. It is made for English. Pages in other languages are mostly found by their words.
+> Right-click a page and choose "Pin this page", or select a passage and pin that. You can pin several passages of one page, and Pin highlights them there. Later, search for what it was about. You do not need the exact words: a small language model inside your browser looks for pages with a similar meaning. It is made for English. Pages in other languages are mostly found by their words.
 >
 > Pin can also watch a page and tell you, once, when a price drops, when something is back in stock, or when an event is a day away. Watches run while your browser is open. They work on shops that publish their prices in a form made for machines. Many large shops do not allow it, and then Pin says so.
 >
@@ -38,8 +38,8 @@ If the published build has sync, add:
 
 | Permission | Reason |
 |---|---|
-| `activeTab` | To read the page in front of the user at the moment they pin it. |
-| `scripting` | To run the script that reads the page being pinned. Also to add the script for automatic pinning when the user turns that on, and to remove it when they turn it off. |
+| `activeTab` | To read the page in front of the user at the moment they pin it, and to highlight the passages they pinned from it when they open Pin there. |
+| `scripting` | To run the script that reads the page being pinned, and to highlight pinned passages on their page. Also to add the script for automatic pinning when the user turns that on, and to remove it when they turn it off. |
 | `contextMenus` | For the menu entries "Pin this page" and "Pin selection". |
 | `alarms` | To check watches about once a day, to sync, and to finish work that was cut off when the browser stopped the background. |
 | `notifications` | To show one notification when something that the user watches has changed. It never says what changed. |

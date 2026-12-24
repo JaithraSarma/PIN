@@ -39,6 +39,12 @@ export async function pinActiveTab(): Promise<Result> {
   return act('pin-tab', { tabId: tab.id })
 }
 
+/** Opening the popup is a click, which lets Pin into the page behind it. */
+export async function highlightActiveTab(): Promise<void> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+  if (tab?.id !== undefined) await act('highlight-tab', { tabId: tab.id })
+}
+
 /**
  * For `search`. The first call downloads the model and can take long, so show keyword results
  * meanwhile. Null when there is no model, and then keywords are all there is.

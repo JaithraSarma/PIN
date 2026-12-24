@@ -12,8 +12,8 @@ At install Pin asks for these and no site:
 
 | Permission | Why |
 |---|---|
-| `activeTab` | Read the page in front of the user when they pin it |
-| `scripting` | Run the page reader, and add or remove the capture script |
+| `activeTab` | Read the page in front of the user when they pin it, and highlight what they pinned from it when they pin or open the popup |
+| `scripting` | Run the page reader, highlight passages, and add or remove the capture script |
 | `contextMenus` | "Pin this page" and "Pin selection" |
 | `alarms` | Check watches, sync, and finish work after the browser stops the background |
 | `notifications` | The one ping of a watch |
@@ -27,6 +27,8 @@ Site access is optional and asked for when it is needed (`optional_host_permissi
 The prompt can close the popup, so the request is stored first and the background finishes when the permission arrives. A request without a permission is dropped after ten minutes, at the next hourly run.
 
 **Capture.** The script is registered at runtime and removed when the user pauses capture or withdraws the permission. Tabs that are open keep the old script until they reload, so the background also refuses every report while capture is off. The script never starts on a private address or a blocked site, and reads a page once, after 20 seconds of attention. It neither reads nor counts a page while a password field is visible, and it ignores events that the page itself dispatched. Visits are stored as hashes for a week.
+
+**Highlights.** They need no further permission. Pin draws them after a click (the menu or the toolbar button, through `activeTab`) and, while capture is on, when the capture script reports a visit that may be recorded. The script gets no texts back: the background looks up the address that the browser gives for the tab, and the function it runs in the top frame checks the address again. The CSS Custom Highlight API leaves the document alone, but its registry is shared with the page, which can read what is highlighted. The alternative, wrapping the text in elements, shows the page the same and can break it.
 
 **Private windows.** The manifest says `incognito: not_allowed`, so the browser itself keeps Pin out. This also rules out pinning by hand there.
 

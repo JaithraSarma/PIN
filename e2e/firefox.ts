@@ -89,8 +89,14 @@ async function answerPrompt(expected: string, answer: 'primary' | 'secondary'): 
   await firefox.browser(`${prompt}.querySelector('.popup-notification-${answer}-button').click()`)
 }
 
-/** Only a click on the toolbar button lets Pin read the page in front. */
-async function pinWithToolbarButton(): Promise<void> {
+const popup = "document.querySelector('browser[webextension-view-type=popup]')"
+
+/** Only a click on the toolbar button lets Pin into the page in front. */
+async function openPopup(): Promise<void> {
+  // One from before stays open without a real click elsewhere, and was let into another page.
+  await until('an earlier popup to close', () =>
+    firefox.browser<boolean>(`${popup}?.closest('panel').hidePopup(); return !${popup}`),
+  )
   const id = await firefox.browser<string>(
     `const { ExtensionParent } = ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs')
     const { extension } = WebExtensionPolicy.getByID(arguments[0])
@@ -102,11 +108,14 @@ async function pinWithToolbarButton(): Promise<void> {
   await firefox.clickInBrowser(
     `//*[@id="${id}"]//*[contains(@class, "unified-extensions-item-action-button")]`,
   )
-  const popup = "document.querySelector('browser[webextension-view-type=popup]')"
   // Firefox loads it out of sight and moves it into the panel. Messages get lost before that.
   await until('the popup', () =>
     firefox.browser<boolean>(`return ${popup}?.closest('panel').state === 'open'`),
   )
+}
+
+async function pinWithToolbarButton(expected = 'Pinned.'): Promise<void> {
+  await openPopup()
   // The popup closes with its tab, so its answer is awaited in there.
   const press = `(function press() {
     const buttons = [...content.document.querySelectorAll('button')]
@@ -125,8 +134,12 @@ async function pinWithToolbarButton(): Promise<void> {
     })`,
     press,
   )
-  assert.equal(answer, 'Pinned.')
+  assert.equal(answer, expected)
 }
+
+/** What is marked in the current tab, read the way the page itself could. */
+const marked = () =>
+  firefox.page(() => [...(CSS.highlights.get('pin-selection') ?? [])].map((range) => String(range)))
 
 /** Reads to the end with a real pointer, and copies a sentence. */
 async function readPage(): Promise<void> {
@@ -189,6 +202,29 @@ try {
     await shows('1 pin found')
   })
 
+  const sentence = 'Glass is an amorphous solid, and its atoms never form a crystal lattice.'
+  await check('a selected text is pinned, and marked again when Pin opens', async () => {
+    await firefox.open('http://glass.example/marked')
+    await firefox.page(() => {
+      const paragraph = document.querySelectorAll('p')[1]
+      if (paragraph) getSelection()?.selectAllChildren(paragraph)
+    })
+    await pinWithToolbarButton('Pinned the text you selected.')
+    await until('the mark', async () => (await marked()).length === 1)
+    assert.deepEqual(await marked(), [sentence])
+    const background = () =>
+      getComputedStyle(document.querySelector('p') as Element, '::highlight(pin-selection)')
+        .backgroundColor
+    assert.equal(await firefox.page(background), 'rgb(255, 226, 122)')
+
+    await firefox.open('http://glass.example/marked')
+    assert.deepEqual(await marked(), [])
+    await openPopup()
+    await until('the mark after a click', async () => (await marked()).length === 1)
+  })
+  await firefox.open(`${home}popup.html`)
+  await firefox.type('//input[@type="search"]', 'lamp')
+
   await check('a watch asks for its site, and notifies when the price drops', async () => {
     await firefox.click('//button[@aria-label="Details of lamp"]')
     await firefox.click(button('Watch the price'))
@@ -224,6 +260,8 @@ try {
     await firefox.click(button('Turn on'))
     await answerPrompt('all websites', 'primary')
     await shows('Turn off')
+    await firefox.open('http://glass.example/marked')
+    await until('the mark without a click', async () => (await marked()).length === 1)
     await firefox.open('http://glass.example/article')
     await readPage()
     await sleep(40_000)
@@ -246,7 +284,7 @@ try {
 
   await check('deletes everything, and gives the permissions back', async () => {
     await firefox.click(button('Delete everything'))
-    await firefox.click(button('Delete 2 pins'))
+    await firefox.click(button('Delete 3 pins'))
     await shows('Everything is deleted.')
     for (const table of ['pins', 'checks', 'visits', 'settings']) {
       assert.deepEqual(await rows(table), [])

@@ -28,11 +28,11 @@ export default function Page() {
         </Part>
         <Part label="What Pin keeps">
           <p>
-            For each page you pin: its address, title, summary and text, what you selected, and when
-            you pinned it. If you turn on automatic pinning, the extension also keeps scores of your
-            visits. Pages it does not save are remembered for a week, and only as a code that does
-            not show the address. If you delete a page that was pinned automatically, its code is
-            kept until you delete everything, so that Pin does not save the page again.
+            For each page you pin: its address, title, summary and text, the texts you selected, and
+            when you pinned it. If you turn on automatic pinning, the extension also keeps scores of
+            your visits. Pages it does not save are remembered for a week, and only as a code that
+            does not show the address. If you delete a page that was pinned automatically, its code
+            is kept until you delete everything, so that Pin does not save the page again.
           </p>
           <p>
             Your email address and your sign-in are kept if you sign in, and your Groq key if you

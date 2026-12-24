@@ -25,6 +25,8 @@ export interface UiMessages {
   embed: { request: { texts: string[]; kind: 'query' | 'passage' }; reply: number[] | null }
   'pin-opened': { request: { pinId: string }; reply: Result }
   'delete-pin': { request: { pinId: string }; reply: Result }
+  /** Marks on the page of this tab what the user pinned from it. */
+  'highlight-tab': { request: { tabId: number }; reply: Result }
   /** Finds the text by its words, because its place in the list may have changed. */
   'remove-selection': { request: { pinId: string; text: string }; reply: Result }
   'request-watch': {
@@ -57,4 +59,11 @@ export interface UiMessages {
 type Contract<M> = { [K in keyof M]: { request: object; reply: unknown } }
 export type Handlers<M extends Contract<M>> = {
   [K in keyof M]: (message: M[K]['request']) => Promise<M[K]['reply']>
+}
+/** `tabId` is where the message came from, as the browser says. */
+export type SiteHandlers = {
+  [K in keyof SiteMessages]: (
+    message: SiteMessages[K]['request'],
+    tabId: number,
+  ) => Promise<SiteMessages[K]['reply']>
 }

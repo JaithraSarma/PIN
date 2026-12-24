@@ -3,12 +3,13 @@ import { moment } from '@pin/ui/format'
 import { Recall } from '@pin/ui/recall'
 import type { Sharing } from '@pin/ui/share-section'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   armWatch,
   cancelWatch,
   deletePin,
   embedQuery,
+  highlightActiveTab,
   noteOpened,
   pinActiveTab,
   removeSelection,
@@ -35,6 +36,9 @@ export function App({ db }: { db: PinDb }) {
   const deviceId = useLiveQuery(async () => (await getSetting(db, 'deviceId')) ?? '', [db])
   const syncState = status?.sync
   const sharing = useMemo(() => (syncState ? toSharing(syncState) : null), [syncState])
+  useEffect(() => {
+    void highlightActiveTab()
+  }, [])
   if (!pins || !checks || !status || deviceId === undefined) return null
 
   return (
@@ -58,7 +62,7 @@ export function App({ db }: { db: PinDb }) {
           <h2 className="font-semibold">No pins yet.</h2>
           <p className="mt-1">
             Open a page worth keeping and pin it here, or right-click it and choose "Pin this page".
-            To keep one passage, select it first.
+            To keep a passage, select it first. You can keep several from one page.
           </p>
           <p className="mt-2">
             <a href="/onboarding.html" target="_blank" rel="noopener">

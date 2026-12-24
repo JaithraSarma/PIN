@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { browser } from 'wxt/browser'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
-import type { Handlers, SiteMessages, UiMessages } from '../../utils/messages'
+import type { Handlers, SiteHandlers, UiMessages } from '../../utils/messages'
 import { listen } from './router'
 
 const ui = { 'delete-pin': vi.fn(async () => ({ ok: true })), embed: vi.fn(async () => [1]) }
@@ -19,7 +19,7 @@ beforeEach(() => {
   fakeBrowser.reset()
   vi.clearAllMocks()
   vi.spyOn(console, 'warn').mockReturnValue()
-  listen(ui as unknown as Handlers<UiMessages>, site as unknown as Handlers<SiteMessages>)
+  listen(ui as unknown as Handlers<UiMessages>, site as unknown as SiteHandlers)
 })
 
 function deliver(message: object, sender: object) {
@@ -57,6 +57,8 @@ it.each([
 it('lets the capture script report the page it is on', async () => {
   const answer = deliver({ type: 'visit', url: page.url }, page)
   await vi.waitFor(() => expect(answer).toHaveBeenCalledWith(true))
+  // The tab is what the browser says, whatever is in the message.
+  expect(site.visit).toHaveBeenCalledWith(expect.anything(), 1)
 })
 
 it('answers failures, so that nobody waits for ever', async () => {

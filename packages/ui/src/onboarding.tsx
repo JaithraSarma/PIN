@@ -75,8 +75,9 @@ export function Onboarding({
             Pin a page now, find it later by what you remember of it
           </h1>
           <p className="mt-3">
-            Right-click a page and choose "Pin this page", or use the Pin button in the toolbar.
-            Your pins stay in this browser. There is no account to make.
+            Right-click a page and choose "Pin this page", or use the Pin button in the toolbar. If
+            you select text first, Pin keeps that passage and highlights it on the page. Your pins
+            stay in this browser. There is no account to make.
           </p>
           <h2 className="mt-7 text-[17px] font-bold">Should Pin also save pages by itself?</h2>
           <p className="mt-2">
