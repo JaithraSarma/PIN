@@ -61,6 +61,7 @@ jobs:
         with:
           name: extension
           path: apps/extension/.output/*.zip
+          include-hidden-files: true
           if-no-files-found: error
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
