@@ -19,16 +19,18 @@
 
 Pin is a browser extension that saves pages you want to keep and finds them again from what you remember of them. Search for "baking bread" and it finds the page about sourdough. There is no account to make.
 
+<p align="center">
+  <img src="docs/screenshots/demo.gif" alt="Demo: a passage on a page about sourdough is selected and pinned, and stays highlighted. Later, a search for baking bread finds that page." width="800">
+  <br>
+  <sub>Made from screenshots of the real extension and its real search model, on sample pages. Waiting times are shortened.</sub>
+</p>
+
 ## What it does
 
 - **Search by meaning.** Describe the page in your own words. A small language model runs inside your browser, so your searches are not sent anywhere.
 - **Keep the exact passage.** Select text and pin it. Pin keeps several passages of a page and highlights them on the page itself.
 - **Watch a page.** Get one notification when a price drops, an item is back in stock, or an event is a day away.
 - **Sync, encrypted.** Optional, with your own server. Pins are encrypted on your device before they are uploaded.
-
-<p align="center">
-  <img src="docs/screenshots/detail.png" alt="A saved page in Pin, with its summary, the passage that was found, and a related page" width="460">
-</p>
 
 ## How it works
 
@@ -54,6 +56,7 @@ The reasons behind the main choices are in the [decision records](docs/adr).
 
 | What was tested | Result |
 |---|---|
+| Automated tests, run on every change | 1,050 unit and 33 browser tests |
 | Search: the right page is in the first three results | 24 of 28 searches |
 | Watches: false alarms, on 42 made-up pairs of pages | 0 |
 | Shops where Pin could read the price | 10 of 36 |
